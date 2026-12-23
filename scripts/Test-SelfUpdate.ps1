@@ -405,6 +405,8 @@ finally {
         # The uninstaller continues from a copy of itself.
         Wait-Until 'the uninstaller' 30 { -not (Test-Path -LiteralPath $uninstallKey) -and -not (Test-Path -LiteralPath $uninstaller) } | Out-Null
     }
+    Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -File -Filter "WinVora-Setup-${NewVersion}_*.exe" |
+        Remove-Item -Force -ErrorAction SilentlyContinue
     Remove-Item Env:WINVORA_UPDATE_TEST_DATA, Env:WINVORA_UPDATE_TEST_FEED -ErrorAction SilentlyContinue
 }
 Assert-That (-not (Test-Path $uninstallKey)) 'the test edition is uninstalled again'
