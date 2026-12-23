@@ -58,9 +58,11 @@ public sealed partial class MainWindow
     }
 
     // Jede Messung baut die Karten neu. Wer gerade mit der Tastatur in der Liste ist,
-    // verlöre dabei seinen Platz. Die Live-Anzeige wartet deshalb so lange.
+    // verlöre dabei seinen Platz. Die Live-Anzeige wartet deshalb so lange. Das gilt auch
+    // bei offenen Prozessdetails, denn danach geht der Fokus zurück auf den Knopf der Karte.
     private bool IsProcessListUsedByKeyboard()
     {
+        if (_processDetailsOpen) return true;
         if (ProcessesListPanel.XamlRoot == null ||
             Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(ProcessesListPanel.XamlRoot)
                 is not Control { FocusState: FocusState.Keyboard } focused) return false;
@@ -322,7 +324,9 @@ public sealed partial class MainWindow
             return;
         }
 
-        var content = new StackPanel { Spacing = 10, MinWidth = 460 };
+        // Bei großer Schrift brauchen die drei Knöpfe mehr Platz.
+        double width = Math.Min(460 * _uiSettings.TextScaleFactor, Math.Max(280, RootGrid.ActualWidth - 120));
+        var content = new StackPanel { Spacing = 10, MinWidth = width };
         AddDetailRow(content, "Processes.Name", details.Name);
         AddDetailRow(content, "Processes.Pid", details.ProcessId.ToString());
         AddDetailRow(content, "Processes.Publisher", details.Publisher);
@@ -351,6 +355,7 @@ public sealed partial class MainWindow
             CloseButtonText = Localization.T("Processes.Close"),
             DefaultButton = ContentDialogButton.Close
         };
+        dialog.Resources["ContentDialogMaxWidth"] = Math.Max(548, width + 60);
         ContentDialogResult result = await dialog.ShowThemedAsync();
         if (result == ContentDialogResult.Secondary && details.FilePath is { Length: > 0 } path)
         {
@@ -388,15 +393,17 @@ public sealed partial class MainWindow
 
     private void AddDetailRow(StackPanel parent, string labelKey, string? value, bool selectable = false)
     {
+        string label = labelKey == "Processes.Pid" ? "PID" : Localization.T(labelKey);
         var panel = new StackPanel { Spacing = 3 };
         panel.Children.Add(new TextBlock
         {
-            Text = labelKey == "Processes.Pid" ? "PID" : Localization.T(labelKey),
+            Text = label,
             FontSize = 12,
             Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
         });
-        panel.Children.Add(new TextBox
+        var valueBox = new TextBox
         {
+            MinHeight = 0,
             Text = string.IsNullOrWhiteSpace(value) ? Localization.T("Processes.Unavailable") : value,
             IsReadOnly = true,
             BorderThickness = new Thickness(0),
@@ -404,7 +411,9 @@ public sealed partial class MainWindow
             Padding = new Thickness(0),
             IsTabStop = selectable,
             TextWrapping = TextWrapping.Wrap
-        });
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(valueBox, label);
+        panel.Children.Add(valueBox);
         parent.Children.Add(panel);
     }
 

@@ -17,7 +17,8 @@ namespace WinVora
         public string DisplayName { get; set; } = "";
         public string Publisher { get; set; } = "";
         public string Version { get; set; } = "";
-        public string InstallDate { get; set; } = "";
+        internal DateTime? InstalledOn { get; set; }
+        public string InstallDate => InstalledOn?.ToString("d", CultureInfo.GetCultureInfo(Localization.CultureName)) ?? "";
         public string SizeDisplay { get; set; } = "";
         public long EstimatedSizeBytes { get; set; }
         public string UninstallString { get; set; } = "";
@@ -93,7 +94,7 @@ namespace WinVora
                                 DateTime.TryParseExact(installDate, "yyyyMMdd", CultureInfo.InvariantCulture,
                                     DateTimeStyles.None, out var dt))
                             {
-                                program.InstallDate = dt.ToString("dd.MM.yyyy");
+                                program.InstalledOn = dt;
                             }
 
                             var estimatedSize = subKey.Get("EstimatedSize");

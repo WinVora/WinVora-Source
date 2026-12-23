@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
@@ -87,9 +88,13 @@ namespace WinVora
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Padding = new Thickness(0, 0, 22, 0),
+                // Der Text enthält nichts Bedienbares und wäre per Tastatur sonst nicht scrollbar.
+                IsTabStop = true,
+                UseSystemFocusVisuals = true,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Content = panel
             };
+            AutomationProperties.SetName(scrollViewer, Localization.T("Changelog.WindowTitle"));
             panel.Margin = new Thickness(0, 0, 0, 28);
             scrollViewer.Resources["ScrollBarSize"] = 16d;
             scrollViewer.Resources["ScrollBarVerticalThumbMinWidth"] = 10d;

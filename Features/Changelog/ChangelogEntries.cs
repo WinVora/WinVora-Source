@@ -12,6 +12,20 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Verbesserungen: Einstellungen, Changelog und Beta-Bereich schließen sich mit der Esc-Taste\n" +
+                "• Verbesserungen: Der Changelog lässt sich mit den Pfeiltasten lesen\n" +
+                "• Bugfixes: Beim Anpassen des Dashboards bleibt die Tastaturauswahl auf der verschobenen Karte, und Vorleseprogramme nennen die Karte\n" +
+                "• Bugfixes: Nach dem Schließen der Prozessdetails bleibt die Tastaturauswahl in der Liste, und bei großer Schrift sind die Knöpfe nicht mehr abgeschnitten\n" +
+                "• Bugfixes: Der Knopf zum Deinstallieren der ausgewählten Programme ist im hellen Farbschema wieder gut lesbar\n" +
+                "• Bugfixes: Auf Englisch steht das Installationsdatum in englischer Schreibweise",
+                "• Improvements: Settings, changelog and beta center close with the Esc key\n" +
+                "• Improvements: The changelog can be read with the arrow keys\n" +
+                "• Bug fixes: While customizing the dashboard the keyboard selection stays on the moved card, and screen readers announce the card\n" +
+                "• Bug fixes: After closing the process details the keyboard selection stays in the list, and with large text the buttons are no longer cut off\n" +
+                "• Bug fixes: The button for uninstalling the selected programs is easy to read again in the light color scheme\n" +
+                "• Bug fixes: In English the installation date uses the English format"),
+            new(
+                "Version 0.8.7-beta.4",
                 "• Verbesserungen: Deinstallieren behält die Programmliste und baut nur geänderte Karten neu auf\n" +
                 "• Verbesserungen: Die Oberfläche passt sich an die Textgröße an, die in Windows eingestellt ist\n" +
                 "• Verbesserungen: Mit der Tabulatortaste erreichst du die Knöpfe in der Kopfzeile in der sichtbaren Reihenfolge\n" +

@@ -73,7 +73,7 @@ namespace WinVora
             WingetSelectAllIcon.Visibility = visibleSelected > 0 ? Visibility.Visible : Visibility.Collapsed;
             StartUpdateButton.Content = count == 1
                 ? Localization.T("Updates.Install1Update")
-                : Localization.F("Updates.InstallUpdates", count);
+                : Localization.F(count == 1 ? "Updates.InstallOneUpdate" : "Updates.InstallUpdates", count);
             StartUpdateButton.IsEnabled = count > 0 && !_isLoadingWinget && !_isUpdatingWinget;
         }
 

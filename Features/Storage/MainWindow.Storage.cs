@@ -68,7 +68,7 @@ namespace WinVora
             if (diff.TotalHours < 24) return Localization.F("Storage.HourAgo", (int)diff.TotalHours);
             if (diff.TotalDays < 30) return Localization.F("Storage.DayAgo", (int)diff.TotalDays);
 
-            return lastCleanupUtc.Value.ToLocalTime().ToString("dd.MM.yyyy");
+            return lastCleanupUtc.Value.ToLocalTime().ToString("d", System.Globalization.CultureInfo.GetCultureInfo(Localization.CultureName));
         }
 
         private async Task LoadStorage()

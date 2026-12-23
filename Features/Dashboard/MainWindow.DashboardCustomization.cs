@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,8 @@ namespace WinVora
             };
             var panel = new StackPanel { Spacing = 8, Width = 460 };
 
-            void Render()
+            // Beim Verschieben entstehen die Zeilen neu. Der Fokus geht auf denselben Pfeil derselben Karte.
+            void Render(string? focusKey = null, int focusDirection = 0, FocusState focusState = FocusState.Programmatic)
             {
                 panel.Children.Clear();
                 panel.Children.Add(new TextBlock
@@ -88,6 +90,7 @@ namespace WinVora
                     ToolTipService.SetToolTip(grip, Localization.T("Dashboard.DragToReorder"));
                     var visible = new CheckBox
                     {
+                        MinWidth = 0,
                         IsChecked = !_settings.HiddenDashboardCards.Contains(key, StringComparer.OrdinalIgnoreCase),
                         VerticalAlignment = VerticalAlignment.Center
                     };
@@ -105,8 +108,16 @@ namespace WinVora
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     Grid.SetColumn(label, 2);
+                    AutomationProperties.SetName(visible, Localization.F("Dashboard.ShowCard", label.Text));
                     var up = new Button { Content = "↑", Width = 36, MinHeight = 32, Padding = new Thickness(0) };
                     var down = new Button { Content = "↓", Width = 36, MinHeight = 32, Padding = new Thickness(0) };
+                    AutomationProperties.SetName(up, Localization.F("Dashboard.MoveCardUp", label.Text));
+                    AutomationProperties.SetName(down, Localization.F("Dashboard.MoveCardDown", label.Text));
+                    if (key == focusKey)
+                    {
+                        Button focusTarget = focusDirection < 0 ? up : down;
+                        focusTarget.Loaded += (_, __) => focusTarget.Focus(focusState);
+                    }
                     void Move(int direction)
                     {
                         int index = _settings.DashboardCardOrder.IndexOf(key);
@@ -116,7 +127,7 @@ namespace WinVora
                             (_settings.DashboardCardOrder[target], _settings.DashboardCardOrder[index]);
                         _settings.Save();
                         ApplyDashboardCustomizationLayout();
-                        Render();
+                        Render(key, direction, (direction < 0 ? up : down).FocusState);
                     }
                     up.Click += (_, __) => Move(-1);
                     down.Click += (_, __) => Move(1);

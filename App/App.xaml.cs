@@ -118,7 +118,7 @@ namespace WinVora
                 if (args.Data is ILaunchActivatedEventArgs launch && TrayLaunch.IsRequested(launch.Arguments)) return;
             }
             catch (Exception ex) { Logger.LogErrorOnce("Startparameter der zweiten Instanz lesen", ex); }
-            window.DispatcherQueue.TryEnqueue(window.ShowFromTray);
+            window.DispatcherQueue.TryEnqueue(() => window.ShowFromTray());
         }
     }
 }

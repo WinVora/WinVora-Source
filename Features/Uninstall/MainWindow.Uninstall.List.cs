@@ -213,7 +213,7 @@ namespace WinVora
             if (_currentPageKey != "Uninstall") return;
             PageSubtitle.Text = filtered
                 ? Localization.F("Uninstall.ProgramsShown", visibleCount, _installedPrograms.Count)
-                : Localization.F("Uninstall.ProgramsFound", _installedPrograms.Count);
+                : Localization.F(_installedPrograms.Count == 1 ? "Uninstall.OneProgramFound" : "Uninstall.ProgramsFound", _installedPrograms.Count);
         }
     }
 }

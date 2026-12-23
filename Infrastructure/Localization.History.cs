@@ -9,6 +9,7 @@ namespace WinVora
             {
                 ["History.ClearCompleteHistory"] = ("Gesamten Verlauf leeren?", "Clear complete history?"),
                 ["History.AllEntriesWillBePermanently"] = ("Alle {0} Einträge werden dauerhaft entfernt.", "All {0} entries will be permanently removed."),
+                ["History.OneEntry"] = ("{0} Eintrag", "{0} entry"),
                 ["History.Entries"] = ("{0} Einträge", "{0} entries"),
                 ["History.Today"] = ("Heute", "Today"),
                 ["History.Yesterday"] = ("Gestern", "Yesterday"),

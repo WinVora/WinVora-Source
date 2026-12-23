@@ -43,6 +43,7 @@ namespace WinVora
                 ["Uninstall.UninstallNamed"] = ("{0} deinstallieren", "Uninstall {0}"),
                 ["Uninstall.InstallPathMissing"] = ("Installationspfad fehlt", "Install path missing"),
                 ["Uninstall.UninstallSelected"] = ("{0} ausgewählte deinstallieren", "Uninstall {0} selected"),
+                ["Uninstall.UninstallOneProgram"] = ("{0} Programm deinstallieren?", "Uninstall {0} program?"),
                 ["Uninstall.UninstallPrograms"] = ("{0} Programme deinstallieren?", "Uninstall {0} programs?"),
                 ["Uninstall.WinVoraStartsEveryPublisherUninstaller"] = (
                     "WinVora startet jeden Hersteller-Deinstaller einzeln. Programmdaten und Einstellungen können entfernt werden. Prüfe jeden Assistenten vor dem Fortfahren.",
@@ -106,6 +107,7 @@ namespace WinVora
                 ["Uninstall.Count"] = ("Anzahl", "Count"),
                 ["Uninstall.NameVersionPublisherSizeInstall"] = ("Name,Version,Herausgeber,Größe,Installationsdatum", "Name,Version,Publisher,Size,Install date"),
                 ["Uninstall.Empty"] = ("Keine installierten Programme gefunden.", "No installed programs found."),
+                ["Uninstall.OneProgramFound"] = ("{0} Programm gefunden", "{0} program found"),
                 ["Uninstall.ProgramsFound"] = ("{0} Programme gefunden", "{0} programs found"),
                 ["Uninstall.ProgramsShown"] = ("{0} von {1} Programmen angezeigt", "Showing {0} of {1} programs"),
             };

@@ -7,7 +7,7 @@ namespace WinVora
         public static string CategoryFor(string item, bool english)
         {
             string value = item.ToLowerInvariant();
-            if (value.StartsWith("bugfix") || value.Contains("fixed") || value.Contains("behoben") || value.Contains("fehler"))
+            if (value.StartsWith("bugfix") || value.StartsWith("bug fix") || value.Contains("fixed") || value.Contains("behoben") || value.Contains("fehler"))
                 return Localization.In(english, "Changelog.BugFixes");
             if (value.StartsWith("sicherheit") || value.StartsWith("safety") || value.Contains("warn") || value.Contains("neustart") || value.Contains("administrator"))
                 return Localization.In(english, "Changelog.Safety");

@@ -191,8 +191,9 @@ namespace WinVora
                 ? Localization.F("Uninstall.UninstallSelected", count)
                 : Localization.T("Uninstall.Selected");
             UninstallSelectedButton.IsEnabled = count > 0 && !_isUninstalling;
-            UninstallSelectedButton.Style = GlassMaterial.Style(count > 0
-                ? "WinVoraToolbarAccentButtonStyle" : "WinVoraToolbarButtonStyle");
+            // Rot auf hellrotem Grund wie in den Karten. Weiße Schrift wäre dort kaum lesbar.
+            if (count > 0) UninstallSelectedButton.Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"];
+            else UninstallSelectedButton.ClearValue(Button.ForegroundProperty);
         }
 
         private async void UninstallSearchBox_TextChanged(object sender, TextChangedEventArgs e)

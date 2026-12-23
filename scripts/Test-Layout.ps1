@@ -14,6 +14,10 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipKeyboard,
     [switch]$TimeUninstall,
+    [switch]$SkipPages,
+    # Settings, changelog and dialogs with the keyboard
+    [switch]$Dialogs,
+    [ValidateSet('de', 'en')][string]$Language = 'de',
     [switch]$AllowOnThisPc,
     [switch]$ReportOnly,
     [string]$ScreenshotDirectory
@@ -50,6 +54,11 @@ public static class Desk {
     public static void Aware() { SetProcessDpiAwarenessContext(new IntPtr(-4)); SetThreadDpiAwarenessContext(new IntPtr(-4)); }
     public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(60); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(30); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
     public static void Move(int x, int y) { SetCursorPos(x, y); }
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    public static void Chord(byte modifier, byte key) { keybd_event(modifier, 0, 0, UIntPtr.Zero); Key(key); keybd_event(modifier, 0, 2, UIntPtr.Zero); }
     public static void Key(byte key) { keybd_event(key, 0, 0, UIntPtr.Zero); keybd_event(key, 0, 2, UIntPtr.Zero); }
     // DEVMODEW is 220 bytes: dmSize at 68, dmFields at 72, width at 172, height at 176.
     public static int Resolution(int width, int height) {
@@ -105,7 +114,7 @@ function Get-Describe($Info) { "$($Info.ControlType.ProgrammaticName -replace '^
 function Start-Edition([int]$Width, [int]$Height) {
     if (Test-Path -LiteralPath $dataDirectory) { Remove-Item -LiteralPath $dataDirectory -Recurse -Force }
     New-Item -ItemType Directory $dataDirectory | Out-Null
-    @{ HasChosenLanguage = $true; IntroductionDone = $true; ShowSensorHint = $false; WindowX = 0; WindowY = 0; WindowWidth = $Width; WindowHeight = $Height } |
+    @{ HasChosenLanguage = $true; Language = $Language; IntroductionDone = $true; ShowSensorHint = $false; WindowX = 0; WindowY = 0; WindowWidth = $Width; WindowHeight = $Height } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dataDirectory 'settings.json')
     '' | Set-Content -LiteralPath (Join-Path $dataDirectory '.legacy-maintenance-task-cleaned-v1')
     $process = Start-Process -FilePath $testExe -WorkingDirectory (Split-Path $testExe) -PassThru
@@ -119,8 +128,18 @@ function Start-Edition([int]$Width, [int]$Height) {
     $process
 }
 
-function Test-Window([System.Diagnostics.Process]$Process, [string]$Where) {
-    $window = $automation::FromHandle($Process.MainWindowHandle)
+# German text while English is selected. Program names on the build machine are English.
+$germanText = '[äöüÄÖÜß]|\b(und|oder|nicht|wird|werden|wurde|keine?|kein|noch|für|ist|sind|auf|vom|bis|aktiv|Dateien|Einstellungen|Programme|Speicher|Verlauf|Suchen|Fehler|Zuletzt|Heute|Sicherheit|Abbrechen|Laufwerk|Neustart)\b'
+function Test-English([System.Windows.Automation.AutomationElement]$Window, [string]$Where) {
+    if ($Language -ne 'en') { return }
+    $scope = $cache.Activate()
+    try { $elements = @($Window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) } finally { $scope.Dispose() }
+    foreach ($text in $elements.Cached.Name | Where-Object { $_ -cmatch $germanText } | Select-Object -Unique) { Add-Problem "$Where`: German text: $text" }
+}
+
+function Test-Window([System.Diagnostics.Process]$Process, [string]$Where, [IntPtr]$Handle = $Process.MainWindowHandle) {
+    $window = $automation::FromHandle($Handle)
+    Test-English $window $Where
     $area = $window.Current.BoundingRectangle
     $scope = $cache.Activate()
     try { $elements = @($window.FindAll('Descendants', $interactive)) } finally { $scope.Dispose() }
@@ -157,15 +176,14 @@ function Test-Mouse([System.Diagnostics.Process]$Process, [string]$Name, [string
     Start-Sleep -Milliseconds 700
 }
 
-function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name) {
-    [void][WinVoraTest.Desk]::SetForegroundWindow($Process.MainWindowHandle)
-    $area = $automation::FromHandle($Process.MainWindowHandle).Current.BoundingRectangle
-    $header = Find-Element $Process.Id AutomationId PageTitle
+function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name, [IntPtr]$Handle = $Process.MainWindowHandle, [int]$Limit = $TabLimit) {
+    [void][WinVoraTest.Desk]::SetForegroundWindow($Handle)
+    $area = $automation::FromHandle($Handle).Current.BoundingRectangle
     $order = [System.Collections.Generic.List[string]]::new()
     $first = $null
     $same = 0
     $last = $null
-    for ($step = 0; $step -lt $TabLimit; $step++) {
+    for ($step = 0; $step -lt $Limit; $step++) {
         [WinVoraTest.Desk]::Key(9)
         Start-Sleep -Milliseconds 45
         try { $element = $automation::FocusedElement; $info = $element.Current; $id = $element.GetRuntimeId() -join '.' } catch { continue }
@@ -184,6 +202,171 @@ function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name) {
     # The list measures again every two seconds, which must not throw the focus out of it.
     if ($Name -eq 'Processes' -and @($order -like "Button 'Details: *").Count -lt 30) { Add-Problem 'Tab on Processes: the focus does not get through the live list' }
     Write-Host "  Tab order on $Name ($($order.Count) stops): $(($order | Select-Object -First 45) -join ' > ')"
+}
+
+function Get-FocusId { try { $automation::FocusedElement.GetRuntimeId() -join '.' } catch { '' } }
+function Get-FocusText { try { Get-Describe $automation::FocusedElement.Current } catch { 'nothing' } }
+
+function Assert-Alive([System.Diagnostics.Process]$Process, [string]$After) {
+    if (-not $Process.HasExited) { return }
+    Get-Content (Join-Path $dataDirectory 'log.txt') -Tail 15 -ErrorAction SilentlyContinue | Write-Host
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match 'WinVora' } | Select-Object -First 4 | ForEach-Object { Write-Host $_.Message }
+    throw "WinVora ended after $After, exit code $($Process.ExitCode)."
+}
+
+# After a side window closes, the main window has to be usable again.
+function Wait-MainWindow([System.Diagnostics.Process]$Process, [string]$After) {
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($clock.Elapsed.TotalSeconds -lt 20) {
+        if (Find-Element $Process.Id AutomationId NavSettingsButton) { break }
+        Assert-Alive $Process $After
+        Start-Sleep -Milliseconds 100
+    }
+    $main = $Process.MainWindowHandle
+    Write-Host ("  {0}: main window usable after {1} ms, visible {2}, minimized {3}, hung {4}, in front {5}" -f $After, $clock.ElapsedMilliseconds,
+        [WinVoraTest.Desk]::IsWindowVisible($main), [WinVoraTest.Desk]::IsIconic($main), [WinVoraTest.Desk]::IsHungAppWindow($main), ([WinVoraTest.Desk]::GetForegroundWindow() -eq $main))
+    if ($clock.Elapsed.TotalSeconds -lt 20) { return }
+    Get-Content (Join-Path $dataDirectory 'log.txt') -Tail 15 -ErrorAction SilentlyContinue | Write-Host
+    foreach ($child in $automation::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) { Write-Host "    window $($child.Current.ProcessId) $($child.Current.ClassName) '$($child.Current.Name)'" }
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        dotnet tool install --global dotnet-stack | Out-Null
+        & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $Process.Id | Select-Object -First 90 | Write-Host
+    }
+    throw "The main window is not usable after $After."
+}
+
+function Get-SideWindow([System.Diagnostics.Process]$Process) {
+    $windowClass = [System.Windows.Automation.PropertyCondition]::new($automation::ClassNameProperty, 'WinUIDesktopWin32WindowClass')
+    $byProcess = [System.Windows.Automation.PropertyCondition]::new($automation::ProcessIdProperty, $Process.Id)
+    foreach ($main in $automation::RootElement.FindAll('Children', $byProcess)) {
+        foreach ($window in @($main) + @($main.FindAll('Children', $windowClass))) {
+            if ($window.Current.ClassName -eq 'WinUIDesktopWin32WindowClass' -and $window.Current.NativeWindowHandle -ne [int]$Process.MainWindowHandle) { return $window }
+        }
+    }
+}
+
+# Opens a dialog with the keyboard, walks through it with Tab and closes it with Escape.
+function Test-Dialog([System.Diagnostics.Process]$Process, [string]$Name, $Opener, [scriptblock]$Open, [IntPtr]$Handle = $Process.MainWindowHandle) {
+    if (-not $Opener) { Add-Problem "$Name`: the control that opens it is missing"; return }
+    [void][WinVoraTest.Desk]::SetForegroundWindow($Handle)
+    $Opener.SetFocus()
+    Start-Sleep -Milliseconds 300
+    $before = $Opener.GetRuntimeId() -join '.'
+    $describe = Get-Describe $Opener.Current
+    if ($Open) { & $Open } else { [WinVoraTest.Desk]::Key(13) }
+    $shown = $false
+    for ($try = 0; $try -lt 30 -and -not $shown; $try++) {
+        Start-Sleep -Milliseconds 150
+        $shown = [bool](@('PrimaryButton', 'SecondaryButton', 'CloseButton') | Where-Object {
+            $button = Find-Element $Process.Id AutomationId $_
+            $button -and -not $button.Current.IsOffscreen -and $button.Current.Name -notin 'Close', 'Schließen' -or ($button -and (Get-FocusId) -ne $before)
+        })
+    }
+    Start-Sleep -Milliseconds 500
+    if (-not $shown -or (Get-FocusId) -eq $before) { Add-Problem "$Name`: Enter does not open it, focus is at $(Get-FocusText)"; return }
+    Save-Screenshot "$label-dialog-$Name"
+    Test-English ($automation::FromHandle($Handle)) "Dialog $Name"
+    $stops = [System.Collections.Generic.List[string]]::new()
+    $stops.Add((Get-FocusText))
+    foreach ($step in 1..14) {
+        [WinVoraTest.Desk]::Key(9)
+        Start-Sleep -Milliseconds 60
+        try { $info = $automation::FocusedElement.Current } catch { continue }
+        $stops.Add((Get-Describe $info))
+        if ($info.AutomationId -like 'Nav*Button') { Add-Problem "$Name`: Tab leaves the open dialog to $($info.AutomationId)"; break }
+        if (-not $info.Name) { Add-Problem "$Name`: focused element without a name: $(Get-Describe $info), class $($info.ClassName)" }
+    }
+    Write-Host "  Dialog $Name`: $(($stops | Select-Object -Unique) -join ' > ')"
+    [WinVoraTest.Desk]::Key(27)
+    Start-Sleep -Milliseconds 900
+    Assert-Alive $Process "closing the dialog $Name"
+    if ((Get-FocusId) -ne $before) { Add-Problem "$Name`: after Escape the focus is at $(Get-FocusText) instead of $describe" }
+}
+
+function Open-Page([System.Diagnostics.Process]$Process, [string]$Name) {
+    Invoke-Element (Find-Element $Process.Id AutomationId "Nav${Name}Button")
+    Start-Sleep -Milliseconds 1500
+}
+
+function Test-Dialogs([System.Diagnostics.Process]$Process, [string]$Entry) {
+    $id = $Process.Id
+    # For comparison: the same window closed with its close button
+    Invoke-Element (Find-Element $id AutomationId NavSettingsButton)
+    $window = Wait-Until 'the Settings window' 15 { Get-SideWindow $Process }
+    Start-Sleep -Milliseconds 1200
+    $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Start-Sleep -Milliseconds 500
+    Wait-MainWindow $Process 'Settings closed with the close button'
+    foreach ($name in 'Settings', 'Changelog') {
+        [void][WinVoraTest.Desk]::SetForegroundWindow($Process.MainWindowHandle)
+        $opener = Find-Element $id AutomationId "Nav${name}Button"
+        $opener.SetFocus()
+        Start-Sleep -Milliseconds 300
+        [WinVoraTest.Desk]::Key(13)
+        $window = Wait-Until "the $name window" 15 { Get-SideWindow $Process }
+        Start-Sleep -Milliseconds 1200
+        $handle = [IntPtr]$window.Current.NativeWindowHandle
+        Write-Host "  $name opens with the focus on $(Get-FocusText)"
+        Save-Screenshot "$label-window-$name"
+        Test-Window $Process "$Entry $name" $handle
+        Test-Keyboard $Process $name $handle 80
+        if ($name -eq 'Settings') {
+            Save-Screenshot "$label-window-$name-after-tab"
+            $reset = $window.FindAll('Descendants', [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)) |
+                Where-Object { $_.Current.Name -in 'Einstellungen zurücksetzen', 'Reset settings' } | Select-Object -First 1
+            Test-Dialog $Process 'reset-settings' $reset $null $handle
+            if (-not (Get-SideWindow $Process)) { Add-Problem 'Escape in a dialog also closes the settings window'; continue }
+        }
+        [WinVoraTest.Desk]::Key(27)
+        Start-Sleep -Milliseconds 1000
+        Assert-Alive $Process "closing $name with Escape"
+        Wait-MainWindow $Process "$name closed with Escape"
+        if (Get-SideWindow $Process) {
+            Add-Problem "$name`: Escape does not close the window"
+            $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+            Start-Sleep -Milliseconds 800
+        }
+        elseif ((Get-FocusText) -notlike "*Nav${name}Button*") { Add-Problem "$name`: after closing the focus is at $(Get-FocusText)" }
+    }
+    Open-Page $Process Overview
+    Test-Dialog $Process 'customize' (Find-Element $id AutomationId DashboardCustomizeHeaderButton)
+    # Moving a card rebuilds the rows, the focus has to stay on the same arrow of the same card.
+    $opener = Find-Element $id AutomationId DashboardCustomizeHeaderButton
+    $opener.SetFocus()
+    [WinVoraTest.Desk]::Key(13)
+    $names = if ($Language -eq 'en') { 'Move CPU up', 'Move CPU down' } else { 'CPU nach oben verschieben', 'CPU nach unten verschieben' }
+    foreach ($arrow in $names) {
+        $button = Wait-Until "the button '$arrow'" 10 { Find-Element $id Name $arrow }
+        Start-Sleep -Milliseconds 400
+        $button.SetFocus()
+        $place = $button.Current.BoundingRectangle.Y
+        [WinVoraTest.Desk]::Key(13)
+        Start-Sleep -Milliseconds 700
+        $now = Find-Element $id Name $arrow
+        if ($now.Current.BoundingRectangle.Y -eq $place) { Add-Problem "customize: '$arrow' does not move the card" }
+        if ((Get-FocusText) -notlike "*'$arrow'*") { Add-Problem "customize: after '$arrow' the focus is at $(Get-FocusText)" }
+    }
+    [WinVoraTest.Desk]::Key(27)
+    Start-Sleep -Milliseconds 900
+    Test-Dialog $Process 'search' (Find-Element $id AutomationId NavSearchButton)
+    Test-Dialog $Process 'search-shortcut' (Find-Element $id AutomationId NavOverviewButton) { [WinVoraTest.Desk]::Chord(17, 75) }
+    Test-Dialog $Process 'contact' (Find-Element $id AutomationId NavContactButton)
+    Open-Page $Process System
+    Test-Dialog $Process 'report' (Find-Element $id AutomationId PcReportButton)
+    Open-Page $Process Processes
+    Start-Sleep -Seconds 2
+    Test-Dialog $Process 'process' (Find-Element $id Name 'Details: explorer')
+    Open-Page $Process Uninstall
+    Start-Sleep -Milliseconds 1200
+    Test-Dialog $Process 'export' (Find-Element $id AutomationId UninstallExportButton) { [WinVoraTest.Desk]::Key(13); Start-Sleep -Milliseconds 700; Save-Screenshot "$label-export-menu"; [WinVoraTest.Desk]::Key(13) }
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        $box = $automation::FromHandle($Process.MainWindowHandle).FindAll('Descendants', [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox)) | Select-Object -First 1
+        $box.SetFocus()
+        [WinVoraTest.Desk]::Key(32)
+        Start-Sleep -Milliseconds 500
+        Test-Dialog $Process 'uninstall-selected' (Find-Element $id AutomationId UninstallSelectedButton)
+    }
 }
 
 # ---- Preparation ----
@@ -233,12 +416,13 @@ try {
         $dpi = [WinVoraTest.Desk]::GetDpiForWindow($process.MainWindowHandle)
         Write-Host "Layout: scale $scale % ($scaled, $dpi dpi), text $text %, window $size"
         if ($dpi -ne [int]$scale * 96 / 100) { Add-Problem "$entry`: the display scale could not be set" }
-        foreach ($name in $Page) {
+        foreach ($name in $(if (-not $SkipPages) { $Page })) {
             Test-Mouse $process $name "$entry $name"
             Test-Window $process "$entry $name"
             Save-Screenshot "$label-$name"
             if ($entry -eq $Layout[0] -and -not $SkipKeyboard) { Test-Keyboard $process $name }
         }
+        if ($Dialogs) { Test-Dialogs $process $entry; Stop-TestProcess; continue }
         if ($entry -eq $Layout[0] -and -not $SkipKeyboard) {
             Invoke-Element (Find-Element $process.Id AutomationId NavOverviewButton)
             Start-Sleep -Milliseconds 800

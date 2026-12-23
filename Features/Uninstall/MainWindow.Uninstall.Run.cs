@@ -24,7 +24,7 @@ namespace WinVora
             if (selected.Count == 0) return;
             var confirmation = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
-                Localization.F("Uninstall.UninstallPrograms", selected.Count),
+                Localization.F(selected.Count == 1 ? "Uninstall.UninstallOneProgram" : "Uninstall.UninstallPrograms", selected.Count),
                 Localization.T("Uninstall.WinVoraStartsEveryPublisherUninstaller"),
                 Localization.T("Uninstall.Start"),
                 Localization.T("Common.Cancel"));

@@ -70,7 +70,7 @@ namespace WinVora
             HistoryResetFiltersButton.Visibility =
                 _historyFilter != "All" || historyQuery.Length > 0 || fromDate.HasValue || toDate.HasValue
                     ? Visibility.Visible : Visibility.Collapsed;
-            PageSubtitle.Text = Localization.F("History.Entries", entries.Count);
+            PageSubtitle.Text = Localization.F(entries.Count == 1 ? "History.OneEntry" : "History.Entries", entries.Count);
 
             DateTime? renderedDay = null;
             foreach (var entry in entries)

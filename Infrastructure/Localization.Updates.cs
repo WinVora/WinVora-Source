@@ -40,6 +40,7 @@ namespace WinVora
                 ["Settings.IntervalSeconds"] = ("{0} Sekunden", "{0} seconds"),
 
                 ["Updates.Install1Update"] = ("1 Update installieren", "Install 1 update"),
+                ["Updates.InstallOneUpdate"] = ("{0} Update installieren", "Install {0} update"),
                 ["Updates.InstallUpdates"] = ("{0} Updates installieren", "Install {0} updates"),
                 ["Updates.1AppHasUpdate"] = ("1 App hat ein Update", "1 app has an update"),
                 ["Updates.AppsHaveUpdates"] = ("{0} Apps haben Updates", "{0} apps have updates"),

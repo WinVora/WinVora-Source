@@ -53,6 +53,14 @@ namespace WinVora
         {
             window.ExtendsContentIntoTitleBar = true;
             window.AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
+            window.Content.KeyDown += (_, args) =>
+            {
+                // Offene Auswahllisten und Dialoge behandeln die Taste vorher selbst.
+                if (args.Handled || args.Key != Windows.System.VirtualKey.Escape) return;
+                args.Handled = true;
+                if (args.OriginalSource is TextBox { IsReadOnly: false, Text.Length: > 0 } input) input.Text = "";
+                else DispatcherQueue.TryEnqueue(() => window.Close());
+            };
 
             // Gleicher Mica-Effekt wie im Hauptfenster, damit Einstellungen-
             // und Changelog-Fenster optisch dazu passen statt flach zu wirken.

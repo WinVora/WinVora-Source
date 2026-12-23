@@ -43,6 +43,9 @@ namespace WinVora
                 ["Dash.LoadError"] = ("Fehler beim Laden der Übersicht", "Error loading the dashboard"),
 
                 ["Dashboard.DragCardsToChangeTheir"] = ("Ziehe Karten, um ihre Reihenfolge zu ändern.", "Drag cards to change their order."),
+                ["Dashboard.ShowCard"] = ("{0} anzeigen", "Show {0}"),
+                ["Dashboard.MoveCardUp"] = ("{0} nach oben verschieben", "Move {0} up"),
+                ["Dashboard.MoveCardDown"] = ("{0} nach unten verschieben", "Move {0} down"),
                 ["Dashboard.MoveCard"] = ("Karte verschieben", "Move card"),
                 ["Dashboard.DragToReorder"] = ("Ziehen zum Sortieren", "Drag to reorder"),
                 ["Dashboard.RestoreDefaults"] = ("Standard wiederherstellen", "Restore defaults"),
