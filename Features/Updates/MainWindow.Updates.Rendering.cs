@@ -157,6 +157,8 @@ namespace WinVora
                     Padding = new Thickness(0),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(deferButton,
+                    $"{Localization.T("Updates.PostponeOrIgnoreUpdate")}: {pkg.Name}");
                 ToolTipService.SetToolTip(deferButton,
                     Localization.T("Updates.PostponeOrIgnoreUpdate"));
                 var deferMenu = new MenuFlyout();
@@ -180,6 +182,7 @@ namespace WinVora
                     Padding = new Thickness(10, 4, 10, 4),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(detailsButton, $"Details: {pkg.Name}");
                 ToolTipService.SetToolTip(detailsButton, Localization.T("Updates.ShowTechnicalPackageDetails"));
                 var detailsText = new TextBlock
                 {

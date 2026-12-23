@@ -181,6 +181,8 @@ function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name) {
         $box = $info.BoundingRectangle
         if ($box.IsEmpty -or $box.Bottom -le $area.Top -or $box.Top -ge $area.Bottom -or $box.Right -gt $area.Right + 1) { Add-Problem "Tab on $Name`: focus is outside the window: $(Get-Describe $info) $box" }
     }
+    # The list measures again every two seconds, which must not throw the focus out of it.
+    if ($Name -eq 'Processes' -and @($order -like "Button 'Details: *").Count -lt 30) { Add-Problem 'Tab on Processes: the focus does not get through the live list' }
     Write-Host "  Tab order on $Name ($($order.Count) stops): $(($order | Select-Object -First 45) -join ' > ')"
 }
 

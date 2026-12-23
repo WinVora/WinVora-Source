@@ -41,8 +41,8 @@ public sealed partial class MainWindow
             while (!token.IsCancellationRequested)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
-                if (!_processLivePaused && _currentPageKey == "Processes")
-                    await RefreshProcessesAsync(warmup: false, token);
+                if (!_processLivePaused && _currentPageKey == "Processes" && !IsProcessListUsedByKeyboard())
+                    await RefreshProcessesAsync(warmup: false, token, live: true);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -57,11 +57,24 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task RefreshProcessesAsync(bool warmup, CancellationToken token)
+    // Jede Messung baut die Karten neu. Wer gerade mit der Tastatur in der Liste ist,
+    // verlöre dabei seinen Platz. Die Live-Anzeige wartet deshalb so lange.
+    private bool IsProcessListUsedByKeyboard()
+    {
+        if (ProcessesListPanel.XamlRoot == null ||
+            Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(ProcessesListPanel.XamlRoot)
+                is not Control { FocusState: FocusState.Keyboard } focused) return false;
+        for (DependencyObject? element = focused; element != null; element = VisualTreeHelper.GetParent(element))
+            if (ReferenceEquals(element, ProcessesListPanel)) return true;
+        return false;
+    }
+
+    private async Task RefreshProcessesAsync(bool warmup, CancellationToken token, bool live = false)
     {
         if (_processRefreshRunning) return;
         _processRefreshRunning = true;
-        ProcessesRefreshButton.IsEnabled = false;
+        // Ein gesperrter Knopf verlöre den Tastaturfokus, deshalb nicht bei jeder Live-Messung.
+        if (!live) ProcessesRefreshButton.IsEnabled = false;
         try
         {
             if (_processItems.Count == 0)
@@ -76,6 +89,7 @@ public sealed partial class MainWindow
                 ? await _processAnalysisService.CaptureWithWarmupAsync(token)
                 : await _processAnalysisService.CaptureAsync(token);
             if (token.IsCancellationRequested || _currentPageKey != "Processes") return;
+            if (live && IsProcessListUsedByKeyboard()) return;
             _processItems = result;
             RenderProcessItems();
         }
@@ -213,6 +227,7 @@ public sealed partial class MainWindow
             Padding = new Thickness(12, 7, 12, 7),
             VerticalAlignment = VerticalAlignment.Center
         };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(detailsButton, $"{Localization.T("Processes.Details")}: {item.Name}");
         detailsButton.Click += async (_, __) => await ShowProcessDetailsAsync(item);
         Grid.SetColumn(detailsButton, 1);
         root.Children.Add(detailsButton);

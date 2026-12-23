@@ -16,12 +16,14 @@ namespace WinVora
                 "• Verbesserungen: Die Oberfläche passt sich an die Textgröße an, die in Windows eingestellt ist\n" +
                 "• Verbesserungen: Mit der Tabulatortaste erreichst du die Knöpfe in der Kopfzeile in der sichtbaren Reihenfolge\n" +
                 "• Bugfixes: Bei Full HD und 150 % Skalierung sind alle Einträge der Seitenleiste zu sehen, und der Changelog wird nicht mehr abgeschnitten\n" +
+                "• Bugfixes: Auf der Seite Prozesse geht die Tastaturauswahl nicht mehr verloren, wenn neu gemessen wird\n" +
                 "• Bugfixes: Vorleseprogramme erkennen jetzt auch die Dashboard-Karten und Knöpfe, die nur ein Symbol zeigen\n" +
                 "• Bugfixes: Einige Texte und Vorlesetexte erschienen trotz englischer Sprache auf Deutsch",
                 "• Improvements: Uninstall keeps the program list and only rebuilds cards that changed\n" +
                 "• Improvements: The interface adapts to the text size set in Windows\n" +
                 "• Improvements: The Tab key reaches the header buttons in their visible order\n" +
                 "• Bug fixes: On Full HD at 150 % scaling all sidebar entries are visible and the changelog is no longer cut off\n" +
+                "• Bug fixes: On the Processes page the keyboard selection is no longer lost when values are measured again\n" +
                 "• Bug fixes: Screen readers now recognize the dashboard cards and buttons that only show an icon\n" +
                 "• Bug fixes: Some texts and screen reader labels appeared in German although English was selected"),
             new(
