@@ -155,13 +155,13 @@ public class FileToolTests
         DateTime time = File.GetLastWriteTimeUtc(keep);
         File.WriteAllBytes(keep, Bytes(2000, 7));
         File.SetLastWriteTimeUtc(keep, time);
-        var result = DuplicateFileRemover.Remove(group, [remove], (_, _) => true, FakeRecycle, CancellationToken.None);
+        var result = DuplicateFileRemover.Remove(group, new[] { remove }, (_, _) => true, FakeRecycle, CancellationToken.None);
         Assert.AreEqual(DuplicateRemoval.NoCopyLeft, result[remove]);
 
         File.WriteAllBytes(keep, Bytes(2000, 6));
         File.SetLastWriteTimeUtc(keep, time);
         File.AppendAllText(remove, "x");
-        result = DuplicateFileRemover.Remove(group, [remove], (_, _) => true, FakeRecycle, CancellationToken.None);
+        result = DuplicateFileRemover.Remove(group, new[] { remove }, (_, _) => true, FakeRecycle, CancellationToken.None);
         Assert.AreEqual(DuplicateRemoval.Changed, result[remove]);
         Assert.IsTrue(File.Exists(remove));
     }
@@ -171,7 +171,7 @@ public class FileToolTests
     {
         Write("a", Bytes(2000, 8)); Write("b", Bytes(2000, 8));
         DuplicateGroup group = Scan().Groups.Single();
-        var result = DuplicateFileRemover.Remove(group, [group.Files[1].Path], (_, _) => false, FakeRecycle, CancellationToken.None);
+        var result = DuplicateFileRemover.Remove(group, new[] { group.Files[1].Path }, (_, _) => false, FakeRecycle, CancellationToken.None);
         Assert.AreEqual(DuplicateRemoval.NotRecyclable, result[group.Files[1].Path]);
         Assert.IsTrue(File.Exists(group.Files[1].Path));
         Assert.IsFalse(RecycleBinService.CanRecycle(@"\\server\freigabe\datei.txt", 10));

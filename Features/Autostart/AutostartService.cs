@@ -154,7 +154,8 @@ namespace WinVora
             string publisher = FileVersionInfo.GetVersionInfo(path).CompanyName ?? "-";
             try
             {
-                using var certificate = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+                using X509Certificate2? certificate = FileSignature.TryGetSigner(path);
+                if (certificate == null) return (publisher, false);
                 return (string.IsNullOrWhiteSpace(publisher) ? certificate.GetNameInfo(X509NameType.SimpleName, false) : publisher, true);
             }
             catch { return (publisher, false); }

@@ -4,12 +4,12 @@
 		<OutputType>WinExe</OutputType>
 
 		<!-- WinUI 3 -->
-		<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
 		<TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
 
 		<RootNamespace>WinVora</RootNamespace>
 		<AssemblyName>WinVora</AssemblyName>
-		<Version>0.8.6-beta.9</Version>
+		<Version>0.8.6-beta.10</Version>
 		<InformationalVersion>$(Version)</InformationalVersion>
 		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<ApplicationIcon>Assets\app.ico</ApplicationIcon>
@@ -82,8 +82,8 @@
 		<PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
 		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
 		<PackageReference Include="System.Management" Version="10.0.11" />
-		<PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.0" />
-		<PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+		<PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.16" />
+		<PackageReference Include="System.Drawing.Common" Version="10.0.16" />
 		<PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
 	</ItemGroup>
 

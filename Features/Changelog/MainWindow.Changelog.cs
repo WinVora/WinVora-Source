@@ -72,6 +72,16 @@ namespace WinVora
 
             panel.Children.Add(MakeChangelogCard(
     $"Version {CurrentVersion}",
+    "• Verbesserungen: Einstellungen und Verlauf sind besser geschützt. Ist die Datei beschädigt, stellt WinVora die letzte gültige Fassung wieder her und sagt dir Bescheid\n" +
+    "• Verbesserungen: WinVora läuft jetzt mit .NET 10, das Microsoft bis November 2028 mit Sicherheitsupdates versorgt\n" +
+    "• Bugfixes: Eine kurz gesperrte Einstellungsdatei wird nicht mehr mit Standardwerten überschrieben",
+    "• Improvements: Settings and history are better protected. If the file is damaged, WinVora restores the last valid version and lets you know\n" +
+    "• Improvements: WinVora now runs on .NET 10, which Microsoft supports with security updates until November 2028\n" +
+    "• Bug fixes: A briefly locked settings file is no longer overwritten with defaults"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.9",
     "• Bugfixes: Google Play Spiele wird nicht mehr endlos als Update angeboten. WinGet nennt dort die Nummer des Installationsprogramms statt der App-Version, die Updates-Seite erklärt das jetzt",
     "• Bug fixes: Google Play Games is no longer offered as an update over and over. WinGet lists the installer's number there instead of the app version, and the Updates page now explains this"
 ));

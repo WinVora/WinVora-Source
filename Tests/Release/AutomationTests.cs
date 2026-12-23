@@ -141,8 +141,8 @@ public class AutomationTests
     [TestMethod]
     public void TrayArgumentIsRecognizedInBothForms()
     {
-        Assert.IsTrue(TrayLaunch.IsRequested(["WinVora.exe", "--tray"]));
-        Assert.IsFalse(TrayLaunch.IsRequested(["WinVora.exe", "--trayx"]));
+        Assert.IsTrue(TrayLaunch.IsRequested(new[] { "WinVora.exe", "--tray" }));
+        Assert.IsFalse(TrayLaunch.IsRequested(new[] { "WinVora.exe", "--trayx" }));
         Assert.IsTrue(TrayLaunch.IsRequested(TrayLaunch.BuildRunCommand(@"C:\Program Files\WinVora\WinVora.exe", true)));
         Assert.IsFalse(TrayLaunch.IsRequested(TrayLaunch.BuildRunCommand(@"C:\Program Files\WinVora\WinVora.exe", false)));
         Assert.IsFalse(TrayLaunch.IsRequested((string?)null));

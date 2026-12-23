@@ -1501,6 +1501,8 @@ namespace WinVora
                 if (!_settings.IntroductionDone) await ShowIntroductionAsync();
             }
 
+            ShowSettingsLoadNotice();
+
             // Läuft bewusst NICHT awaited hier - der Start soll dadurch nicht
             // verzögert werden. Läuft im Hintergrund und zeigt bei Erfolg nur
             // still den kleinen Badge am Einstellungen-Button an.
@@ -1951,6 +1953,18 @@ namespace WinVora
                 _historyFilter = filter;
                 RenderHistoryPage();
             }
+        }
+
+        private void ShowSettingsLoadNotice()
+        {
+            string? message = AppSettings.LoadOutcome switch
+            {
+                SettingsLoadOutcome.Restored => Localization.T("SettingsFile.Restored"),
+                SettingsLoadOutcome.Defaults => Localization.T("SettingsFile.Defaults"),
+                SettingsLoadOutcome.Unavailable => Localization.T("SettingsFile.Unavailable"),
+                _ => null
+            };
+            if (message != null) ShowInfo(message, InfoBarSeverity.Warning);
         }
 
         private void ShowInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)

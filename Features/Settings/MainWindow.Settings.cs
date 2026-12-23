@@ -1006,7 +1006,7 @@ namespace WinVora
                 ApplyAutoStart(false);
 
                 _settings = new AppSettings { IntroductionDone = true };
-                _settings.Save();
+                _settings.SaveAsReplacement();
 
                 ApplyConfiguredColorScheme();
                 StartLiveUsageTimer();
@@ -1319,7 +1319,7 @@ namespace WinVora
                     ?? throw new InvalidDataException("Ungültige Sicherung.");
                 restored.Validate();
                 _settings = restored;
-                _settings.Save();
+                _settings.SaveAsReplacement();
                 ApplyConfiguredColorScheme();
                 ApplyLanguage();
                 StartLiveUsageTimer();

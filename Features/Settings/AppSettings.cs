@@ -149,48 +149,38 @@ namespace WinVora
                 "WinVora",
                 "settings.json");
 
-        public static AppSettings Load()
+        private static readonly SettingsStore Store = new(SettingsFilePath, Parse, (message, ex) =>
         {
-            try
-            {
-                if (File.Exists(SettingsFilePath))
-                {
-                    var json = File.ReadAllText(SettingsFilePath);
-                    using var document = JsonDocument.Parse(json);
-                    bool hasColorScheme = document.RootElement.TryGetProperty(nameof(ColorScheme), out _);
-                    bool hasAnimationMode = document.RootElement.TryGetProperty(nameof(AnimationMode), out _);
-                    bool? legacyDarkMode = document.RootElement.TryGetProperty("DarkMode", out var darkMode) &&
-                                           darkMode.ValueKind is JsonValueKind.True or JsonValueKind.False
-                        ? darkMode.GetBoolean()
-                        : null;
-                    bool? legacyReducedMotion = document.RootElement.TryGetProperty("ReducedMotion", out var reducedMotion) &&
-                                                reducedMotion.ValueKind is JsonValueKind.True or JsonValueKind.False
-                        ? reducedMotion.GetBoolean()
-                        : null;
-                    var loaded = JsonSerializer.Deserialize<AppSettings>(json);
-                    if (loaded != null)
-                    {
-                        if (!hasColorScheme && legacyDarkMode.HasValue)
-                            loaded.ColorScheme = legacyDarkMode.Value ? "Dark" : "Light";
-                        if (!hasAnimationMode && legacyReducedMotion.HasValue)
-                            loaded.AnimationMode = legacyReducedMotion.Value ? "Reduced" : "Full";
-                        loaded.Validate();
-                        if (ContainsLegacyOrUnknownProperties(document.RootElement))
-                        {
-                            loaded.Save();
-                            Logger.Log("Veraltete oder unbekannte Einstellungen wurden aus settings.json entfernt.");
-                        }
-                        return loaded;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Einstellungen konnten nicht geladen werden; Standardwerte werden verwendet", ex);
-            }
+            if (ex == null) Logger.Log(message);
+            else Logger.LogError(message, ex);
+        });
 
-            return new AppSettings();
+        internal static SettingsLoadOutcome LoadOutcome => Store.LoadOutcome;
+
+        public static AppSettings Load() => Store.Load();
+
+        // Wirft, wenn der Inhalt keine gültigen Einstellungen enthält.
+        internal static AppSettings Parse(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Einstellungen sind kein JSON-Objekt.");
+
+            var loaded = JsonSerializer.Deserialize<AppSettings>(json)
+                ?? throw new InvalidDataException("Einstellungen sind leer.");
+            if (!root.TryGetProperty(nameof(ColorScheme), out _) && ReadLegacyFlag(root, "DarkMode") is bool dark)
+                loaded.ColorScheme = dark ? "Dark" : "Light";
+            if (!root.TryGetProperty(nameof(AnimationMode), out _) && ReadLegacyFlag(root, "ReducedMotion") is bool reduced)
+                loaded.AnimationMode = reduced ? "Reduced" : "Full";
+            loaded.Validate();
+            return loaded;
         }
+
+        private static bool? ReadLegacyFlag(JsonElement root, string name) =>
+            root.TryGetProperty(name, out JsonElement value) && value.ValueKind is (JsonValueKind.True or JsonValueKind.False)
+                ? value.GetBoolean()
+                : null;
 
         internal void Validate()
         {
@@ -245,35 +235,10 @@ namespace WinVora
 
         public static string GetSettingsFilePath() => SettingsFilePath;
 
-        private static bool ContainsLegacyOrUnknownProperties(JsonElement root)
-        {
-            var supported = typeof(AppSettings).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-                .Where(property => property.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() == null)
-                .Select(property => property.Name)
-                .ToHashSet(StringComparer.Ordinal);
-            return root.EnumerateObject().Any(property => !supported.Contains(property.Name));
-        }
+        public void Save() => Store.Save(this);
 
-        public void Save()
-        {
-            try
-            {
-                var dir = Path.GetDirectoryName(SettingsFilePath);
-                if (dir != null) Directory.CreateDirectory(dir);
-
-                var json = SerializeForStorage();
-                var tempPath = SettingsFilePath + ".tmp";
-                File.WriteAllText(tempPath, json);
-                if (File.Exists(SettingsFilePath))
-                    File.Move(tempPath, SettingsFilePath, overwrite: true);
-                else
-                    File.Move(tempPath, SettingsFilePath);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Einstellungen konnten nicht gespeichert werden", ex);
-            }
-        }
+        // Ersetzt den gespeicherten Stand samt Sicherung, etwa beim Zurücksetzen.
+        internal void SaveAsReplacement() => Store.Replace(this);
 
         internal void SaveCopy(string path)
         {

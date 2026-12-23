@@ -190,7 +190,7 @@ namespace WinVora
         }.Concat(GetDashboardStrings()).Concat(GetAutostartStrings()).Concat(GetDialogStrings())
          .Concat(GetPerformanceStrings()).Concat(GetProcessStrings()).Concat(GetUpdateStrings())
          .Concat(GetAutomationStrings()).Concat(GetFileStrings()).Concat(GetMonitoringStrings()).Concat(GetTransferStrings()).Concat(GetSearchStrings())
-         .Concat(GetProblemStrings()).Concat(GetSensorStrings()).Concat(GetDiskUsageStrings())
+         .Concat(GetProblemStrings()).Concat(GetSensorStrings()).Concat(GetSettingsFileStrings()).Concat(GetDiskUsageStrings())
                 .Concat(GetLeftoverStrings()).Concat(GetNetworkStrings()).Concat(GetIntroductionStrings())
          .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
 

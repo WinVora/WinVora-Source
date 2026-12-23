@@ -77,16 +77,16 @@ public sealed class StartupTests
     public void ElevatedStartupRequestRejectsEverythingUnexpected(string source, string state, string id)
     {
         string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(id));
-        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle([source, state, encoded], out _, out _, out _));
+        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(new[] { source, state, encoded }, out _, out _, out _));
     }
 
     [TestMethod]
     public void ElevatedStartupRequestRejectsBadEncodingAndCount()
     {
-        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(["MachineRun", "on", "%%%"], out _, out _, out _));
-        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(["MachineRun", "on"], out _, out _, out _));
+        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(new[] { "MachineRun", "on", "%%%" }, out _, out _, out _));
+        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(new[] { "MachineRun", "on" }, out _, out _, out _));
         string tooLong = Convert.ToBase64String(Encoding.UTF8.GetBytes(new string('a', 600)));
-        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(["MachineRun", "on", tooLong], out _, out _, out _));
+        Assert.IsFalse(ElevatedActionService.TryParseStartupToggle(new[] { "MachineRun", "on", tooLong }, out _, out _, out _));
     }
 
     // Liest nur. Fehlende Rechte oder leere Quellen sind auf jedem PC erlaubt.
