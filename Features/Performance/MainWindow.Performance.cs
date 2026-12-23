@@ -35,14 +35,8 @@ namespace WinVora
             PerformanceIntroText.Text = Localization.T("Performance.Intro");
             PerformanceCheckedAtText.Text = string.Empty;
             PerformanceFindingsPanel.Children.Clear();
-            PerformanceFindingsPanel.Children.Add(new ProgressRing
-            {
-                IsActive = true,
-                Width = 34,
-                Height = 34,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 18, 0, 0)
-            });
+            PerformanceFindingsPanel.Children.Add(LoadingStateUiBuilder.Create(
+                RootGrid.Resources, 4, FullMotion));
             SetGlobalStatus(Localization.T("Performance.Analyzing"));
 
             try
@@ -57,7 +51,7 @@ namespace WinVora
                     SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.Security, token),
                     SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.Battery, token));
                 var result = await PerformanceAnalysisService.AnalyzeAsync(
-                    _wingetRows.Count, _securityHealthState, snapshot, token);
+                    GetVisibleUpdateCount() ?? 0, _securityHealthState, snapshot, token);
                 if (token.IsCancellationRequested || _currentPageKey != "Performance") return;
                 RenderPerformanceResult(result);
             }
@@ -88,6 +82,7 @@ namespace WinVora
 
         private void RenderPerformanceResult(PerformanceAnalysisResult result)
         {
+            _lastPerformanceResult = result;
             PerformanceFindingsPanel.Children.Clear();
             PerformanceRefreshButton.Content = Localization.T("Performance.Analyze");
             PerformanceIntroText.Text = Localization.T("Performance.Intro");
@@ -126,10 +121,11 @@ namespace WinVora
                     passedPanel.Children.Add(new TextBlock { Text = $"✓  {passed}", FontSize = 13, TextWrapping = TextWrapping.Wrap });
                 PerformanceFindingsPanel.Children.Add(new Border
                 {
-                    CornerRadius = new CornerRadius(14), Padding = new Thickness(18),
-                    Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"], Child = passedPanel
+                    CornerRadius = new CornerRadius(UiMetrics.CardRadius), Padding = new Thickness(18),
+                    Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"], Child = passedPanel
                 });
             }
+            ListGroup.Refresh(PerformanceFindingsPanel);
         }
 
 
@@ -137,7 +133,7 @@ namespace WinVora
         {
             Text = Localization.T(key), FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Margin = new Thickness(0, 12, 0, 2)
+            Margin = new Thickness(2, 18, 0, 8)
         };
 
         private Border CreatePerformanceFindingCard(PerformanceFinding finding)
@@ -151,11 +147,9 @@ namespace WinVora
             var color = (SolidColorBrush)RootGrid.Resources[brushKey];
             var card = new Border
             {
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
                 Padding = new Thickness(18),
-                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
-                BorderBrush = color,
-                BorderThickness = new Thickness(3, 0, 0, 0)
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"]
             };
 
             var grid = new Grid { ColumnSpacing = 16 };
@@ -169,7 +163,7 @@ namespace WinVora
             {
                 Width = 42,
                 Height = 42,
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                 Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"],
                 Child = new FontIcon { Glyph = finding.Glyph, FontSize = 19, Foreground = color }
             };
@@ -252,6 +246,11 @@ namespace WinVora
                 return;
             }
 
+            if (targetPage is "HardwareErrors" or "DeviceProblems")
+            {
+                ShowProblemDetails(finding);
+                return;
+            }
             if (targetPage == "WindowsUpdate")
             {
                 OpenPerformanceTool("ms-settings:windowsupdate");

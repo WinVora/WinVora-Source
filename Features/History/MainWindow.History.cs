@@ -68,6 +68,9 @@ namespace WinVora
                     ? (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"]
                     : (SolidColorBrush)RootGrid.Resources["AppOverlay28"];
             }
+            HistoryResetFiltersButton.Visibility =
+                _historyFilter != "All" || historyQuery.Length > 0 || fromDate.HasValue || toDate.HasValue
+                    ? Visibility.Visible : Visibility.Collapsed;
             PageSubtitle.Text = Localization.CurrentLanguage == "en"
                 ? $"{entries.Count} entries"
                 : $"{entries.Count} Einträge";
@@ -83,13 +86,14 @@ namespace WinVora
                         ? (Localization.CurrentLanguage == "en" ? "Today" : "Heute")
                         : localTime.Date == DateTime.Today.AddDays(-1)
                             ? (Localization.CurrentLanguage == "en" ? "Yesterday" : "Gestern")
-                            : localTime.ToString("D");
+                            : localTime.ToString("D", System.Globalization.CultureInfo.GetCultureInfo(
+                                Localization.CurrentLanguage == "en" ? "en-US" : "de-DE"));
                     HistoryListPanel.Children.Add(new TextBlock
                     {
                         Text = dayTitle,
                         FontSize = 18,
                         FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                        Margin = new Thickness(2, 12, 0, 2)
+                        Margin = new Thickness(2, HistoryListPanel.Children.Count == 0 ? 4 : 20, 0, 8)
                     });
                 }
                 string text = Localization.CurrentLanguage == "en" ? entry.TextEn : entry.TextDe;
@@ -103,15 +107,15 @@ namespace WinVora
                 if (!string.IsNullOrWhiteSpace(savedReport))
                     details = savedReport.Split('\n')[0];
                 string normalizedResult = string.IsNullOrWhiteSpace(entry.Result) ? "Successful" : entry.Result;
-                Windows.UI.Color color = normalizedResult switch
+                var statusBrush = (SolidColorBrush)RootGrid.Resources[normalizedResult switch
                 {
-                    "Successful" => Windows.UI.Color.FromArgb(0xFF, 0x4C, 0xD9, 0x73),
-                    "RestartRequired" => Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xC1, 0x4D),
-                    "Cancelled" => Windows.UI.Color.FromArgb(0xFF, 0xA0, 0xA0, 0xA0),
-                    "Failed" => Windows.UI.Color.FromArgb(0xFF, 0xFF, 0x6B, 0x6B),
-                    _ => Windows.UI.Color.FromArgb(0xFF, 0x80, 0x80, 0x80)
-                };
-                var card = MakeInfoCard(text, details, statusBorder: new SolidColorBrush(color));
+                    "Successful" => "AppSuccessBrush",
+                    "RestartRequired" => "AppWarningBrush",
+                    "Failed" => "AppErrorBrush",
+                    _ => "AppNeutralStatusBrush"
+                }];
+                Windows.UI.Color color = statusBrush.Color;
+                var card = MakeInfoCard(text, details);
                 if (card.Child is StackPanel historyContent && historyContent.Children.FirstOrDefault() is TextBlock titleBlock)
                 {
                     historyContent.Children.RemoveAt(0);
@@ -129,14 +133,15 @@ namespace WinVora
                     var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
                     meta.Children.Add(new Border
                     {
-                        CornerRadius = new CornerRadius(7),
+                        CornerRadius = new CornerRadius(UiMetrics.BadgeRadius),
                         Padding = new Thickness(8, 4, 8, 4),
-                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x24, color.R, color.G, color.B)),
-                        Child = new TextBlock { Text = statusText, Foreground = new SolidColorBrush(color), FontSize = 11 }
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(ThemeTones.BadgeAlpha, color.R, color.G, color.B)),
+                        Child = new TextBlock { Text = statusText, Foreground = statusBrush, FontSize = 12 }
                     });
                     meta.Children.Add(new TextBlock
                     {
-                        Text = entry.TimestampUtc.ToLocalTime().ToString("g"),
+                        // Der Tag steht bereits als Überschrift über der Gruppe.
+                        Text = entry.TimestampUtc.ToLocalTime().ToString("t"),
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"],
                         VerticalAlignment = VerticalAlignment.Center,
                         FontSize = 11
@@ -146,9 +151,8 @@ namespace WinVora
                     header.Children.Add(meta);
                     historyContent.Children.Insert(0, header);
                 }
-                card.BorderThickness = new Thickness(4, 0, 0, 0);
                 card.MinHeight = 72;
-                card.Padding = new Thickness(16, 11, 16, 11);
+                card.Padding = new Thickness(18, 12, 18, 12);
                 if (card.Child is StackPanel detailPanel &&
                     (normalizedResult == "Failed" || entry.ExitCode is not null))
                 {
@@ -191,7 +195,7 @@ namespace WinVora
                                 },
                                 null,
                                 Localization.CurrentLanguage == "en" ? "Close" : "Schließen");
-                            await reportDialog.ShowAsync();
+                            await reportDialog.ShowThemedAsync();
                         };
                         entryPanel.Children.Add(showReport);
                     }
@@ -246,7 +250,8 @@ namespace WinVora
                                 ? (Localization.CurrentLanguage == "en" ? "Hide details" : "Details ausblenden")
                                 : (Localization.CurrentLanguage == "en" ? "Show details" : "Details anzeigen"),
                             HorizontalAlignment = HorizontalAlignment.Left,
-                            Padding = new Thickness(10, 5, 10, 5)
+                            Padding = new Thickness(10, 5, 10, 5),
+                            Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                         };
                         toggleDetails.Click += (_, __) =>
                         {
@@ -270,6 +275,7 @@ namespace WinVora
                     "\uE81C",
                     Localization.CurrentLanguage == "en" ? "No matching entries" : "Keine passenden Einträge",
                     Localization.CurrentLanguage == "en" ? "Choose another filter to see more entries." : "Wähle einen anderen Filter, um weitere Einträge zu sehen."));
+            ListGroup.Refresh(HistoryListPanel);
         }
 
         private async void ExportHistory_Click(object sender, RoutedEventArgs e)

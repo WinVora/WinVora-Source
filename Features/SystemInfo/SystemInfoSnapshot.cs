@@ -79,7 +79,7 @@ namespace WinVora
                 case SystemInfoSection.Board: Mainboard=source.Mainboard; BiosVersion=source.BiosVersion; SerialNumber=source.SerialNumber; break;
                 case SystemInfoSection.Security: SecureBoot=source.SecureBoot; TpmVersion=source.TpmVersion; DefenderStatus=source.DefenderStatus; FirewallStatus=source.FirewallStatus; BitLockerStatus=source.BitLockerStatus; break;
                 case SystemInfoSection.Gpu: Gpus=source.Gpus.ToArray(); break;
-                case SystemInfoSection.Drives: Drives=source.Drives.Select(d => new DriveSummary { Name=d.Name, TotalSize=d.TotalSize, FreeSpace=d.FreeSpace }).ToArray(); break;
+                case SystemInfoSection.Drives: Drives=source.Drives.Select(d => new DriveSummary { Name=d.Name, TotalSize=d.TotalSize, FreeSpace=d.FreeSpace, TotalBytes=d.TotalBytes, FreeBytes=d.FreeBytes }).ToArray(); break;
                 case SystemInfoSection.Network: NetworkAdapters=source.NetworkAdapters.Select(n => new NetworkSummary { Name=n.Name, IPv4=n.IPv4, IPv6=n.IPv6, MacAddress=n.MacAddress, Gateway=n.Gateway, Dns=n.Dns }).ToArray(); break;
                 case SystemInfoSection.Battery: BatteryStatus=source.BatteryStatus; break;
             }
@@ -92,6 +92,8 @@ namespace WinVora
         public string Name { get; set; } = "";
         public string TotalSize { get; set; } = "";
         public string FreeSpace { get; set; } = "";
+        public long TotalBytes { get; set; }
+        public long FreeBytes { get; set; }
     }
 
     // ================= NETWORK =================

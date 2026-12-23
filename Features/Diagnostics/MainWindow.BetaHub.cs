@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Media;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Windows.Storage.Pickers;
 
 namespace WinVora
 {
@@ -37,7 +36,7 @@ namespace WinVora
             {
                 Content = en ? "Report a problem" : "Problem melden",
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Style = (Style)Application.Current.Resources["AccentButtonStyle"]
+                Style = (Style)Application.Current.Resources["WinVoraAccentButtonStyle"]
             };
             feedback.Click += async (_, __) => await OpenBetaFeedbackAsync(window);
             AutomationProperties.SetName(feedback, en ? "Report a beta problem" : "Ein Beta-Problem melden");
@@ -78,16 +77,20 @@ namespace WinVora
             AutomationProperties.SetName(addFolder, en ? "Add a folder to storage monitoring" : "Ordner zur Speicherbeobachtung hinzufügen");
             addFolder.Click += async (_, __) =>
             {
-                var picker = new FolderPicker();
-                picker.FileTypeFilter.Add("*");
-                WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(window));
-                var folder = await picker.PickSingleFolderAsync();
-                if (folder != null && !_settings.WatchedFolders.Contains(folder.Path, StringComparer.OrdinalIgnoreCase))
-                { _settings.WatchedFolders.Add(folder.Path); _settings.Save(); RefreshWatched(); }
+                string? folder = await FolderPickerService.PickAsync(window);
+                if (folder != null && !_settings.WatchedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+                { _settings.WatchedFolders.Add(folder); _settings.Save(); RefreshWatched(); }
             };
             panel.Children.Add(addFolder);
 
-            window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var root = new Grid
+            {
+                Background = (SolidColorBrush)RootGrid.Resources["AppRootBackgroundBrush"],
+                RequestedTheme = _isDarkTheme ? ElementTheme.Dark : ElementTheme.Light
+            };
+            AmbientBackground.Attach(root);
+            root.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            window.Content = root;
             StyleDarkWindow(window, 620, 610);
             WindowActivationService.PlaceWindow(this, window, null, null, 620, 610);
             window.Activate();

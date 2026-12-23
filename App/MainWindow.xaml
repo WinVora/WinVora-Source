@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:local="using:WinVora"
     Title="WinVora">
 
     <!-- LIQUID GLASS BACKDROP -->
@@ -39,16 +40,34 @@
             <!-- Akzentfarbe: modernes Violett-Blau, für aktive Navigation,
                  Fortschrittsbalken, "Alles aktuell"-Status und Hover-Zustände -->
             <SolidColorBrush x:Key="AppAccentBrush" Color="#6C5CE7"/>
-            <SolidColorBrush x:Key="AppAccentBrushLight" Color="#8B7CF6"/>
+            <SolidColorBrush x:Key="AppAccentBrushLight" Color="#B4ABFF"/>
             <SolidColorBrush x:Key="AppAccentOverlay20" Color="#336C5CE7"/>
-            <SolidColorBrush x:Key="AppAccentOverlay10" Color="#1A6C5CE7"/>
+            <SolidColorBrush x:Key="AppAccentOverlay10" Color="#1AA096F0"/>
             <SolidColorBrush x:Key="AppSuccessBrush" Color="#4CD973"/>
             <SolidColorBrush x:Key="AppWarningBrush" Color="#FFC14D"/>
             <SolidColorBrush x:Key="AppNeutralStatusBrush" Color="#A0A0A0"/>
-            <SolidColorBrush x:Key="AppErrorBrush" Color="#FF6B6B"/>
-            <SolidColorBrush x:Key="AppCardSurfaceBrush" Color="#1C1B20"/>
+            <SolidColorBrush x:Key="AppErrorBrush" Color="#FF9C9C"/>
+            <SolidColorBrush x:Key="AppCardSurfaceBrush" Color="#15F4F0FF"/>
+            <SolidColorBrush x:Key="AppCardHoverBrush" Color="#20F4F0FF"/>
             <SolidColorBrush x:Key="AppDangerSurfaceBrush" Color="#3A2328"/>
             <SolidColorBrush x:Key="AppSelectionEmptyBrush" Color="#454545"/>
+
+            <!-- Ein gemeinsamer Stil für alle Einträge der Seitenleiste. Der
+                 linke Rand ist immer reserviert, damit die Markierung der
+                 aktiven Seite den Inhalt nicht verschiebt. -->
+            <Style x:Key="WinVoraNavButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="3,0,0,0"/>
+                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="MinHeight" Value="36"/>
+                <Setter Property="Padding" Value="11,0,8,0"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
         </Grid.Resources>
 
         <Grid.Background>
@@ -65,11 +84,35 @@
         <Border x:Name="SidebarCard"
         Grid.Column="0"
         Margin="12,44,12,12"
-        CornerRadius="16"
-        Background="{StaticResource AppOverlay18}"
-        BorderBrush="{StaticResource AppOverlay26}"
-        BorderThickness="1"
+        Style="{StaticResource WinVoraGlassPanelStyle}"
+        Translation="0,0,24"
         Padding="20">
+            <Border.Shadow>
+                <ThemeShadow/>
+            </Border.Shadow>
+            <Border.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Default">
+                            <LinearGradientBrush x:Key="ButtonBackgroundPointerOver" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#24FFFFFF"/>
+                                <GradientStop Offset="1" Color="#0CFFFFFF"/>
+                            </LinearGradientBrush>
+                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#14FFFFFF"/>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <LinearGradientBrush x:Key="ButtonBackgroundPointerOver" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#A0FFFFFF"/>
+                                <GradientStop Offset="1" Color="#12000000"/>
+                            </LinearGradientBrush>
+                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#16000000"/>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast"/>
+                    </ResourceDictionary.ThemeDictionaries>
+                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+                </ResourceDictionary>
+            </Border.Resources>
 
             <Grid>
                 <Grid.RowDefinitions>
@@ -83,15 +126,62 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               ViewChanged="SidebarNavigationScrollViewer_ViewChanged">
-                    <StackPanel>
-                        <Button x:Name="NavOverviewButton" Click="Overview_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,0,0,12"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;"/><TextBlock x:Name="LblNavDashboard" Text="Dashboard"/></StackPanel></Button>
-                        <Button x:Name="NavSystemButton" Click="System_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,0,0,12"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;"/><TextBlock x:Name="LblNavSystem" Text="Systeminfo"/></StackPanel></Button>
-                        <Button x:Name="NavUpdatesButton" Click="Updates_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,0,0,12"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE895;"/><TextBlock x:Name="LblNavUpdates" Text="Programm-Updates"/></StackPanel></Button>
-                        <Button x:Name="NavCleanerButton" Click="Cleaner_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,0,0,12"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8B7;"/><TextBlock x:Name="LblNavFiles" Text="Dateien"/></StackPanel></Button>
-                        <Button x:Name="NavUninstallButton" Click="Uninstaller_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74D;"/><TextBlock x:Name="LblNavUninstall" Text="Deinstallieren"/></StackPanel></Button>
-                        <Button x:Name="NavChangesButton" Click="Changes_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,12,0,0"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D2;"/><TextBlock x:Name="LblNavChanges" Text="Veränderungen"/></StackPanel></Button>
-                        <Button x:Name="NavPerformanceButton" Click="Performance_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="18,14" Margin="0,12,0,0"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D9;"/><TextBlock x:Name="LblNavPerformance" Text="PC-Check"/></StackPanel></Button>
+                    <Grid>
+                    <Border x:Name="NavActivePill" Style="{StaticResource WinVoraGlassPillStyle}"/>
+                    <StackPanel x:Name="SidebarNavigationPanel" Spacing="2">
+                        <Button x:Name="NavSearchButton" Click="NavSearchButton_Click" Style="{StaticResource WinVoraNavButtonStyle}"
+                                Background="{ThemeResource WinVoraGlassCapsuleBrush}" CornerRadius="19" HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
+                            <Grid x:Name="NavSearchContent" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE721;" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                <TextBlock Grid.Column="1" x:Name="LblNavSearch" Text="Suchen" FontWeight="Normal" VerticalAlignment="Center"
+                                           Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                <TextBlock Grid.Column="2" x:Name="LblNavSearchShortcut" Text="Strg+K" FontSize="12" FontWeight="Normal" VerticalAlignment="Center"
+                                           Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="NavOverviewButton" Click="Overview_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;" FontSize="17"/><TextBlock x:Name="LblNavDashboard" Text="Dashboard" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <TextBlock x:Name="LblNavGroupPrograms" Text="Programme" FontSize="12" Margin="14,10,0,4"
+                                   Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
+                        <Border x:Name="NavGroupProgramsDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
+                        <Button x:Name="NavUpdatesButton" Click="Updates_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE895;" FontSize="17"/><TextBlock x:Name="LblNavUpdates" Text="Updates" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavUninstallButton" Click="Uninstaller_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74D;" FontSize="17"/><TextBlock x:Name="LblNavUninstall" Text="Deinstallieren" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavAutostartButton" Click="Autostart_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE768;" FontSize="17"/><TextBlock x:Name="LblNavAutostart" Text="Autostart" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <TextBlock x:Name="LblNavGroupPc" Text="Dieser PC" FontSize="12" Margin="14,10,0,4"
+                                   Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
+                        <Border x:Name="NavGroupPcDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
+                        <Button x:Name="NavSystemButton" Click="System_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;" FontSize="17"/><TextBlock x:Name="LblNavSystem" Text="Systeminfo" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavPerformanceButton" Click="Performance_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D9;" FontSize="17"/><TextBlock x:Name="LblNavPerformance" Text="PC-Check" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavProcessesButton" Click="Processes_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9F9;" FontSize="17"/><TextBlock x:Name="LblNavProcesses" Text="Prozesse" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavCleanerButton" Click="Cleaner_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8B7;" FontSize="17"/><TextBlock x:Name="LblNavFiles" Text="Dateien" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavChangesButton" Click="Changes_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D2;" FontSize="17"/><TextBlock x:Name="LblNavChanges" Text="Veränderungen" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavHistoryButton" Click="History_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="17"/><TextBlock x:Name="LblNavHistory" Text="Verlauf" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
 
                 <Border x:Name="SidebarScrollUpHint"
@@ -100,7 +190,7 @@
                         CornerRadius="10"
                         VerticalAlignment="Top"
                         HorizontalAlignment="Center"
-                        Background="{StaticResource AppCardSurfaceBrush}"
+                        Background="{StaticResource WinVoraSecondaryButtonBrush}"
                         Visibility="Collapsed"
                         IsHitTestVisible="False">
                     <FontIcon Glyph="&#xE70E;" FontSize="11"/>
@@ -111,7 +201,7 @@
                         CornerRadius="10"
                         VerticalAlignment="Bottom"
                         HorizontalAlignment="Center"
-                        Background="{StaticResource AppCardSurfaceBrush}"
+                        Background="{StaticResource WinVoraSecondaryButtonBrush}"
                         Visibility="Collapsed"
                         IsHitTestVisible="False">
                     <FontIcon Glyph="&#xE70D;" FontSize="11"/>
@@ -119,43 +209,13 @@
 
 
                 <!-- Einstellungen + Version / Changelog -->
-                <StackPanel Grid.Row="1" Orientation="Vertical" Spacing="10" Margin="0,28,0,0">
+                <StackPanel x:Name="SidebarFooterPanel" Grid.Row="1" Orientation="Vertical" Spacing="2" Margin="0,8,0,0">
 
-                    <Border Height="1" Background="{StaticResource AppOverlay30}" Margin="2,0,2,4"/>
-
-                    <Button x:Name="NavAutostartButton" Click="Autostart_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" CornerRadius="16" MinHeight="44" Padding="12">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE768;" FontSize="18"/><TextBlock x:Name="LblNavAutostart" Text="Autostart" FontWeight="SemiBold"/></StackPanel>
-                    </Button>
-
-                    <Button x:Name="NavHistoryButton"
-                            Click="History_Click"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Left"
-                            CornerRadius="16"
-                            MinHeight="44"
-                            Padding="12">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon Glyph="&#xE81C;" Foreground="{StaticResource AppForegroundBrush}" FontSize="18"/>
-                            <TextBlock x:Name="LblNavHistory" Text="Verlauf" Foreground="{StaticResource AppForegroundBrush}" FontWeight="SemiBold"/>
-                        </StackPanel>
-                    </Button>
+                    <Border Height="1" Background="{StaticResource AppOverlay30}" Margin="4,0,4,6"/>
 
                     <Grid>
-                        <Button x:Name="NavSettingsButton" Padding="12"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left"
-                                CornerRadius="16"
-                                MinHeight="44"
-                                Background="{StaticResource AppOverlay18}"
-                                BorderBrush="{StaticResource AppOverlay30}"
-                                BorderThickness="1"
-                                Click="SettingsButton_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE713;" Foreground="{StaticResource AppForegroundBrush}" FontSize="18"/>
-                                <TextBlock x:Name="LblNavSettings" Text="Einstellungen"
-                                           Foreground="{StaticResource AppForegroundBrush}"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
+                        <Button x:Name="NavSettingsButton" Click="SettingsButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="17"/><TextBlock x:Name="LblNavSettings" Text="Einstellungen" VerticalAlignment="Center"/></StackPanel>
                         </Button>
 
                         <!-- Kleiner Hinweis-Badge, falls ein Update verfügbar ist
@@ -164,10 +224,10 @@
                         <Border x:Name="UpdateAvailableBadge"
                                 Width="18" Height="18"
                                 CornerRadius="9"
-                                Background="#E74C3C"
+                                Background="{StaticResource AppAccentBrush}"
                                 HorizontalAlignment="Right"
-                                VerticalAlignment="Top"
-                                Margin="0,-6,-6,0"
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0"
                                 Visibility="Collapsed"
                                 IsHitTestVisible="False">
                             <TextBlock Text="1"
@@ -179,97 +239,42 @@
                         </Border>
                     </Grid>
 
-                    <Button x:Name="NavChangelogButton" Padding="12"
-        HorizontalAlignment="Stretch"
-        HorizontalContentAlignment="Stretch"
-        CornerRadius="16"
-        MinHeight="44"
-        Background="{StaticResource AppOverlay18}"
-        BorderBrush="{StaticResource AppOverlay30}"
-        BorderThickness="1"
-        Click="ChangelogButton_Click">
-
-                        <StackPanel x:Name="NavChangelogContent">
-                            <Grid x:Name="NavChangelogHeader" ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <!-- Das Megafon-Glyph besitzt auf der rechten Seite optisch
-                                     mehr Leerraum als links. Die kleine Verschiebung zentriert
-                                     die sichtbare Form im kompakten Sidebar-Button, ohne das
-                                     Raster der ausgeschriebenen Version zu verändern. -->
-                                <FontIcon x:Name="NavChangelogIcon"
-                                          Grid.Column="0" Glyph="&#xE789;"
-                                          Foreground="{StaticResource AppForegroundBrush}"
-                                          FontSize="18">
-                                    <FontIcon.RenderTransform>
-                                        <TranslateTransform X="0"/>
-                                    </FontIcon.RenderTransform>
-                                </FontIcon>
-                                <TextBlock Grid.Column="1" x:Name="NavVersionText"
-                                           Foreground="{StaticResource AppForegroundBrush}"
-                                           FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" x:Name="NavBetaBadge" Visibility="Collapsed"
-                                        CornerRadius="6" Padding="7,2"
-                                        Background="{StaticResource AppAccentOverlay20}"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="BETA" FontSize="10" FontWeight="Bold"
-                                               Foreground="{StaticResource AppAccentBrushLight}"/>
-                                </Border>
-                            </Grid>
-
-                            <TextBlock x:Name="LblNavChangelogHint" Margin="0,8,0,0"
-                       Foreground="{StaticResource AppMutedForegroundBrush}"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       Text="Changelog anzeigen"/>
+                    <Button x:Name="NavChangelogButton" Click="ChangelogButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <FontIcon x:Name="NavChangelogIcon" Glyph="&#xE789;" FontSize="17"/>
+                            <StackPanel x:Name="NavChangelogContent" Margin="0,5">
+                                <TextBlock x:Name="NavVersionText"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock x:Name="LblNavChangelogHint" Text="Changelog anzeigen" FontSize="12" FontWeight="Normal"
+                                               Foreground="{StaticResource AppMutedForegroundBrush}" VerticalAlignment="Center"/>
+                                    <Border x:Name="NavBetaBadge" Visibility="Collapsed"
+                                            CornerRadius="5" Padding="6,1"
+                                            Background="{StaticResource AppAccentOverlay20}"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="BETA" FontSize="10" FontWeight="Bold"
+                                                   Foreground="{StaticResource AppAccentBrushLight}"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Button>
 
-                    <Grid x:Name="SidebarFooterLinks" ColumnSpacing="10">
+                    <Grid x:Name="SidebarFooterLinks" ColumnSpacing="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <Button Grid.Column="0"
-                                Padding="10"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                CornerRadius="16"
-                                Background="{StaticResource AppOverlay18}"
-                                BorderBrush="{StaticResource AppOverlay30}"
-                                BorderThickness="1"
-                                Click="ContactButton_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE715;" Foreground="{StaticResource AppForegroundBrush}" FontSize="15"/>
-                                <TextBlock x:Name="LblNavContact" Text="Kontakt"
-                                           Foreground="{StaticResource AppForegroundBrush}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
+                        <Button Grid.Column="0" x:Name="NavContactButton" Click="ContactButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE715;" FontSize="17"/><TextBlock x:Name="LblNavContact" Text="Kontakt" VerticalAlignment="Center"/></StackPanel>
                         </Button>
 
-                        <Button Grid.Column="1"
-                                Padding="10"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                CornerRadius="16"
-                                Background="{StaticResource AppOverlay18}"
-                                BorderBrush="{StaticResource AppOverlay30}"
-                                BorderThickness="1"
-                                Click="KofiButton_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xEB51;" Foreground="{StaticResource AppForegroundBrush}" FontSize="15"/>
-                                <TextBlock Text="Ko-fi"
-                                           Foreground="{StaticResource AppForegroundBrush}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
+                        <Button Grid.Column="1" x:Name="NavKofiButton" Click="KofiButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEB51;" FontSize="17"/><TextBlock x:Name="LblNavKofi" Text="Ko-fi" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -277,29 +282,39 @@
         </Border>
 
 
-        <!-- MAIN GLASS -->
+        <!-- Seiteninhalt ohne eigene Fläche. Er scrollt unter der Kopfzeile durch. -->
         <Border x:Name="MainCard"
                 Grid.Column="1"
-                Margin="12,44,12,12"
-                CornerRadius="16"
-                Background="{StaticResource AppOverlay10}"
-                BorderBrush="{StaticResource AppOverlay1E}"
-                BorderThickness="1"
-                Padding="20">
+                Margin="4,44,4,0">
 
             <Border.Resources>
-                <!-- Sämtliche Aktionsbuttons im Seiteninhalt verwenden WinVora-Lila.
+                <!-- Aktionsbuttons im Seiteninhalt sind neutral, nur der Hauptknopf ist violett.
                      Die Navigation bleibt davon ausgenommen und behält ihre
                      ruhige, nur bei der aktiven Seite betonte Darstellung. -->
                 <Style TargetType="Button" BasedOn="{StaticResource WinVoraButtonStyle}"/>
                 <Style TargetType="controls:SettingsCard">
                     <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Background" Value="{StaticResource AppCardSurfaceBrush}"/>
+                    <Setter Property="CornerRadius" Value="18"/>
                 </Style>
-                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3B3562"/>
-                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#453D72"/>
-                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#242333"/>
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3E3D45"/>
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#494851"/>
+                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#242328"/>
                 <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
                 <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+
+                <!-- Aufklappbare Bereiche sehen aus wie die übrigen Karten. -->
+                <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="AppCardSurfaceBrush"/>
+                <StaticResource x:Key="ExpanderContentBackground" ResourceKey="AppCardSurfaceBrush"/>
+                <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="WinVoraTransparentBrush"/>
+                <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="WinVoraTransparentBrush"/>
+                <Style TargetType="Expander">
+                    <Setter Property="CornerRadius" Value="18"/>
+                    <Setter Property="MinHeight" Value="56"/>
+                    <Setter Property="Padding" Value="8"/>
+                    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                </Style>
 
                 <!-- WinUI greift beim Fokus sonst auf die blaue Windows-
                      Akzentfarbe zurück. Diese Ressourcen gelten auch für
@@ -321,13 +336,24 @@
 
             <Grid>
 
+                <!-- Steht für die Tastaturreihenfolge vor dem Inhalt, liegt aber darüber. -->
+                <Border x:Name="PageHeader"
+                        Canvas.ZIndex="2"
+                        VerticalAlignment="Top"
+                        Margin="0,0,16,0"
+                        Style="{StaticResource WinVoraGlassBarStyle}"
+                        Translation="0,0,24"
+                        SizeChanged="PageHeader_SizeChanged">
+                    <Border.Shadow>
+                        <ThemeShadow/>
+                    </Border.Shadow>
+                <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="0,0,0,16" RowSpacing="10">
+                <Grid Grid.Row="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -337,7 +363,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                    <StackPanel x:Name="PageHeaderText" Grid.Row="0" Grid.Column="0" Spacing="2">
                         <StackPanel Orientation="Horizontal"
                 Spacing="12"
                 VerticalAlignment="Center">
@@ -359,12 +385,10 @@
                Foreground="{StaticResource AppFaintForegroundBrush}"/>
                     </StackPanel>
 
-                    <Button x:Name="DashboardCustomizeHeaderButton"
+                    <Button x:Name="DashboardCustomizeHeaderButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
                             Grid.Row="0"
                             Grid.Column="1"
                             Content="Dashboard anpassen"
-                            Height="40"
-                            Padding="12,7"
                             VerticalAlignment="Center"
                             Visibility="Collapsed"
                             Click="DashboardCustomizeHeaderButton_Click"/>
@@ -378,8 +402,7 @@
             VerticalAlignment="Center"
                     Visibility="Collapsed">
 
-                        <Button x:Name="UpdateChannelButton"
-                                Height="42" Padding="11,7"
+                        <Button x:Name="UpdateChannelButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
                                 Click="UpdateChannelButton_Click"
                                 ToolTipService.ToolTip="Updatekanal in den Einstellungen ändern">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -391,38 +414,30 @@
                         <TextBox x:Name="WingetSearchBox"
             PlaceholderText="Update suchen..."
             Width="220"
-            Height="42"
-            Padding="12,9,12,0"
-            CornerRadius="8"
+            Height="40"
+            Padding="16,10,12,8"
+            CornerRadius="20"
             VerticalAlignment="Center"
             VerticalContentAlignment="Stretch"
             AutomationProperties.Name="Verfügbare Updates durchsuchen"
             TabIndex="1"
             TextChanged="WingetSearchBox_TextChanged"/>
 
-                        <Button x:Name="WingetClearSearchButton"
-                                Width="38" Height="42" Padding="0"
+                        <Button x:Name="WingetClearSearchButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Width="40" Padding="0"
                                 Visibility="Collapsed"
                                 AutomationProperties.Name="Update-Suche leeren"
                                 Click="WingetClearSearch_Click">
                             <FontIcon Glyph="&#xE711;" FontSize="12"/>
                         </Button>
 
-                        <Button x:Name="WingetSelectAllButton"
-            FontSize="14"
-            FontWeight="SemiBold"
-            Height="42"
+                        <Button x:Name="WingetSelectAllButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             MinWidth="154"
-            CornerRadius="8"
-            BorderThickness="0"
-            Background="{StaticResource AppOverlay18}"
             AutomationProperties.Name="Sichtbare Updates auswählen oder abwählen"
             TabIndex="2"
-            Padding="14,8"
             Click="WingetSelectAll_Click">
                             <StackPanel Orientation="Horizontal" Spacing="9">
                                 <Border x:Name="WingetSelectAllIndicator"
-                                        Width="18" Height="18" CornerRadius="3"
+                                        Width="18" Height="18" CornerRadius="6"
                                         Background="{StaticResource AppAccentBrush}"
                                         BorderBrush="Transparent"
                                         BorderThickness="0"
@@ -436,25 +451,17 @@
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="RefreshButton"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Height="42"
+                        <Button x:Name="RefreshButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             AutomationProperties.Name="Update-Liste aktualisieren"
             TabIndex="3"
-            Padding="16,10"
             Click="Refresh_Click"><FontIcon Glyph="&#xE72C;"/></Button>
 
                         <Button x:Name="StartUpdateButton"
             Content="Updates installieren"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Height="42"
             AutomationProperties.Name="Ausgewählte Updates installieren"
             TabIndex="4"
-            Padding="16,10"
             Click="StartUpdate_Click"
-            Style="{StaticResource AccentButtonStyle}"/>
+            Style="{StaticResource WinVoraToolbarAccentButtonStyle}"/>
                     </StackPanel>
 
                     <!-- Nur auf der Systeminfo-Seite sichtbar -->
@@ -466,23 +473,17 @@
             VerticalAlignment="Center"
             Visibility="Collapsed">
 
-                        <Button x:Name="RefreshSystemInfoButton" Content="Aktualisieren"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
+                        <Button x:Name="RefreshSystemInfoButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Content="Aktualisieren"
             Click="RefreshSystemInfo_Click"/>
 
-                        <Button x:Name="ExpandAllSystemButton" Content="Alles aufklappen"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
+                        <Button x:Name="ExpandAllSystemButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Content="Alles aufklappen"
             Click="ExpandAllSystem_Click"/>
 
-                        <Button x:Name="CollapseAllSystemButton" Content="Alles einklappen"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
+                        <Button x:Name="CollapseAllSystemButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Content="Alles einklappen"
             Click="CollapseAllSystem_Click"/>
+
+                        <Button x:Name="PcReportButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Content="PC-Bericht"
+            Click="PcReport_Click"/>
                     </StackPanel>
 
                     <!-- Nur auf der Storage-Seite sichtbar -->
@@ -494,28 +495,17 @@
             VerticalAlignment="Center"
             Visibility="Collapsed">
 
-                        <Button x:Name="StorageSelectAllButton"
+                        <Button x:Name="StorageSelectAllButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             Content="Alle auswählen"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
             Click="StorageSelectAll_Click"/>
 
-                        <Button x:Name="StorageRefreshButton"
+                        <Button x:Name="StorageRefreshButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             Content="Aktualisieren"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
             Click="StorageRefresh_Click"/>
 
-                        <Button x:Name="StorageDeleteSelectedButton"
+                        <Button x:Name="StorageDeleteSelectedButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             Content="Alle ausgewählten löschen"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Padding="16,10"
             Background="{StaticResource AppDangerSurfaceBrush}"
-            BorderBrush="Transparent"
-            BorderThickness="0"
             Click="StorageDeleteSelected_Click"
             />
                     </StackPanel>
@@ -532,58 +522,47 @@
                         <TextBox x:Name="UninstallSearchBox"
             PlaceholderText="Programm suchen..."
             Width="220"
-            Height="42"
-            Padding="12,9,12,0"
-            CornerRadius="8"
+            Height="40"
+            Padding="16,10,12,8"
+            CornerRadius="20"
             VerticalAlignment="Center"
             VerticalContentAlignment="Stretch"
             AutomationProperties.Name="Installierte Programme durchsuchen"
             TabIndex="1"
             TextChanged="UninstallSearchBox_TextChanged"/>
 
-                        <Button x:Name="UninstallClearSearchButton"
-                                Width="38" Height="42" Padding="0"
+                        <Button x:Name="UninstallClearSearchButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Width="40" Padding="0"
                                 Visibility="Collapsed"
                                 AutomationProperties.Name="Programmsuche leeren"
                                 Click="UninstallClearSearch_Click">
                             <FontIcon Glyph="&#xE711;" FontSize="12"/>
                         </Button>
 
-                        <Button x:Name="UninstallRefreshButton"
+                        <Button x:Name="UninstallRefreshButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             Content="Aktualisieren"
-            FontSize="15"
-            FontWeight="SemiBold"
-            Height="42"
             AutomationProperties.Name="Programmliste aktualisieren"
             TabIndex="2"
-            Padding="16,10"
             Click="UninstallRefresh_Click"/>
 
-                        <Button x:Name="UninstallExportButton"
+                        <Button x:Name="UninstallExportButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
                                 Content="Liste exportieren"
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                Height="42"
-                                Padding="14,10"
                                 AutomationProperties.Name="Liste aller installierten Programme exportieren">
                             <Button.Flyout>
                                 <MenuFlyout>
                                     <MenuFlyoutItem x:Name="UninstallExportTxtItem" Text="Als TXT exportieren" Click="UninstallExportTxt_Click"/>
                                     <MenuFlyoutItem x:Name="UninstallExportCsvCommaItem" Text="Als CSV exportieren (Komma)" Tag="," Click="UninstallExportCsv_Click"/>
                                     <MenuFlyoutItem x:Name="UninstallExportCsvSemicolonItem" Text="Als CSV für deutsches Excel (Semikolon)" Tag=";" Click="UninstallExportCsv_Click"/>
+                                    <MenuFlyoutSeparator/>
+                                    <MenuFlyoutItem x:Name="PcTransferExportItem" Text="Umzugsdatei erstellen" Click="PcTransferExport_Click"/>
+                                    <MenuFlyoutItem x:Name="PcTransferImportItem" Text="Umzugsdatei öffnen" Click="PcTransferImport_Click"/>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
 
-                        <Button x:Name="UninstallSelectedButton"
+                        <Button x:Name="UninstallSelectedButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
                                 Content="Ausgewählte deinstallieren"
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                Height="42"
-                                Padding="14,10"
                                 IsEnabled="False"
                                 Background="{StaticResource AppDangerSurfaceBrush}"
-                                BorderThickness="0"
                                 Click="UninstallSelected_Click"/>
                     </StackPanel>
                 </Grid>
@@ -592,7 +571,7 @@
                 <StackPanel x:Name="UpdateProgressPanel"
                             Grid.Row="1"
                             Spacing="6"
-                            Margin="0,0,0,10"
+                            Margin="0,12,0,0"
                             Visibility="Collapsed">
 
                     <TextBlock x:Name="UpdateProgressText"
@@ -626,7 +605,7 @@
                 <StackPanel x:Name="StorageProgressPanel"
                             Grid.Row="1"
                             Spacing="6"
-                            Margin="0,0,0,10"
+                            Margin="0,12,0,0"
                             Visibility="Collapsed">
 
                     <TextBlock x:Name="StorageProgressText"
@@ -642,12 +621,10 @@
                 <!-- Status während eine Programm-Deinstallation gestartet wird -->
                 <Border x:Name="UninstallStatusPanel"
                         Grid.Row="1"
-                        Margin="0,0,0,10"
+                        Margin="0,12,0,0"
                         Padding="14,10"
-                        CornerRadius="10"
+                        CornerRadius="12"
                         Background="{StaticResource AppOverlay18}"
-                        BorderBrush="{StaticResource AppOverlay28}"
-                        BorderThickness="1"
                         Visibility="Collapsed">
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
@@ -664,13 +641,28 @@
                     </Grid>
                 </Border>
 
-                <ScrollViewer x:Name="MainContentScrollViewer" Grid.Row="2"
+                </Grid>
+                </Border>
+
+                <!-- Weicher Übergang statt einer Kante, sobald Inhalt unter der Kopfzeile liegt. -->
+                <Rectangle x:Name="HeaderScrollFade"
+                           Canvas.ZIndex="1"
+                           VerticalAlignment="Top"
+                           Height="56"
+                           Margin="0,0,16,0"
+                           Opacity="0"
+                           IsHitTestVisible="False"
+                           Fill="{ThemeResource WinVoraScrollFadeBrush}"/>
+
+                <ScrollViewer x:Name="MainContentScrollViewer"
               HorizontalScrollBarVisibility="Disabled"
               VerticalScrollBarVisibility="Auto"
               ViewChanged="MainContentScrollViewer_ViewChanged"
-              Padding="0,0,24,0">
+              PreviewKeyDown="MainContentScrollViewer_PreviewKeyDown"
+              Padding="0,0,16,0">
 
-                    <Grid>
+                    <Grid x:Name="PageContentHost" Padding="0,110,0,16"
+                          BringIntoViewRequested="PageContentHost_BringIntoViewRequested">
 
                         <!-- SYSTEM -->
 
@@ -697,11 +689,9 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <Border x:Name="StatCardCpu" Grid.Column="1" CornerRadius="16" Padding="24"
+                                <Border x:Name="StatCardCpu" Grid.Column="1" CornerRadius="18" Padding="24"
                                         MinHeight="150"
                                         Background="{StaticResource AppOverlay1A}"
-                                        BorderBrush="{StaticResource AppOverlay28}"
-                                        BorderThickness="1"
                                         ToolTipService.ToolTip="Aktuelle CPU-Auslastung in Prozent">
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -713,11 +703,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border x:Name="StatCardRam" Grid.Column="2" CornerRadius="16" Padding="24"
+                                <Border x:Name="StatCardRam" Grid.Column="2" CornerRadius="18" Padding="24"
                                         MinHeight="150"
                                         Background="{StaticResource AppOverlay1A}"
-                                        BorderBrush="{StaticResource AppOverlay28}"
-                                        BorderThickness="1"
                                         ToolTipService.ToolTip="Aktuelle RAM-Auslastung, genutzt / gesamt">
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -729,11 +717,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border x:Name="StatCardGpu" Grid.Column="3" CornerRadius="16" Padding="24"
+                                <Border x:Name="StatCardGpu" Grid.Column="3" CornerRadius="18" Padding="24"
                                         MinHeight="150"
                                         Background="{StaticResource AppOverlay1A}"
-                                        BorderBrush="{StaticResource AppOverlay28}"
-                                        BorderThickness="1"
                                         ToolTipService.ToolTip="Aktuelle GPU-Auslastung (falls von der Hardware unterstützt)">
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -745,11 +731,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border x:Name="StatCardSecurity" Grid.Column="4" CornerRadius="16" Padding="24" Tapped="SecurityCard_Tapped"
+                                <Border x:Name="StatCardSecurity" Grid.Column="4" CornerRadius="18" Padding="24" Tapped="SecurityCard_Tapped"
                                         MinHeight="150"
                                         Background="{StaticResource AppOverlay1A}"
-                                        BorderBrush="{StaticResource AppOverlay28}"
-                                        BorderThickness="1"
                                         ToolTipService.ToolTip="Status von Windows Defender und Firewall">
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -761,11 +745,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border x:Name="StatCardUpdates" Grid.Column="0" Tapped="DashUpdates_Tapped" CornerRadius="16" Padding="24"
+                                <Border x:Name="StatCardUpdates" Grid.Column="0" Tapped="DashUpdates_Tapped" CornerRadius="18" Padding="24"
                                         MinHeight="150"
                                         Background="{StaticResource AppOverlay1A}"
-                                        BorderBrush="{StaticResource AppOverlay28}"
-                                        BorderThickness="1"
                                         ToolTipService.ToolTip="Programm-Updates öffnen">
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -778,8 +760,8 @@
                                 </Border>
                             </Grid>
 
-                            <Border x:Name="DashChangesCard" Tapped="DashChanges_Tapped" CornerRadius="16" Padding="20"
-                                    Background="{StaticResource AppAccentOverlay10}" BorderBrush="{StaticResource AppAccentOverlay20}" BorderThickness="1">
+                            <Border x:Name="DashChangesCard" Tapped="DashChanges_Tapped" CornerRadius="18" Padding="20"
+                                    Background="{StaticResource AppAccentOverlay10}">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource AppAccentOverlay20}">
@@ -798,12 +780,10 @@
 
                             <!-- ===== Live-Dashboard ===== -->
                             <Border x:Name="LiveDashboardCard"
-                                    CornerRadius="16"
+                                    CornerRadius="18"
                                     HorizontalAlignment="Stretch"
                                     Padding="26"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1">
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                 <Grid x:Name="LiveDashboardGrid" ColumnSpacing="14" RowSpacing="14">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -817,19 +797,20 @@
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
 
-                                    <Border Grid.Row="0" Grid.Column="0" x:Name="DashCardDisk" Tapped="DashDisk_Tapped" CornerRadius="16" Padding="24"
-                                            MinHeight="150" Background="{StaticResource AppOverlay1A}" BorderBrush="{StaticResource AppOverlay28}"
-                                            BorderThickness="1" ToolTipService.ToolTip="Dateibereinigung öffnen">
+                                    <Border Grid.Row="0" Grid.Column="0" x:Name="DashCardDisk" Tapped="DashDisk_Tapped" CornerRadius="18" Padding="24"
+                                            MinHeight="150" Background="{StaticResource AppOverlay1A}" ToolTipService.ToolTip="Dateibereinigung öffnen">
                                         <StackPanel Spacing="12">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <FontIcon Glyph="&#xEDA2;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
                                                 <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
                                             </StackPanel>
                                             <TextBlock x:Name="DashDiskText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" TextWrapping="Wrap"/>
+                                            <ProgressBar x:Name="DashDiskBar" Maximum="100" Visibility="Collapsed"/>
+                                            <TextBlock x:Name="DashDiskUsedText" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="0" Grid.Column="1" x:Name="DashCardTemp" CornerRadius="16" Padding="18" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1">
+                                    <Border Grid.Row="0" Grid.Column="1" x:Name="DashCardTemp" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
                                         <StackPanel Spacing="6">
                                             <FontIcon Glyph="&#xE9CA;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
                                             <TextBlock x:Name="LblDashTemp" Text="Windows-Version" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
@@ -837,7 +818,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="0" Grid.Column="2" x:Name="DashCardPrograms" Tapped="DashPrograms_Tapped" CornerRadius="16" Padding="18" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1" ToolTipService.ToolTip="Installierte Programme öffnen">
+                                    <Border Grid.Row="0" Grid.Column="2" x:Name="DashCardPrograms" Tapped="DashPrograms_Tapped" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}" ToolTipService.ToolTip="Installierte Programme öffnen">
                                         <StackPanel Spacing="6">
                                             <FontIcon Glyph="&#xE71D;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
                                             <TextBlock x:Name="LblDashPrograms" Text="Programme" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
@@ -845,7 +826,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="0" Grid.Column="3" x:Name="DashCardCleanup" Tapped="DashDisk_Tapped" CornerRadius="16" Padding="18" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1" ToolTipService.ToolTip="Dateibereinigung öffnen">
+                                    <Border Grid.Row="0" Grid.Column="3" x:Name="DashCardCleanup" Tapped="DashDisk_Tapped" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}" ToolTipService.ToolTip="Dateibereinigung öffnen">
                                         <StackPanel Spacing="6">
                                             <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
                                             <TextBlock x:Name="LblDashCleanup" Text="Zuletzt bereinigt" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
@@ -853,7 +834,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="1" Grid.Column="0" x:Name="DashCardUpdatesDetail" Visibility="Collapsed" CornerRadius="16" Padding="18" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1">
+                                    <Border Grid.Row="1" Grid.Column="0" x:Name="DashCardUpdatesDetail" Visibility="Collapsed" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
                                         <StackPanel Spacing="6">
                                             <FontIcon Glyph="&#xE895;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
                                             <TextBlock x:Name="LblDashUpdatesAvailable" Text="Verfügbare Updates" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
@@ -861,7 +842,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="1" Grid.Column="1" x:Name="DashCardRam" Visibility="Collapsed" CornerRadius="16" Padding="18" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1">
+                                    <Border Grid.Row="1" Grid.Column="1" x:Name="DashCardRam" Visibility="Collapsed" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
                                         <StackPanel Spacing="6">
                                             <FontIcon Glyph="&#xEEA1;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
                                             <TextBlock x:Name="LblDashRam" Text="Arbeitsspeicher" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
@@ -869,109 +850,56 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:Name="DashCardStatus" CornerRadius="16" Padding="18,12"
-                                            Background="{StaticResource AppAccentOverlay10}"
-                                            BorderBrush="{StaticResource AppAccentOverlay20}" BorderThickness="1">
+                                    <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:Name="DashCardStatus" Padding="20,16"
+                                            Style="{StaticResource WinVoraGlassStatusStyle}">
                                         <StackPanel>
-                                            <!-- Updates und Sicherheit besitzen direkt darunter eigene Karten.
-                                                 Die Detailzeile bleibt für die Statuslogik erhalten, wird hier
-                                                 aber nicht noch einmal sichtbar wiederholt. -->
-                                            <Grid ColumnSpacing="10">
+                                            <!-- Das Wichtigste zuerst: Ergebnis, Begründung und genau ein
+                                                 nächster Schritt. -->
+                                            <Grid ColumnSpacing="16">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="28" Height="28" CornerRadius="14" Background="{StaticResource AppAccentOverlay20}">
-                                                    <FontIcon Glyph="&#xE73E;" FontSize="13" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource AppOverlay18}" VerticalAlignment="Center">
+                                                    <FontIcon x:Name="DashStatusIcon" Glyph="&#xE73E;" FontSize="20" Foreground="{StaticResource AppSuccessBrush}"/>
                                                 </Border>
-                                                <TextBlock Grid.Column="1" x:Name="LblDashStatus" Text="Gesamtstatus" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="2" x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontSize="12" Foreground="{StaticResource AppSuccessBrush}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="LblDashStatus" Text="Gesamtstatus" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                    <TextBlock x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               AutomationProperties.LiveSetting="Polite"/>
+                                                    <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" x:Name="DashStatusActionButton" Style="{StaticResource WinVoraAccentButtonStyle}" Visibility="Collapsed"
+                                                        VerticalAlignment="Center" Click="DashStatusAction_Click"/>
                                             </Grid>
                                             <Grid ColumnSpacing="10" Visibility="Collapsed">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <Border Grid.Column="0" CornerRadius="9" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashUpdatesStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashUpdatesStatusText" Text="Updates werden geprüft" TextWrapping="Wrap"/></StackPanel></Border>
-                                                <Border Grid.Column="1" CornerRadius="9" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashSecurityStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashSecurityStatusText" Text="Sicherheit wird geprüft" TextWrapping="Wrap"/></StackPanel></Border>
-                                                <Border Grid.Column="2" CornerRadius="9" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse Width="8" Height="8" Fill="{StaticResource AppSuccessBrush}"/><TextBlock x:Name="DashSystemStatusText" Text="Systemüberwachung läuft" TextWrapping="Wrap"/></StackPanel></Border>
+                                                <Border Grid.Column="0" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashUpdatesStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashUpdatesStatusText" Text="Updates werden geprüft" TextWrapping="Wrap"/></StackPanel></Border>
+                                                <Border Grid.Column="1" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashSecurityStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashSecurityStatusText" Text="Sicherheit wird geprüft" TextWrapping="Wrap"/></StackPanel></Border>
+                                                <Border Grid.Column="2" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse Width="8" Height="8" Fill="{StaticResource AppSuccessBrush}"/><TextBlock x:Name="DashSystemStatusText" Text="Systemüberwachung läuft" TextWrapping="Wrap"/></StackPanel></Border>
                                             </Grid>
-                                            <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." Visibility="Collapsed"/>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
                             </Border>
 
-                            <!-- ===== Mini-Verlaufsdiagramme (CPU/RAM/GPU) ===== -->
-                            <!-- BUGFIX: SettingsCard richtet ihren Content-Bereich fest
-                                 rechts aus und ignoriert HorizontalContentAlignment="Stretch" -
-                                 dadurch wurden die Diagramme immer nur schmal am rechten Rand
-                                 dargestellt, egal was am inneren Grid geändert wurde. Jetzt
-                                 eine normale Border mit eigenem Header - volle Kontrolle. -->
+                            <!-- ===== Verlaufskurven (CPU/RAM/GPU/Temperatur) ===== -->
+                            <!-- Inhalt entsteht in MainWindow.HistoryCharts.cs -->
                             <Border HorizontalAlignment="Stretch"
-                                    CornerRadius="16"
+                                    local:SoftEdge.Kind="Card"
+                                    CornerRadius="18"
                                     Padding="22"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1">
-                                <Grid ColumnSpacing="18" RowSpacing="14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-
-                                    <TextBlock x:Name="HistoryCard" Grid.Row="0" Grid.ColumnSpan="3" Text="Auslastung der letzten Minuten" FontSize="16" FontWeight="SemiBold"
-                                               Foreground="{StaticResource AppForegroundBrush}" VerticalAlignment="Center"/>
-
-                                    <!-- Gleicher Kachel-Stil wie die Live-Dashboard-Kacheln oben:
-                                         Label + Wert INNERHALB desselben Rahmens, statt getrennt darüber. -->
-                                    <Border Grid.Row="1" Grid.Column="0" CornerRadius="16" Padding="14" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1" HorizontalAlignment="Stretch">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock x:Name="LblHistoryCpu" Text="CPU" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                                <TextBlock x:Name="CpuHistoryCurrentText" Text="--%" FontSize="12" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            </StackPanel>
-                                            <Canvas x:Name="CpuHistoryCanvas" Height="60" Background="Transparent" HorizontalAlignment="Stretch">
-                                                <Polyline x:Name="CpuHistoryLine" Stroke="{StaticResource AppAccentBrush}" StrokeThickness="2"
-                                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                            </Canvas>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Row="1" Grid.Column="1" CornerRadius="16" Padding="14" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1" HorizontalAlignment="Stretch">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock x:Name="LblHistoryRam" Text="RAM" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                                <TextBlock x:Name="RamHistoryCurrentText" Text="--%" FontSize="12" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            </StackPanel>
-                                            <Canvas x:Name="RamHistoryCanvas" Height="60" Background="Transparent" HorizontalAlignment="Stretch">
-                                                <Polyline x:Name="RamHistoryLine" Stroke="{StaticResource AppAccentBrush}" StrokeThickness="2"
-                                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                            </Canvas>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Row="1" Grid.Column="2" CornerRadius="16" Padding="14" Background="{StaticResource AppOverlay10}" BorderBrush="{StaticResource AppOverlay22}" BorderThickness="1" HorizontalAlignment="Stretch">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock x:Name="LblHistoryGpu" Text="GPU" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                                <TextBlock x:Name="GpuHistoryCurrentText" Text="--%" FontSize="12" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            </StackPanel>
-                                            <Canvas x:Name="GpuHistoryCanvas" Height="60" Background="Transparent" HorizontalAlignment="Stretch">
-                                                <Polyline x:Name="GpuHistoryLine" Stroke="{StaticResource AppAccentBrush}" StrokeThickness="2"
-                                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                            </Canvas>
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
+                                    Background="{StaticResource AppCardSurfaceBrush}">
+                                <StackPanel x:Name="HistoryChartsPanel" Spacing="14"><TextBlock x:Name="HistoryCard" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel>
                             </Border>
 
                         </StackPanel>
 
                         <StackPanel x:Name="SystemPanel"
-            Spacing="20"
+            Spacing="10"
             HorizontalAlignment="Stretch"
               Visibility="Collapsed">
 
-                            <Expander x:Name="DeviceExpander" Header="Gerät" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardDevice" Header="Geräteinformationen" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="160" Padding="22">
+                            <Expander x:Name="DeviceExpander" Header="Gerät" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardDevice" Header="Geräteinformationen" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="160" Padding="22">
                                         <Grid ColumnSpacing="44" RowSpacing="18" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1000,9 +928,9 @@
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="OsExpander" Header="Betriebssystem" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardOs" Header="Windows" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="250" Padding="22">
+                            <Expander x:Name="OsExpander" Header="Betriebssystem" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardOs" Header="Windows" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="250" Padding="22">
                                         <Grid ColumnSpacing="44" RowSpacing="18" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1040,9 +968,9 @@
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="CpuExpander" Header="Prozessor" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardCpu" Header="CPU" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="160" Padding="22">
+                            <Expander x:Name="CpuExpander" Header="Prozessor" IsExpanded="False">
+                                <StackPanel HorizontalAlignment="Stretch" Spacing="12">
+                                    <controls:SettingsCard x:Name="SysCardCpu" Header="CPU" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="160" Padding="22">
                                         <Grid ColumnSpacing="44" RowSpacing="20" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1065,12 +993,13 @@
                                             </StackPanel>
                                         </Grid>
                                     </controls:SettingsCard>
-                                </Grid>
+                                    <StackPanel x:Name="SensorHintHost" Visibility="Collapsed"/>
+                                </StackPanel>
                             </Expander>
 
-                            <Expander x:Name="RamExpander" Header="Arbeitsspeicher" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardRam" Header="RAM" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
+                            <Expander x:Name="RamExpander" Header="Arbeitsspeicher" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardRam" Header="RAM" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
                                         <Grid ColumnSpacing="44" RowSpacing="20" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1093,9 +1022,9 @@
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="BoardExpander" Header="Mainboard und BIOS" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardBoard" Header="Hardware" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="130" Padding="22">
+                            <Expander x:Name="BoardExpander" Header="Mainboard und BIOS" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardBoard" Header="Hardware" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="130" Padding="22">
                                         <Grid ColumnSpacing="44" RowSpacing="20" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1115,9 +1044,9 @@
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="SecurityExpander" Header="Sicherheit" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardSecurity" Header="Sicherheitsstatus" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="220" Padding="22">
+                            <Expander x:Name="SecurityExpander" Header="Sicherheit" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardSecurity" Header="Sicherheitsstatus" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="220" Padding="22">
                                         <Grid>
                                         <Grid x:Name="SecurityDetailsGrid" ColumnSpacing="44" RowSpacing="18" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
@@ -1162,33 +1091,34 @@
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="GpuExpander" Header="Grafik" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardGpu" Header="Grafikkarten" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
+                            <Expander x:Name="GpuExpander" Header="Grafik" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardGpu" Header="Grafikkarten" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
                                         <StackPanel x:Name="SysGpuPanel" Spacing="12" HorizontalAlignment="Stretch"/>
                                     </controls:SettingsCard>
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="DrivesExpander" Header="Laufwerke" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardDrives" Header="Speicherlaufwerke" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
+                            <Expander x:Name="DrivesExpander" Header="Laufwerke" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardDrives" Header="Speicherlaufwerke" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
                                         <StackPanel x:Name="SysDrivesPanel" Spacing="12" HorizontalAlignment="Stretch"/>
                                     </controls:SettingsCard>
                                 </Grid>
                             </Expander>
 
-                            <Expander x:Name="NetworkExpander" Header="Netzwerk" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardNetwork" Header="Aktive Netzwerkadapter" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
+                            <Expander x:Name="NetworkExpander" Header="Netzwerk" IsExpanded="False">
+                                <StackPanel HorizontalAlignment="Stretch" Spacing="12">
+                                    <StackPanel x:Name="NetworkCheckHost"/>
+                                    <controls:SettingsCard x:Name="SysCardNetwork" Header="Aktive Netzwerkadapter" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
                                         <StackPanel x:Name="SysNetworkPanel" Spacing="12" HorizontalAlignment="Stretch"/>
                                     </controls:SettingsCard>
-                                </Grid>
+                                </StackPanel>
                             </Expander>
 
-                            <Expander x:Name="BatteryExpander" Header="Akku" IsExpanded="False" FontSize="18" FontWeight="SemiBold" MinHeight="56" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid Padding="0,18,0,0" HorizontalAlignment="Stretch">
-                                    <controls:SettingsCard x:Name="SysCardBattery" Header="Energie" CornerRadius="16" HorizontalAlignment="Stretch" MinHeight="105" Padding="22">
+                            <Expander x:Name="BatteryExpander" Header="Akku" IsExpanded="False">
+                                <Grid HorizontalAlignment="Stretch">
+                                    <controls:SettingsCard x:Name="SysCardBattery" Header="Energie" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="105" Padding="22">
                                         <Grid ColumnSpacing="44" HorizontalAlignment="Stretch">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -1206,44 +1136,59 @@
                         </StackPanel>
 
                         <StackPanel x:Name="HistoryPanel" Spacing="14" Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Grid x:Name="HistoryToolbarGrid" ColumnSpacing="10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="HistoryAllButton" Content="Alle" Tag="All" Click="HistoryChip_Click"/>
                                 <Button x:Name="HistorySuccessButton" Content="Erfolgreich" Tag="Successful" Click="HistoryChip_Click"/>
                                 <Button x:Name="HistoryFailedButton" Content="Fehler" Tag="Failed" Click="HistoryChip_Click"/>
                                 <Button x:Name="HistoryCancelledButton" Content="Abgebrochen" Tag="Cancelled" Click="HistoryChip_Click"/>
                                 <Button x:Name="HistoryRestartButton" Content="Neustart" Tag="RestartRequired" Click="HistoryChip_Click"/>
-                                <Button x:Name="HistoryResetFiltersButton" Content="Filter zurücksetzen" Click="HistoryResetFilters_Click"/>
-                                <Button x:Name="HistoryClearButton" Content="Verlauf leeren" Click="HistoryClearAll_Click"/>
-                                <Button x:Name="HistoryExportButton" Content="Exportieren">
+                            </StackPanel>
+                            <StackPanel x:Name="HistoryActionsPanel" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="HistoryResetFiltersButton" Content="Filter zurücksetzen" Visibility="Collapsed" Click="HistoryResetFilters_Click"/>
+                                <Button x:Name="HistoryClearButton" Content="Verlauf leeren" Background="{StaticResource AppOverlay18}" Click="HistoryClearAll_Click"/>
+                                <Button x:Name="HistoryExportButton" Content="Exportieren" Background="{StaticResource AppOverlay18}">
                                     <Button.Flyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Name="HistoryExportTextItem" Text="Verlauf als Textdatei" Click="ExportHistory_Click"/>
                                             <MenuFlyoutItem x:Name="HistoryExportSystemItem" Text="Systembericht als Textdatei" Click="ExportSystemReport_Click"/>
+                                            <MenuFlyoutItem x:Name="PcReportItem" Text="PC-Bericht als HTML-Datei" Click="PcReport_Click"/>
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
                             </StackPanel>
-                            <Grid ColumnSpacing="10">
+                            </Grid>
+                            <Grid x:Name="HistoryFilterGrid" ColumnSpacing="10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="HistorySearchBox" PlaceholderText="Verlauf durchsuchen..."
+                                <TextBox x:Name="HistorySearchBox" VerticalAlignment="Bottom" PlaceholderText="Verlauf durchsuchen..."
                                          TextChanged="HistorySearchBox_TextChanged"/>
                                 <DatePicker x:Name="HistoryFromDatePicker" Grid.Column="1" Header="Von"
                                             DateChanged="HistoryDatePicker_DateChanged"/>
                                 <DatePicker x:Name="HistoryToDatePicker" Grid.Column="2" Header="Bis"
                                             DateChanged="HistoryDatePicker_DateChanged"/>
                             </Grid>
-                            <StackPanel x:Name="HistoryListPanel" Spacing="10"/>
+                            <StackPanel x:Name="HistoryListPanel"/>
                         </StackPanel>
 
                         <StackPanel x:Name="PerformancePanel" Spacing="16" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="22"
-                                    Background="{StaticResource AppAccentOverlay10}"
-                                    BorderBrush="{StaticResource AppAccentOverlay20}"
-                                    BorderThickness="1">
+                            <Border CornerRadius="18" Padding="22" local:SoftEdge.Kind="Card"
+                                    Background="{StaticResource AppAccentOverlay10}">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -1261,19 +1206,61 @@
                                     </StackPanel>
                                     <Button x:Name="PerformanceRefreshButton" Grid.Column="1"
                                             Content="Erneut analysieren" VerticalAlignment="Center"
-                                            Padding="14,8" Click="PerformanceRefresh_Click"/>
+                                            Click="PerformanceRefresh_Click"/>
                                 </Grid>
                             </Border>
-                            <StackPanel x:Name="PerformanceFindingsPanel" Spacing="10"/>
+                            <StackPanel x:Name="PerformanceFindingsPanel"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="ProcessesPanel" Spacing="14" Visibility="Collapsed">
+                            <Border CornerRadius="18" Padding="22" local:SoftEdge.Kind="Card"
+                                    Background="{StaticResource AppAccentOverlay10}">
+                                <Grid ColumnSpacing="16" RowSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="5">
+                                        <TextBlock x:Name="ProcessesSummaryText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ProcessesIntroText" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ProcessesCheckedAtText" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </StackPanel>
+                                    <Button x:Name="ProcessesLiveButton" Grid.Column="1" VerticalAlignment="Center"
+                                            Click="ProcessesLiveButton_Click"/>
+                                </Grid>
+                            </Border>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="220"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ProcessesSearchBox" TextChanged="ProcessesSearchBox_TextChanged"/>
+                                <ComboBox x:Name="ProcessesSortBox" Grid.Column="1" SelectedIndex="0"
+                                          SelectionChanged="ProcessesSortBox_SelectionChanged">
+                                    <ComboBoxItem Tag="Activity"/>
+                                    <ComboBoxItem Tag="Cpu"/>
+                                    <ComboBoxItem Tag="Ram"/>
+                                    <ComboBoxItem Tag="Disk"/>
+                                    <ComboBoxItem Tag="Network"/>
+                                    <ComboBoxItem Tag="Name"/>
+                                </ComboBox>
+                                <Button x:Name="ProcessesRefreshButton" Grid.Column="2" Click="ProcessesRefreshButton_Click"
+                                        Width="44" Height="40" Padding="0">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="17"/>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="ProcessesNetworkNoteText" FontSize="12"
+                                       Foreground="{StaticResource AppFaintForegroundBrush}" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="ProcessesListPanel"/>
                         </StackPanel>
 
                         <StackPanel x:Name="AutostartPanel" Spacing="12" Visibility="Collapsed">
-                            <TextBlock x:Name="AutostartIntroText" Text="Programme, die automatisch mit Windows starten" FontSize="16" Foreground="{StaticResource AppMutedForegroundBrush}"/>
                             <StackPanel x:Name="AutostartListPanel" Spacing="10"/>
                         </StackPanel>
 
                         <StackPanel x:Name="ChangesPanel" Spacing="18" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="24" Background="{StaticResource AppAccentOverlay10}" BorderBrush="{StaticResource AppAccentOverlay20}" BorderThickness="1">
+                            <Border CornerRadius="18" Padding="24" local:SoftEdge.Kind="Card" Background="{StaticResource AppAccentOverlay10}">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel Spacing="7">
@@ -1303,7 +1290,6 @@
 
                         <!-- WINGET -->
                         <StackPanel x:Name="ContentArea"
-                                    Spacing="10"
                                     Visibility="Collapsed"/>
 
                         <!-- STORAGE -->
@@ -1313,7 +1299,6 @@
 
                         <!-- DEINSTALLIEREN -->
                         <StackPanel x:Name="UninstallPanel"
-                                    Spacing="10"
                                     Visibility="Collapsed"/>
 
                     </Grid>
@@ -1362,9 +1347,12 @@
                 Background="{StaticResource AppOverlay1E}"/>
 
         <Border x:Name="GlobalStatusBar" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Margin="0,0,0,18" Padding="14,8" CornerRadius="12"
-                Background="{StaticResource AppOverlay30}" BorderBrush="{StaticResource AppOverlay30}" BorderThickness="1"
+                Margin="0,0,0,18" Padding="18,11" CornerRadius="18"
+                Style="{StaticResource WinVoraGlassBarStyle}" Translation="0,0,32"
                 Visibility="Collapsed" IsHitTestVisible="False">
+            <Border.Shadow>
+                <ThemeShadow/>
+            </Border.Shadow>
             <StackPanel Orientation="Horizontal" Spacing="9">
                 <ProgressRing x:Name="GlobalStatusRing" Width="16" Height="16" IsActive="True"/>
                 <TextBlock x:Name="GlobalStatusText" Text="Wird geladen..." VerticalAlignment="Center" FontSize="12"/>
@@ -1375,8 +1363,9 @@
                  Grid.Column="1"
                  HorizontalAlignment="Right"
                  VerticalAlignment="Top"
-                 Margin="0,54,36,0"
+                 Margin="0,54,28,0"
                  MaxWidth="520"
+                 CornerRadius="16"
                  IsOpen="False"
                  IsClosable="True"/>
 

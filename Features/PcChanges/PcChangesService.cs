@@ -69,8 +69,12 @@ namespace WinVora
                     pair.Value - previous.WatchedFolderBytes[pair.Key], pair.Value))
                 .OrderByDescending(item => item.GrowthBytes).ToList();
 
-            long currentFree = current.DriveFreeBytes.Values.Sum();
-            long previousFree = previous.DriveFreeBytes.Values.Sum();
+            // Nur Laufwerke vergleichen, die in beiden Ständen vorhanden sind.
+            // Eine an- oder abgesteckte Festplatte ist keine Speicheränderung.
+            long freeSpaceDifference = current.DriveFreeBytes.Sum(pair =>
+                previous.DriveFreeBytes.TryGetValue(pair.Key, out long previousFree)
+                    ? pair.Value - previousFree
+                    : 0L);
             return new PcChangeSummary
             {
                 CurrentUtc = current.CapturedUtc,
@@ -80,7 +84,7 @@ namespace WinVora
                 UpdatedPrograms = updated,
                 AddedStartupEntries = current.StartupEntries.Except(previous.StartupEntries, StringComparer.OrdinalIgnoreCase).Count(),
                 RemovedStartupEntries = previous.StartupEntries.Except(current.StartupEntries, StringComparer.OrdinalIgnoreCase).Count(),
-                FreeSpaceDifferenceBytes = currentFree - previousFree,
+                FreeSpaceDifferenceBytes = freeSpaceDifference,
                 StorageGrowth = growth
             };
         }

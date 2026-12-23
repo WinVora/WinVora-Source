@@ -31,9 +31,11 @@ namespace WinVora
             Localization.CurrentLanguage = "de";
             Debug.Assert(Localization.T("Nav.System") == "Systeminfo");
             Debug.Assert(Localization.F("Autostart.Count", 3).StartsWith("3 ", StringComparison.Ordinal));
+            Debug.Assert(Localization.T("Nav.Processes") == "Prozesse");
             Localization.CurrentLanguage = "en";
             Debug.Assert(Localization.T("Nav.System") == "System Info");
             Debug.Assert(Localization.F("Autostart.Count", 3) == "3 startup programs");
+            Debug.Assert(Localization.T("Nav.Processes") == "Processes");
             string deliberatelyMissingKey = string.Join('.', "Definitely", "Missing", "Key");
             Debug.Assert(Localization.T(deliberatelyMissingKey) == "Text unavailable");
             Localization.CurrentLanguage = originalLanguage;
@@ -151,6 +153,10 @@ namespace WinVora
             Debug.Assert(StorageService.FormatBytes(0) == "0 B");
             Debug.Assert(StorageService.FormatBytes(1024).Contains("KB", StringComparison.Ordinal));
             Debug.Assert(StorageService.FormatBytes(1024 * 1024).Contains("MB", StringComparison.Ordinal));
+            Debug.Assert(ProcessAnalysisService.EvaluateAttention(5, 256L * 1024 * 1024, 0, 0) == ProcessAttentionLevel.Normal);
+            Debug.Assert(ProcessAnalysisService.EvaluateAttention(60, 256L * 1024 * 1024, 0, 0) == ProcessAttentionLevel.High);
+            Debug.Assert(!ProcessAnalysisService.CanTerminateProcess(4, "System", 999));
+            Debug.Assert(!ProcessAnalysisService.CanTerminateProcess(999, "WinVora", 999));
 
             settings.IgnoredUpdateIds = new List<string> { "Vendor.App", "vendor.app", "" };
             settings.Validate();

@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -23,9 +24,7 @@ namespace WinVora
         // vermeidet die Wiederholung von Border/Padding/Farben pro Karte.
         private Border MakeSettingsCard(string title, out StackPanel content)
         {
-            var card = SettingsUiBuilder.CreateSection(title, RootGrid.Resources, out content);
-            AttachCardHoverEffect(card);
-            return card;
+            return SettingsUiBuilder.CreateSection(title, RootGrid.Resources, out content);
         }
 
         // Kleines Label+Control-Paar (z.B. für ComboBoxen mit Beschriftung).
@@ -38,7 +37,7 @@ namespace WinVora
             }), handledEventsToo: true);
         }
 
-        private StackPanel MakeLabeledControl(string label, FrameworkElement control)
+        private Grid MakeLabeledControl(string label, FrameworkElement control)
             => SettingsUiBuilder.CreateLabeledControl(label, control, RootGrid.Resources);
 
         // Wendet die gleiche dunkle Titelleiste wie beim Hauptfenster auch auf
@@ -82,6 +81,27 @@ namespace WinVora
             // Maximieren und Schließen – auch bei Skalierung und Themewechsel.
         }
 
+        private TextBox? _settingsSearchBox;
+
+        // Öffnet die Einstellungen und zeigt dort nur den gesuchten Bereich.
+        private void OpenSettingsAt(string label)
+        {
+            SettingsButton_Click(this, new RoutedEventArgs());
+            if (_settingsSearchBox is not { } box) return;
+            void Apply() => box.Text = label;
+            // Die Hervorhebung braucht den fertig aufgebauten Elementbaum.
+            if (box.IsLoaded) Apply();
+            else
+            {
+                void Loaded(object sender, RoutedEventArgs args)
+                {
+                    box.Loaded -= Loaded;
+                    DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Apply);
+                }
+                box.Loaded += Loaded;
+            }
+        }
+
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
             bool en = Localization.CurrentLanguage == "en";
@@ -98,6 +118,7 @@ namespace WinVora
             {
                 SaveSecondaryWindowPlacement(settingsWindow, settingsWindow: true);
                 _settingsWindow = null;
+                _settingsSearchBox = null;
             };
 
             var root = new Grid
@@ -122,7 +143,7 @@ namespace WinVora
             {
                 Width = 46,
                 Height = 46,
-                CornerRadius = new CornerRadius(13),
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                 Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"],
                 Child = new FontIcon { Glyph = "\uE713", FontSize = 21, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] }
             });
@@ -147,13 +168,14 @@ namespace WinVora
             {
                 PlaceholderText = Localization.CurrentLanguage == "en" ? "Search settings..." : "Einstellungen durchsuchen...",
                 Height = 42,
-                Padding = new Thickness(12, 9, 12, 0),
+                Padding = new Thickness(12, 11, 40, 8),
                 VerticalContentAlignment = VerticalAlignment.Stretch,
-                CornerRadius = new CornerRadius(10),
-                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
                 BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0)
             };
+            _settingsSearchBox = settingsSearchBox;
             settingsSearchBox.Resources["TextControlBorderBrushFocused"] =
                 (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"];
             settingsSearchBox.Resources["TextControlBorderBrushPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -264,7 +286,10 @@ namespace WinVora
                 if (updateChannelCombo.SelectedItem is not ComboBoxItem item) return;
                 _settings.UpdateChannel = item.Tag?.ToString() == "Beta" ? "Beta" : "Stable";
                 _settings.Save();
+                // Das zuvor gefundene Update kann aus dem anderen Kanal stammen.
                 _pendingUpdateInfo = null;
+                UpdateAvailableBadge.Visibility = Visibility.Collapsed;
+                UpdateNavigationAccessibility();
                 UpdateUpdateChannelUi();
             };
             updateContent.Children.Add(MakeLabeledControl(
@@ -309,8 +334,7 @@ namespace WinVora
                 Content = _pendingUpdateInfo != null
                     ? Localization.T("Settings.UpdateNow")
                     : Localization.T("Settings.CheckUpdate"),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                Style = _pendingUpdateInfo != null ? (Style)Application.Current.Resources["AccentButtonStyle"] : null
+                Style = (Style)Application.Current.Resources["WinVoraAccentButtonStyle"]
             };
             updateButton.Click += async (_, __) =>
             {
@@ -425,7 +449,7 @@ namespace WinVora
 
                     // App schließt sich selbst, damit der Installer die Dateien
                     // ungehindert überschreiben kann.
-                    Application.Current.Exit();
+                    ExitForInstaller();
                 }
                 catch (Exception ex)
                 {
@@ -441,20 +465,16 @@ namespace WinVora
             {
                 var betaHubButton = new Button
                 {
-                    Content = updateUiEnglish ? "Open Beta Center" : "Beta-Zentrale öffnen",
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Style = (Style)Application.Current.Resources["AccentButtonStyle"]
+                    Content = updateUiEnglish ? "Open Beta Center" : "Beta-Zentrale öffnen"
                 };
                 betaHubButton.Click += async (_, __) => await ShowBetaHubAsync();
-                updateContent.Children.Add(betaHubButton);
 
                 var betaFeedbackButton = new Button
                 {
-                    Content = updateUiEnglish ? "Report a beta problem" : "Beta-Problem melden",
-                    HorizontalAlignment = HorizontalAlignment.Stretch
+                    Content = updateUiEnglish ? "Report a beta problem" : "Beta-Problem melden"
                 };
                 betaFeedbackButton.Click += async (_, __) => await OpenBetaFeedbackAsync(settingsWindow);
-                updateContent.Children.Add(betaFeedbackButton);
+                updateContent.Children.Add(SettingsUiBuilder.CreateButtonRow(betaHubButton, betaFeedbackButton));
             }
 
             if (IsBetaBuild)
@@ -463,8 +483,7 @@ namespace WinVora
                 {
                     Content = updateUiEnglish
                         ? "Return to the stable version"
-                        : "Zur stabilen Version zurückkehren",
-                    HorizontalAlignment = HorizontalAlignment.Stretch
+                        : "Zur stabilen Version zurückkehren"
                 };
                 returnToStableButton.Click += async (_, __) =>
                 {
@@ -485,7 +504,8 @@ namespace WinVora
                                 ? $"Current beta: {CurrentVersion}\nAvailable stable version: {stableRelease.Version}\n\nBeta-only settings may be ignored or reset by the stable version. WinVora creates an automatic settings backup before continuing."
                                 : $"Aktuelle Beta: {CurrentVersion}\nVerfügbare Stable-Version: {stableRelease.Version}\n\nReine Beta-Einstellungen können von der stabilen Version ignoriert oder zurückgesetzt werden. WinVora erstellt vorher automatisch eine Einstellungssicherung.",
                             primaryButtonText: updateUiEnglish ? "Install Stable" : "Stable installieren",
-                            respectDeleteConfirmationSetting: false);
+                            respectDeleteConfirmationSetting: false,
+                            dialogRoot: (settingsWindow.Content as FrameworkElement)?.XamlRoot);
                         if (!confirmed)
                         {
                             updateStatusText.Text = updateUiEnglish
@@ -524,7 +544,7 @@ namespace WinVora
                         _settings.Save();
                         Logger.Log($"Rückkehr zur stabilen Version {stableRelease.Version}: Installer wird gestartet.");
                         UpdateService.RunInstaller(installerPath);
-                        Application.Current.Exit();
+                        ExitForInstaller();
                     }
                     catch (Exception ex)
                     {
@@ -605,13 +625,26 @@ namespace WinVora
             {
                 _settings.UseMica = micaToggle.IsOn;
                 _settings.Save();
-
-                if (_settings.UseMica && Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
-                    this.SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
-                else
-                    this.SystemBackdrop = null;
+                ApplyGlass();
             };
             cardContent.Children.Add(micaToggle);
+
+            // Glaseffekt der Bedienebene
+            var glassCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+            PreventClosedComboBoxWheelChange(glassCombo);
+            foreach (GlassLevel level in new[] { GlassLevel.Off, GlassLevel.Subtle, GlassLevel.Strong })
+                glassCombo.Items.Add(new ComboBoxItem { Content = Localization.T($"Settings.Glass.{level}"), Tag = level });
+            glassCombo.SelectedIndex = (int)GlassRules.FromIntensity(_settings.GlassIntensity);
+            ToolTipService.SetToolTip(glassCombo, Localization.T("Settings.Glass.Hint"));
+            AutomationProperties.SetHelpText(glassCombo, Localization.T("Settings.Glass.Hint"));
+            glassCombo.SelectionChanged += (_, __) =>
+            {
+                if (glassCombo.SelectedItem is not ComboBoxItem { Tag: GlassLevel level }) return;
+                _settings.GlassIntensity = GlassRules.ToIntensity(level);
+                _settings.Save();
+                ApplyGlass();
+            };
+            cardContent.Children.Add(MakeLabeledControl(Localization.T("Settings.Glass"), glassCombo));
 
             // Animationsumfang statt eines missverständlichen Ein/Aus-Schalters.
             var animationCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -722,6 +755,7 @@ namespace WinVora
             };
             behaviorContent.Children.Add(MakeLabeledControl(Localization.T("Settings.UpdateInterval"), intervalCombo));
 
+            behaviorContent.Children.Add(SettingsUiBuilder.CreateGroupTitle(Localization.T("Settings.GroupStart"), RootGrid.Resources));
             // Autostart mit Windows
             var autoStartToggle = new ToggleSwitch
             {
@@ -737,6 +771,8 @@ namespace WinVora
                 ApplyAutoStart(_settings.AutoStartWithWindows);
             };
             behaviorContent.Children.Add(autoStartToggle);
+            AddTraySettings(behaviorContent, autoStartToggle);
+            behaviorContent.Children.Add(SettingsUiBuilder.CreateGroupTitle(Localization.T("Settings.GroupNotices"), RootGrid.Resources));
 
             // Bestätigungsdialoge beim Löschen
             var confirmToggle = new ToggleSwitch
@@ -781,6 +817,20 @@ namespace WinVora
             };
             behaviorContent.Children.Add(restartNotificationToggle);
 
+            var sensorHintToggle = new ToggleSwitch
+            {
+                Header = Localization.T("Sensor.Setting"),
+                IsOn = _settings.ShowSensorHint,
+                OnContent = Localization.T("Settings.On"),
+                OffContent = Localization.T("Settings.Off")
+            };
+            sensorHintToggle.Toggled += (_, __) =>
+            {
+                _settings.ShowSensorHint = sensorHintToggle.IsOn;
+                _settings.Save();
+            };
+            behaviorContent.Children.Add(sensorHintToggle);
+
             var securityCard = MakeSettingsCard(en ? "Security" : "Sicherheit", out var securityContent);
             foreach (var protection in new[]
             {
@@ -816,8 +866,12 @@ namespace WinVora
             };
             PreventClosedComboBoxWheelChange(growthThreshold);
             securityContent.Children.Add(growthThreshold);
+            AddRestorePointSettings(securityContent);
+
+            var automationCard = CreateAutomationSettingsCard(out var automationContent);
 
             panel.Children.Add(behaviorCard);
+            panel.Children.Add(automationCard);
             panel.Children.Add(securityCard);
 
             // ---- Dauerhaft ignorierte Updates ----
@@ -829,6 +883,7 @@ namespace WinVora
                 ignoredUpdatesContent.Children.Add(new TextBlock
                 {
                     Text = en ? "No programs are permanently ignored." : "Es werden keine Programme dauerhaft ignoriert.",
+                    TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
                 });
             }
@@ -855,7 +910,10 @@ namespace WinVora
                         _settings.IgnoredUpdateIds.RemoveAll(id => id.Equals(ignoredId, StringComparison.OrdinalIgnoreCase));
                         _settings.Save();
                         row.Visibility = Visibility.Collapsed;
-                        _cachedPackages = null;
+                        if (_currentPageKey == "Updates" && _cachedPackages != null && !_isUpdatingWinget && !_isLoadingWinget)
+                            RenderWingetPackages(_cachedPackages);
+                        else
+                            UpdateDashboardStatusSummary();
                     };
                     Grid.SetColumn(restore, 1); row.Children.Add(restore);
                     ignoredUpdatesContent.Children.Add(row);
@@ -865,15 +923,16 @@ namespace WinVora
 
             // ---- Wartung ----
             var maintenanceCard = MakeSettingsCard(Localization.T("Settings.Maintenance"), out var maintenanceContent);
-            maintenanceContent.Spacing = 14;
+            maintenanceContent.Children.Add(CreateTransferSettings());
 
-            var logButtonsPanel = new StackPanel { Spacing = 8 };
-            maintenanceContent.Children.Add(new TextBlock
+            var introductionButton = new Button { Content = Localization.T("Intro.Open") };
+            introductionButton.Click += async (_, __) =>
             {
-                Text = en ? "Logs" : "Protokolle",
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-            });
+                settingsWindow.Close();
+                Activate();
+                await ShowIntroductionAsync();
+            };
+            maintenanceContent.Children.Add(MakeLabeledControl(Localization.T("Intro.Setting"), introductionButton));
 
             var openLogButton = new Button { Content = Localization.T("Settings.OpenLog") };
             openLogButton.Click += (_, __) =>
@@ -891,16 +950,14 @@ namespace WinVora
                     Logger.LogError("OpenLogButton", ex);
                 }
             };
-            logButtonsPanel.Children.Add(openLogButton);
 
             var clearLogButton = new Button { Content = Localization.T("Settings.ClearLog") };
             clearLogButton.Click += (_, __) =>
             {
                 Logger.Clear();
             };
-            logButtonsPanel.Children.Add(clearLogButton);
-
-            maintenanceContent.Children.Add(logButtonsPanel);
+            maintenanceContent.Children.Add(MakeLabeledControl(en ? "Logs" : "Protokolle",
+                SettingsUiBuilder.CreateButtonRow(openLogButton, clearLogButton)));
 
             string backupDirectory = System.IO.Path.Combine(
                 System.IO.Path.GetDirectoryName(AppSettings.GetSettingsFilePath())!, "Backups");
@@ -910,61 +967,51 @@ namespace WinVora
                     .OrderByDescending(File.GetLastWriteTimeUtc).Take(1).ToList();
                 if (backups.Count > 0)
                 {
-                    maintenanceContent.Children.Add(new TextBlock
-                    {
-                        Text = en ? "Latest settings backup" : "Letzte Einstellungssicherung",
-                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
-                    });
                     foreach (string backup in backups)
                     {
                         var restoreBackup = new Button
                         {
                             Content = $"{(en ? "Restore" : "Wiederherstellen")} · {File.GetLastWriteTime(backup):g}",
-                            HorizontalAlignment = HorizontalAlignment.Stretch,
                             Tag = backup
                         };
                         restoreBackup.Click += async (_, __) => await RestoreSettingsBackupAsync(backup);
-                        maintenanceContent.Children.Add(restoreBackup);
+                        maintenanceContent.Children.Add(MakeLabeledControl(
+                            en ? "Latest settings backup" : "Letzte Einstellungssicherung", restoreBackup));
                     }
                 }
             }
 
             var diagnosticButton = new Button
             {
-                Content = en ? "Create anonymized support report" : "Anonymisierten Supportbericht erstellen",
-                HorizontalAlignment = HorizontalAlignment.Stretch
+                Content = en ? "Create report" : "Bericht erstellen"
             };
-            maintenanceContent.Children.Add(new TextBlock
-            {
-                Text = en ? "Support" : "Support",
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-            });
             diagnosticButton.Click += async (_, __) => await ExportDiagnosticReportAsync(settingsWindow);
-            maintenanceContent.Children.Add(diagnosticButton);
+            maintenanceContent.Children.Add(MakeLabeledControl(
+                en ? "Anonymized support report" : "Anonymisierter Supportbericht", diagnosticButton));
 
             var resetButton = new Button
             {
                 Content = Localization.T("Settings.ResetSettings"),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, UiMetrics.SpaceSm, 0, 0),
                 Background = (SolidColorBrush)RootGrid.Resources["AppDangerSurfaceBrush"],
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"],
                 BorderThickness = new Thickness(0)
             };
             resetButton.Click += async (_, __) =>
             {
-                var confirmed = await ConfirmResetAsync();
+                var confirmed = await ConfirmResetAsync(root.XamlRoot);
                 if (!confirmed) return;
 
                 ApplyAutoStart(false);
 
-                _settings = new AppSettings();
+                _settings = new AppSettings { IntroductionDone = true };
                 _settings.Save();
 
                 ApplyConfiguredColorScheme();
-                if (_settings.UseMica && Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
-                    this.SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
                 StartLiveUsageTimer();
+                ApplyTraySettings();
+                ApplyAutomationSettings();
 
                 _settingsWindow?.Close();
                 await Task.Delay(120);
@@ -976,9 +1023,15 @@ namespace WinVora
             {
                 var sectionReset = new Button
                 {
-                    Content = en ? "Restore section defaults" : "Bereich zurücksetzen",
-                    HorizontalAlignment = HorizontalAlignment.Left
+                    Content = Localization.T("Settings.ResetSection"),
+                    FontSize = 12,
+                    Padding = new Thickness(10, 5, 10, 5),
+                    Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
                 };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sectionReset, Localization.F("Settings.ResetSectionName", sectionName));
+                ToolTipService.SetToolTip(sectionReset, en ? "Restore section defaults" : "Bereich zurücksetzen");
                 sectionReset.Click += async (_, __) =>
                 {
                     var confirmation = CommonUiBuilder.CreateConfirmation(
@@ -987,7 +1040,7 @@ namespace WinVora
                         en ? "Only the settings in this section will be restored." : "Nur die Einstellungen dieses Bereichs werden auf Standard gesetzt.",
                         en ? "Reset" : "Zurücksetzen",
                         en ? "Cancel" : "Abbrechen");
-                    if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                    if (await confirmation.ShowThemedAsync() != ContentDialogResult.Primary) return;
                     reset();
                     _settings.Validate();
                     _settings.Save();
@@ -998,7 +1051,8 @@ namespace WinVora
                     await Task.Delay(120);
                     DispatcherQueue.TryEnqueue(() => SettingsButton_Click(this, new RoutedEventArgs()));
                 };
-                target.Children.Add(sectionReset);
+                SettingsUiBuilder.AddHeaderAction(target, sectionReset);
+                SettingsUiBuilder.ArrangeRows(target, RootGrid.Resources);
             }
 
             AddSectionReset(updateContent, en ? "Updates" : "Updates", () =>
@@ -1014,15 +1068,28 @@ namespace WinVora
             {
                 _settings.ColorScheme = "System";
                 _settings.UseMica = true;
-                _settings.GlassIntensity = 18;
+                _settings.GlassIntensity = GlassRules.SubtleIntensity;
                 _settings.AnimationMode = "Full";
             });
             AddSectionReset(behaviorContent, en ? "Behavior" : "Verhalten", () =>
             {
                 ApplyAutoStart(false);
                 _settings.AutoStartWithWindows = false;
+                _settings.AutoStartMinimized = false;
+                _settings.KeepRunningInTray = false;
                 _settings.StartupPage = "Übersicht";
                 _settings.LiveUpdateIntervalSeconds = 2;
+                _settings.ShowSensorHint = true;
+                ApplyTraySettings();
+            });
+            AddSectionReset(automationContent, Localization.T("Automation.Title"), () =>
+            {
+                _settings.AutomationEnabled = false;
+                _settings.AutomationDay = (int)DayOfWeek.Sunday;
+                _settings.AutomationMinuteOfDay = 18 * 60;
+                _settings.AutomationCheckUpdates = true;
+                _settings.AutomationCleanTemp = false;
+                ApplyAutomationSettings();
             });
             AddSectionReset(securityContent, en ? "Security" : "Sicherheit", () =>
             {
@@ -1031,6 +1098,7 @@ namespace WinVora
                 _settings.ConfirmRecycleBinCleanup = true;
                 _settings.ConfirmBrowserCleanup = true;
                 _settings.OfferUninstallLeftoverScan = true;
+                _settings.OfferRestorePoint = false;
                 _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
             });
             AddSectionReset(maintenanceContent, en ? "Maintenance" : "Wartung", () =>
@@ -1051,6 +1119,8 @@ namespace WinVora
                 Padding = new Thickness(0, 0, 22, 0),
                 Content = panel
             };
+            // Der Inhalt läuft bis zur Fensterkante, statt darüber abgeschnitten zu werden.
+            panel.Margin = new Thickness(0, 0, 0, 28);
             scrollViewer.Resources["ScrollBarSize"] = 16d;
             scrollViewer.Resources["ScrollBarVerticalThumbMinWidth"] = 10d;
 
@@ -1062,25 +1132,21 @@ namespace WinVora
                 Margin = new Thickness(0, 2, 18, 0)
             };
             var categoryButtons = new List<Button>();
+            var categoryTargets = new List<Border>();
+            var categoryPill = new GlassPill(new Border { Style = GlassMaterial.Style("WinVoraGlassPillStyle") }, categoryNavigation);
             void SetActiveCategory(Button activeButton)
             {
                 foreach (var button in categoryButtons)
-                {
-                    bool active = ReferenceEquals(button, activeButton);
-                    button.Background = active
-                        ? (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"]
-                        : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-                    button.BorderThickness = new Thickness(active ? 3 : 0, 0, 0, 0);
-                    button.BorderBrush = active
-                        ? (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"]
-                        : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-                }
+                    AutomationProperties.SetItemStatus(button,
+                        ReferenceEquals(button, activeButton) ? Localization.T("Nav.Selected") : "");
+                categoryPill.MoveTo(activeButton, animate: FullMotion);
             }
             foreach (var category in new[]
             {
                 (Label: en ? "Updates" : "Updates", Target: updateCard, Glyph: "\uE895"),
                 (Label: en ? "Appearance" : "Darstellung", Target: card, Glyph: "\uE790"),
                 (Label: en ? "Behavior" : "Verhalten", Target: behaviorCard, Glyph: "\uE713"),
+                (Label: Localization.T("Automation.Title"), Target: automationCard, Glyph: "\uE823"),
                 (Label: en ? "Security" : "Sicherheit", Target: securityCard, Glyph: "\uEA18"),
                 (Label: en ? "Maintenance" : "Wartung", Target: maintenanceCard, Glyph: "\uE74D")
             })
@@ -1089,8 +1155,11 @@ namespace WinVora
                 {
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Padding = new Thickness(10, 9, 10, 9),
+                    Padding = new Thickness(12, 9, 10, 9),
                     MinHeight = 40,
+                    Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                     Content = new StackPanel
                     {
                         Orientation = Orientation.Horizontal,
@@ -1102,13 +1171,15 @@ namespace WinVora
                         }
                     }
                 };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(navigationButton, category.Label);
                 categoryButtons.Add(navigationButton);
+                categoryTargets.Add(category.Target);
                 navigationButton.Click += (_, __) =>
                 {
                     SetActiveCategory(navigationButton);
                     category.Target.StartBringIntoView(new BringIntoViewOptions
                     {
-                        AnimationDesired = _settings.AnimationMode == "Full",
+                        AnimationDesired = FullMotion,
                         VerticalAlignmentRatio = 0
                     });
                 };
@@ -1116,14 +1187,34 @@ namespace WinVora
             }
             if (categoryButtons.Count > 0)
                 SetActiveCategory(categoryButtons[0]);
+            settingsSearchBox.TextChanged += (_, __) =>
+            {
+                int found = categoryTargets.FindIndex(target => target.Visibility == Visibility.Visible);
+                if (found >= 0) SetActiveCategory(categoryButtons[found]);
+            };
+            // Beim Scrollen wandert die Markierung mit. Ganz unten gilt der letzte
+            // Bereich, auch wenn er zu kurz ist, um oben anzukommen.
+            scrollViewer.ViewChanged += (_, args) =>
+            {
+                if (args.IsIntermediate || !string.IsNullOrWhiteSpace(settingsSearchBox.Text)) return;
+                int current = 0;
+                if (scrollViewer.ScrollableHeight > 0 && scrollViewer.VerticalOffset >= scrollViewer.ScrollableHeight - 2)
+                    current = categoryButtons.Count - 1;
+                else
+                    for (int index = 0; index < categoryTargets.Count; index++)
+                        if (categoryTargets[index].TransformToVisual(scrollViewer).TransformPoint(default).Y <= 80)
+                            current = index;
+                SetActiveCategory(categoryButtons[current]);
+            };
 
             var navigationCard = new Border
             {
-                CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(8),
+                Style = GlassMaterial.Style("WinVoraGlassPanelStyle"),
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius + UiMetrics.SpaceSm),
+                Padding = new Thickness(UiMetrics.SpaceSm),
                 Margin = new Thickness(0, 0, 18, 0),
-                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay10"],
-                Child = categoryNavigation
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = new Grid { Children = { categoryPill.Surface, categoryNavigation } }
             };
             categoryNavigation.Children.Add(new Border
             {
@@ -1141,7 +1232,7 @@ namespace WinVora
             });
             categoryNavigation.Margin = new Thickness(0);
 
-            var contentHost = new Grid { Padding = new Thickness(22, 18, 18, 28), ColumnSpacing = 0 };
+            var contentHost = new Grid { Padding = new Thickness(22, 18, 18, 0), ColumnSpacing = 0 };
             contentHost.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             contentHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             contentHost.Children.Add(navigationCard);
@@ -1149,16 +1240,14 @@ namespace WinVora
             contentHost.Children.Add(scrollViewer);
             Grid.SetRow(contentHost, 1);
 
-            var divider = MakeTitleBarDivider();
-            Grid.SetRow(divider, 0);
-
             var titleLabel = MakeTitleBarLabel(Localization.T("Settings.WindowTitle"));
             Grid.SetRow(titleLabel, 0);
 
             root.Children.Add(contentHost);
-            root.Children.Add(divider);
             root.Children.Add(titleLabel);
 
+            AmbientBackground.Attach(root);
+            InteractionEffects.Attach(root, () => FullMotion);
             settingsWindow.Content = root;
             double rasterScale = RootGrid.XamlRoot?.RasterizationScale ?? 1d;
             int settingsWidth = Math.Max(_settings.SettingsWindowWidth, (int)Math.Ceiling(760 * rasterScale));
@@ -1209,7 +1298,7 @@ namespace WinVora
                 CloseButtonText = en ? "Cancel" : "Abbrechen",
                 DefaultButton = ContentDialogButton.Close
             };
-            if (await previewDialog.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await previewDialog.ShowThemedAsync() != ContentDialogResult.Primary) return;
             bool saved = await ReportExportService.SaveSupportZipAsync(owner, $"WinVora-Supportbericht-{CurrentVersion}", report);
             if (saved)
                 ShowInfo(Localization.CurrentLanguage == "en" ? "Support report exported." : "Supportbericht wurde exportiert.", InfoBarSeverity.Success);
@@ -1222,7 +1311,8 @@ namespace WinVora
                 en ? "Restore settings backup?" : "Einstellungssicherung wiederherstellen?",
                 $"{File.GetLastWriteTime(backupPath):G}",
                 en ? "Restore" : "Wiederherstellen",
-                respectDeleteConfirmationSetting: false)) return;
+                respectDeleteConfirmationSetting: false,
+                dialogRoot: (_settingsWindow?.Content as FrameworkElement)?.XamlRoot)) return;
             try
             {
                 var restored = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(await File.ReadAllTextAsync(backupPath))
@@ -1233,6 +1323,8 @@ namespace WinVora
                 ApplyConfiguredColorScheme();
                 ApplyLanguage();
                 StartLiveUsageTimer();
+                ApplyTraySettings();
+                ApplyAutomationSettings();
                 ShowInfo(en ? "Settings backup restored." : "Einstellungssicherung wurde wiederhergestellt.", InfoBarSeverity.Success);
                 _settingsWindow?.Close();
             }

@@ -38,7 +38,8 @@ namespace WinVora
         {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault
         };
-        // Alpha-Wert (0-64) für die Deckkraft der Glas-Karten. 24 = Standard.
+        // Stärke des Glaseffekts (0-64). 0 schaltet ihn aus, die Stufen legt
+        // GlassRules fest.
         public int GlassIntensity { get; set; } = 18;
 
         // Ob das Mica-Backdrop des Fensters genutzt werden soll.
@@ -66,6 +67,22 @@ namespace WinVora
         // Ob WinVora automatisch mit Windows starten soll.
         public bool AutoStartWithWindows { get; set; } = false;
 
+        // Beim Start mit Windows nur das Symbol im Infobereich zeigen.
+        public bool AutoStartMinimized { get; set; } = false;
+
+        // Ob das Schließen-Kreuz WinVora nur in den Infobereich verkleinert.
+        public bool KeepRunningInTray { get; set; } = false;
+
+        // Wöchentliche Automatik. Der Anker ist der letzte Lauf oder der
+        // Zeitpunkt des Einschaltens, siehe AutomationSchedule.
+        public bool AutomationEnabled { get; set; } = false;
+        public int AutomationDay { get; set; } = (int)DayOfWeek.Sunday;
+        public int AutomationMinuteOfDay { get; set; } = 18 * 60;
+        public bool AutomationCheckUpdates { get; set; } = true;
+        public bool AutomationCleanTemp { get; set; } = false;
+        public DateTime? AutomationAnchorUtc { get; set; }
+        public DateTime? AutomationLastRunUtc { get; set; }
+
         // Welche Seite beim Start angezeigt wird: "Übersicht", "System", "Updates" oder "Storage".
         public string StartupPage { get; set; } = "Übersicht";
 
@@ -85,6 +102,10 @@ namespace WinVora
 
         // Ob die Sprachauswahl beim allerersten Start schon gezeigt wurde.
         public bool HasChosenLanguage { get; set; } = false;
+
+        // Wird nur direkt nach der ersten Sprachauswahl abgefragt. Wer WinVora
+        // schon benutzt, bekommt die Einführung deshalb nicht ungefragt.
+        public bool IntroductionDone { get; set; } = false;
 
         // Verlauf der letzten Aktionen (Bereinigung, Updates, Deinstallation) -
         // wird auf der Dashboard-Seite als kleine Liste angezeigt.
@@ -106,6 +127,8 @@ namespace WinVora
         public bool ConfirmRecycleBinCleanup { get; set; } = true;
         public bool ConfirmBrowserCleanup { get; set; } = true;
         public bool OfferUninstallLeftoverScan { get; set; } = true;
+        public bool OfferRestorePoint { get; set; } = false;
+        public bool ShowSensorHint { get; set; } = true;
 
         public int? WindowX { get; set; }
         public int? WindowY { get; set; }
@@ -185,6 +208,8 @@ namespace WinVora
             if (UpdateChannel is not ("Stable" or "Beta")) UpdateChannel = "Stable";
             if (AnimationMode is not ("Full" or "Reduced" or "Off"))
                 AnimationMode = "Full";
+            if (AutomationDay is < 0 or > 6) AutomationDay = (int)DayOfWeek.Sunday;
+            if (AutomationMinuteOfDay is < 0 or >= 24 * 60) AutomationMinuteOfDay = 18 * 60;
             GlassIntensity = Math.Clamp(GlassIntensity, 0, 64);
             WindowWidth = Math.Clamp(WindowWidth, 900, 3840);
             WindowHeight = Math.Clamp(WindowHeight, 650, 2160);

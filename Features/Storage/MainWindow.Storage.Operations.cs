@@ -93,6 +93,9 @@ namespace WinVora
 
             var results = new List<string>();
             bool anySuccess = false;
+            // Nicht aus den Anzeigetexten ableiten: Der Bereich "Windows Error
+            // Reporting" enthält selbst das Wort "Error".
+            bool anyFailure = false;
             int step = 0;
 
             foreach (var category in normalCategories)
@@ -108,6 +111,7 @@ namespace WinVora
                 results.Add(success ? $"{category.Name}: OK" : $"{category.Name}: {(en ? "Error" : "Fehler")}");
                 Logger.Log($"Storage-Sammel-Löschung '{category.Name}': {(success ? "OK" : "Fehler")} - {message}");
                 if (success) anySuccess = true;
+                else anyFailure = true;
 
                 StorageProgressBar.Value = step;
             }
@@ -129,14 +133,12 @@ namespace WinVora
                 }
 
                 if (adminSuccess) anySuccess = true;
+                else anyFailure = true;
                 StorageProgressBar.Value = step;
             }
 
             StorageProgressText.Text = (en ? "Cleanup complete: " : "Bereinigung abgeschlossen: ") + string.Join(", ", results);
 
-            bool anyFailure = results.Any(result =>
-                result.Contains("Fehler", StringComparison.OrdinalIgnoreCase) ||
-                result.Contains("Error", StringComparison.OrdinalIgnoreCase));
             if (anySuccess)
             {
                 _settings.LastCleanupUtc = DateTime.UtcNow;

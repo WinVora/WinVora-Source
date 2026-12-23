@@ -15,6 +15,24 @@ namespace WinVora
                    normalized.Contains("administratorrechte");
         }
 
+        // 3010/1641 stammen vom Windows Installer. WinGet meldet dieselben Fälle
+        // mit eigenen Codes (Neustart zum Abschließen nötig bzw. eingeleitet).
+        public static bool IsRestartRequiredCode(int exitCode) =>
+            exitCode is 3010 or 1641 || unchecked((uint)exitCode) is 0x8A150109 or 0x8A15010B;
+
+        // 1602 = Windows Installer, 0x8A15010C = WinGet: vom Benutzer abgebrochen.
+        public static bool IsCancelledCode(int exitCode) =>
+            exitCode == 1602 || unchecked((uint)exitCode) == 0x8A15010C;
+
+        public static WingetUpdateStatus GetStatus(int exitCode, bool restartRequired) =>
+            restartRequired || IsRestartRequiredCode(exitCode)
+                ? WingetUpdateStatus.RestartRequired
+                : exitCode == 0
+                    ? WingetUpdateStatus.Successful
+                    : IsCancelledCode(exitCode)
+                        ? WingetUpdateStatus.Cancelled
+                        : WingetUpdateStatus.Failed;
+
         public static bool ContainsRestartRequired(string output) =>
             output.Contains("restart required", StringComparison.OrdinalIgnoreCase) ||
             output.Contains("reboot required", StringComparison.OrdinalIgnoreCase) ||
@@ -26,12 +44,20 @@ namespace WinVora
             bool en = Localization.CurrentLanguage == "en";
             string normalized = output.ToLowerInvariant();
 
-            if (status == WingetUpdateStatus.Cancelled || normalized.Contains("cancelled") ||
-                normalized.Contains("canceled") || normalized.Contains("abgebrochen") || exitCode == 1602)
-                return en ? "The installer was cancelled." : "Der Installer wurde abgebrochen.";
+            // Erfolge zuerst: Die Ausgabe enthält auch den Programmnamen. Bei
+            // "Internet Download Manager" darf daraus kein Verbindungsfehler werden.
+            if (exitCode == 0 && status == WingetUpdateStatus.Successful)
+                return en ? "Installed successfully." : "Erfolgreich installiert.";
 
             if (status == WingetUpdateStatus.RestartRequired)
                 return en ? "Installed successfully. A Windows restart is required." : "Erfolgreich installiert. Ein Windows-Neustart ist erforderlich.";
+
+            if (status == WingetUpdateStatus.Cancelled || normalized.Contains("cancelled") ||
+                normalized.Contains("canceled") || normalized.Contains("abgebrochen") || IsCancelledCode(exitCode))
+                return en ? "The installer was cancelled." : "Der Installer wurde abgebrochen.";
+
+            if (unchecked((uint)exitCode) is 0x8A150061 or 0x8A15010D)
+                return en ? "The program is already installed." : "Das Programm ist bereits installiert.";
 
             if (normalized.Contains("0x80072") || normalized.Contains("internet") ||
                 normalized.Contains("network") || normalized.Contains("netzwerk") ||
@@ -49,9 +75,6 @@ namespace WinVora
                     ? "The app must be closed before it can be updated."
                     : "Die App muss vor dem Update geschlossen werden.";
 
-            if (exitCode == 0 && status == WingetUpdateStatus.Successful)
-                return en ? "Installed successfully." : "Erfolgreich installiert.";
-
             if (normalized.Contains("no applicable installer") || normalized.Contains("kein zutreffendes installationsprogramm"))
                 return en ? "No compatible installer is available for this PC." : "Für diesen PC ist kein passender Installer verfügbar.";
 
@@ -65,8 +88,8 @@ namespace WinVora
                     : "Windows konnte den Installer nicht starten. Schließe das betroffene Programm, versuche es erneut und bestätige eine mögliche Administratorabfrage.";
 
             return en
-                ? $"The update failed (code 0x{unchecked((uint)exitCode):X8})."
-                : $"Das Update ist fehlgeschlagen (Code 0x{unchecked((uint)exitCode):X8}).";
+                ? $"The installation failed (code 0x{unchecked((uint)exitCode):X8})."
+                : $"Die Installation ist fehlgeschlagen (Code 0x{unchecked((uint)exitCode):X8}).";
         }
     }
 }

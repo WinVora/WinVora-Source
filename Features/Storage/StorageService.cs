@@ -102,7 +102,14 @@ namespace WinVora
                     Key = "delivery_optimization",
                     Name = en ? "Delivery Optimization Files" : "Delivery Optimization Dateien",
                     Description = en ? "Cached update chunks for peer distribution" : "Zwischengespeicherte Update-Teile für die Peer-Verteilung",
-                    Paths = new[] { Path.Combine(programData, "Microsoft", "Network", "Downloader") },
+                    // Nicht "ProgramData\Microsoft\Network\Downloader" verwenden:
+                    // Dort liegt die Auftragsliste des BITS-Dienstes, nicht dieser Cache.
+                    Paths = new[]
+                    {
+                        Path.Combine(windows, "ServiceProfiles", "NetworkService", "AppData", "Local",
+                            "Microsoft", "Windows", "DeliveryOptimization", "Cache"),
+                        Path.Combine(windows, "SoftwareDistribution", "DeliveryOptimization")
+                    },
                     RequiresAdmin = true
                 },
                 new StorageCategory
@@ -434,11 +441,20 @@ namespace WinVora
             try
             {
                 string systemDirectory = Environment.SystemDirectory;
-                var ownership = await RunHiddenCommandAsync(
-                    Path.Combine(systemDirectory, "takeown.exe"),
-                    $"/F \"{path}\" /R /D Y",
-                    TimeSpan.FromMinutes(5),
-                    cancellationToken).ConfigureAwait(false);
+                // takeown erwartet die Antwort in der Windows-Sprache ("J" auf
+                // deutschen Systemen) und bricht bei "Y" dort sofort ab.
+                (bool success, string message) ownership = (false, "");
+                foreach (string answer in GetTakeownAnswers(
+                             System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName))
+                {
+                    ownership = await RunHiddenCommandAsync(
+                        Path.Combine(systemDirectory, "takeown.exe"),
+                        $"/F \"{path}\" /R /D {answer}",
+                        TimeSpan.FromMinutes(5),
+                        cancellationToken).ConfigureAwait(false);
+                    if (ownership.success) break;
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
                 if (!ownership.success)
                     return (false, $"Besitzübernahme fehlgeschlagen: {ownership.message}");
 
@@ -472,12 +488,26 @@ namespace WinVora
                 return (deleted > 0,
                     $"{deleted} Element(e) entfernt, {failed} geschützte Datei(en) übersprungen (z.B. Boot-Konfigurationsdaten).");
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 return (false,
                     $"Konnte nicht entfernt werden (Admin-Rechte erforderlich): {ex.Message}");
             }
         }
+
+        internal static string[] GetTakeownAnswers(string windowsLanguage) =>
+            windowsLanguage.ToLowerInvariant() switch
+            {
+                "de" or "nl" => new[] { "J", "Y" },
+                "fr" => new[] { "O", "Y" },
+                "es" or "it" or "pt" => new[] { "S", "Y" },
+                "en" => new[] { "Y" },
+                _ => new[] { "Y", "J" }
+            };
 
         private static bool IsAllowedProtectedFolder(string path)
         {
@@ -555,6 +585,12 @@ namespace WinVora
                 const uint SHERB_NOCONFIRMATION = 0x00000001;
                 const uint SHERB_NOPROGRESSUI = 0x00000002;
                 const uint SHERB_NOSOUND = 0x00000004;
+
+                // Ein bereits leerer Papierkorb liefert E_UNEXPECTED. Das ist
+                // kein Fehler, deshalb vorher den Inhalt prüfen.
+                var info = new SHQUERYRBINFO { cbSize = Marshal.SizeOf<SHQUERYRBINFO>() };
+                if (SHQueryRecycleBin(null, ref info) == 0 && info.i64NumItems == 0)
+                    return (true, "Papierkorb ist bereits leer.");
 
                 uint result = SHEmptyRecycleBin(IntPtr.Zero, null,
                     SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);

@@ -29,11 +29,13 @@ namespace WinVora
         // Leer, falls nichts Passendes gefunden wurde.
         public string IconPath { get; set; } = "";
         internal string DisplayIcon { get; set; } = "";
+        internal string RegistryKeyName { get; set; } = "";
+        internal string RegistryPath { get; set; } = "";
     }
 
     public static class InstalledProgramsService
     {
-        public static List<InstalledProgram> GetInstalledPrograms(bool resolveIcons = true)
+        public static List<InstalledProgram> GetInstalledPrograms(bool resolveIcons = true, bool includeHidden = false)
         {
             var results = new List<InstalledProgram>();
 
@@ -57,14 +59,14 @@ namespace WinVora
 
                             // Systemkomponenten (keine echten, für Nutzer relevanten Programme) überspringen
                             var systemComponent = subKey.Get("SystemComponent");
-                            if (systemComponent != null && Convert.ToInt32(systemComponent) == 1) continue;
+                            if (!includeHidden && systemComponent != null && Convert.ToInt32(systemComponent) == 1) continue;
 
                             // Windows-Updates/Hotfixes rausfiltern - keine "Programme" im eigentlichen Sinn
                             var releaseType = subKey.Get("ReleaseType") as string;
-                            if (releaseType is "Update" or "Hotfix" or "SecurityUpdate") continue;
+                            if (!includeHidden && releaseType is ("Update" or "Hotfix" or "SecurityUpdate")) continue;
 
                             var uninstallString = subKey.Get("UninstallString") as string ?? "";
-                            if (string.IsNullOrWhiteSpace(uninstallString)) continue; // nichts zum Deinstallieren da
+                            if (!includeHidden && string.IsNullOrWhiteSpace(uninstallString)) continue; // nichts zum Deinstallieren da
 
                             var program = new InstalledProgram
                             {
@@ -73,8 +75,18 @@ namespace WinVora
                                 Version = subKey.Get("DisplayVersion") as string ?? "",
                                 UninstallString = uninstallString,
                                 QuietUninstallString = subKey.Get("QuietUninstallString") as string ?? "",
-                                IsPerUserInstall = isPerUser
+                                IsPerUserInstall = isPerUser,
+                                RegistryKeyName = subKey.Name,
+                                RegistryPath = $@"{path}\{subKey.Name}",
+                                InstallLocation = subKey.Get("InstallLocation") as string ?? "",
+                                DisplayIcon = subKey.Get("DisplayIcon") as string ?? ""
                             };
+                            // Für die Suche nach Resten zählt jeder Eintrag, auch ein teilweise unlesbarer.
+                            if (includeHidden)
+                            {
+                                results.Add(program);
+                                continue;
+                            }
 
                             var installDate = subKey.Get("InstallDate") as string;
                             if (!string.IsNullOrEmpty(installDate) && installDate.Length == 8 &&
@@ -92,11 +104,7 @@ namespace WinVora
                                 program.SizeDisplay = FormatBytes(kb * 1024);
                             }
 
-                            var displayIcon = subKey.Get("DisplayIcon") as string;
-                            var installLocation = subKey.Get("InstallLocation") as string;
-                            program.InstallLocation = installLocation ?? "";
-                            program.DisplayIcon = displayIcon ?? "";
-                            program.IconPath = resolveIcons ? ResolveIconPath(displayIcon, installLocation) : "";
+                            program.IconPath = resolveIcons ? ResolveIconPath(program.DisplayIcon, program.InstallLocation) : "";
 
                             results.Add(program);
                         }
@@ -106,11 +114,15 @@ namespace WinVora
                         }
                     }
                 }
-                catch
+                catch when (!includeHidden)
                 {
-                    // Hive/Pfad nicht zugreifbar - einfach weiter mit den anderen
+                    // Hive/Pfad nicht zugreifbar - einfach weiter mit den anderen.
+                    // Die Restesuche bricht dagegen ab: Mit einer unvollständigen Liste
+                    // hielte sie Ordner installierter Programme für Reste.
                 }
             }
+
+            if (includeHidden) return results;
 
             // Nur tatsächlich gleiche Einträge zusammenführen. Programme mit
             // gleichem Anzeigenamen, aber anderer Version, anderem Pfad oder
@@ -133,31 +145,6 @@ namespace WinVora
                 Normalize(program.InstallLocation),
                 Normalize(program.UninstallString),
                 program.IsPerUserInstall ? "user" : "machine");
-        }
-
-        public static List<string> FindPotentialLeftovers(InstalledProgram program)
-        {
-            var leftovers = new List<string>();
-            if (!string.IsNullOrWhiteSpace(program.InstallLocation) && Directory.Exists(program.InstallLocation))
-                leftovers.Add($"Ordner: {program.InstallLocation}");
-
-            foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-            {
-                try
-                {
-                    using var run = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run");
-                    if (run == null) continue;
-                    foreach (string valueName in run.GetValueNames())
-                    {
-                        string value = run.GetValue(valueName)?.ToString() ?? "";
-                        if (valueName.Contains(program.DisplayName, StringComparison.OrdinalIgnoreCase) ||
-                            (!string.IsNullOrWhiteSpace(program.InstallLocation) && value.Contains(program.InstallLocation, StringComparison.OrdinalIgnoreCase)))
-                            leftovers.Add($"Autostart: {valueName}");
-                    }
-                }
-                catch (Exception ex) { Logger.LogErrorOnce("Autostartreste aus Registry lesen", ex); }
-            }
-            return leftovers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         // Versucht, für ein Programm anhand des (ungefähren) Namens einen Dateipfad
@@ -322,6 +309,8 @@ namespace WinVora
                     return false;
                 }
 
+                arguments = NormalizeMsiUninstallArguments(executable, arguments);
+
                 string extension = Path.GetExtension(executable);
                 if (!extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
                     !extension.Equals(".com", StringComparison.OrdinalIgnoreCase))
@@ -348,6 +337,16 @@ namespace WinVora
                 error = $"Fehler: {ex.Message}";
                 return false;
             }
+        }
+
+        // Viele MSI-Pakete hinterlegen "MsiExec.exe /I{GUID}". Dieser Aufruf
+        // öffnet nur Reparieren/Ändern; "/X{GUID}" startet die Deinstallation.
+        internal static string NormalizeMsiUninstallArguments(string executable, string arguments)
+        {
+            string fileName = executable[(executable.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
+            if (!fileName.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)) return arguments;
+            return Regex.Replace(arguments,
+                @"(?<=^|\s)[/-]I(?=\s*""?\{[0-9A-F-]{36}\})", "/X", RegexOptions.IgnoreCase);
         }
 
         private static bool IsCurrentProcessElevated()

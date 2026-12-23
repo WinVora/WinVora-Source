@@ -33,9 +33,11 @@ namespace WinVora
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = "explorer.exe",
+                    // Explorer erwartet Anführungszeichen nur um den Pfad,
+                    // nicht um das gesamte Argument.
+                    Arguments = $"/select,\"{fullPath}\"",
                     UseShellExecute = true
                 };
-                startInfo.ArgumentList.Add("/select," + fullPath);
                 SystemAccess.Process.Start(startInfo);
                 return ExplorerOpenResult.Opened;
             }

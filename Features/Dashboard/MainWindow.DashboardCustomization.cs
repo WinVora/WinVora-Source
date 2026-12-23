@@ -44,7 +44,7 @@ namespace WinVora
                     {
                         ColumnSpacing = 8,
                         Padding = new Thickness(8, 6, 8, 6),
-                        CornerRadius = new CornerRadius(8),
+                        CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                         Background = (Microsoft.UI.Xaml.Media.SolidColorBrush)RootGrid.Resources["AppOverlay10"],
                         CanDrag = true,
                         AllowDrop = true,
@@ -135,7 +135,7 @@ namespace WinVora
                 CloseButtonText = en ? "Done" : "Fertig",
                 DefaultButton = ContentDialogButton.Close
             };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            if (await dialog.ShowThemedAsync() == ContentDialogResult.Primary)
             {
                 _settings.HiddenDashboardCards.Clear();
                 _settings.DashboardCardOrder = new List<string> { "Updates", "Security", "Storage", "Cpu", "Ram", "Gpu" };

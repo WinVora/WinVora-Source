@@ -14,7 +14,7 @@ namespace WinVora
     public sealed partial class MainWindow
     {
         private async Task LoadWingetIconsInBackground(
-            List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, string BaseDescription)> rows)
+            List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, TextBlock Summary, string Hint)> rows)
         {
             try
             {
@@ -57,27 +57,24 @@ namespace WinVora
 
         // BUGFIX (Lag-Problem): Vorher liefen bis zu 4 "winget show"-Prozesse
         // gleichzeitig UND jedes einzelne Ergebnis hat sofort für sich ein
-        // UI-Update (Card.Description) samt Relayout ausgelöst. Bei vielen
+        // UI-Update (Kurzinfo der Zeile) samt Relayout ausgelöst. Bei vielen
         // Updates kamen so kurz hintereinander viele einzelne Relayouts der
         // gesamten Liste zusammen - das war der spürbare Ruckler beim Öffnen
         // von Winget. Jetzt: weniger parallele Prozesse UND alle fertigen
         // Ergebnisse werden gesammelt und nur alle 300ms in einem Rutsch
         // angewendet, statt sofort bei jedem einzelnen Treffer.
         private async Task LoadWingetDetailsInBackground(
-            List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, string BaseDescription)> rows)
+            List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, TextBlock Summary, string Hint)> rows)
         {
             using var semaphore = new SemaphoreSlim(2);
             var installedPrograms = await Task.Run(() => InstalledProgramsService.GetInstalledPrograms(resolveIcons: false));
-            var publisherLabel = Localization.T("Winget.Publisher");
-            var sizeLabel = Localization.T("Winget.Size");
-
-            var pending = new System.Collections.Concurrent.ConcurrentQueue<(ToolkitControls.SettingsCard Card, string Text, string Details)>();
+            var pending = new System.Collections.Concurrent.ConcurrentQueue<(ToolkitControls.SettingsCard Card, TextBlock Summary, string Text, string Details)>();
 
             void FlushPending()
             {
                 while (pending.TryDequeue(out var item))
                 {
-                    item.Card.Description = item.Text;
+                    item.Summary.Text = item.Text;
                     if (item.Card.Tag is TextBlock detailsText)
                         detailsText.Text = item.Details;
                 }
@@ -100,8 +97,8 @@ namespace WinVora
                             row.Package.Id, row.Package.Name, installedPrograms);
                         row.Package.Publisher = publisher;
                         row.Package.DownloadSize = size;
-                        pending.Enqueue((row.Card,
-                            $"{row.BaseDescription}     {sizeLabel.ToUpperInvariant()}  {size}     {publisherLabel.ToUpperInvariant()}  {publisher}",
+                        pending.Enqueue((row.Card, row.Summary,
+                            UpdateUiBuilder.Summary(row.Package, size, publisher, row.Hint),
                             UpdateUiBuilder.TechnicalDetails(row.Package, Localization.CurrentLanguage == "en")));
                     }
                     finally
@@ -184,8 +181,7 @@ namespace WinVora
                         var value = line[(colonIndex + 1)..].Trim();
                         if (string.IsNullOrWhiteSpace(value)) continue;
 
-                        if (key.Contains("Publisher", StringComparison.OrdinalIgnoreCase) ||
-                            key.Contains("Herausgeber", StringComparison.OrdinalIgnoreCase))
+                        if (WingetTableParser.IsPublisherKey(key))
                         {
                             publisher = value;
                         }

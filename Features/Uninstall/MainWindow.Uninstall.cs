@@ -73,7 +73,7 @@ namespace WinVora
                 CloseButtonText = en ? "Cancel" : "Abbrechen",
                 DefaultButton = ContentDialogButton.Primary
             };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+            return await dialog.ShowThemedAsync() == ContentDialogResult.Primary;
         }
 
         private async Task LoadInstalledPrograms()
@@ -89,7 +89,7 @@ namespace WinVora
             _uninstallIconCards.Clear();
             _loadedUninstallIcons.Clear();
             UpdateUninstallSelectionAction();
-            UninstallPanel.Children.Add(LoadingStateUiBuilder.Create(RootGrid.Resources, 4, !_settings.ReducedMotion));
+            UninstallPanel.Children.Add(LoadingStateUiBuilder.Create(RootGrid.Resources, 4, FullMotion));
             UninstallSearchBox.Text = "";
 
             UninstallRefreshButton.IsEnabled = false;
@@ -105,6 +105,7 @@ namespace WinVora
             catch (Exception ex)
             {
                 Logger.LogError("LoadInstalledPrograms", ex);
+                UninstallPanel.Children.Clear();
                 UninstallPanel.Children.Add(new TextBlock
                 {
                     Text = Localization.F("Uninstall.LoadError", ex.Message),
@@ -148,22 +149,18 @@ namespace WinVora
                     LoadUninstallIconOnDemand(card, program);
             }
 
-            _uninstallNoResultsText = new TextBlock
-            {
-                Text = Localization.CurrentLanguage == "en"
-                    ? "No programs match your search."
-                    : "Keine Programme passen zu deiner Suche.",
-                FontSize = 14,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"],
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 20, 0, 0),
-                Visibility = Visibility.Collapsed
-            };
+            _uninstallNoResultsText = MakeEmptyState("\uE721",
+                Localization.T("Search.NoPrograms"), Localization.T("Search.TryOther"));
+            _uninstallNoResultsText.Visibility = Visibility.Collapsed;
             UninstallPanel.Children.Add(_uninstallNoResultsText);
+            ListGroup.Refresh(UninstallPanel);
+            // Eine wiederhergestellte Auswahl muss auch die Sammelaktion freischalten.
+            UpdateUninstallSelectionAction();
         }
 
         private void MainContentScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
+            HeaderScrollFade.Opacity = Math.Clamp(MainContentScrollViewer.VerticalOffset / 24, 0, 1);
             if (_currentPageKey == "Uninstall") LoadVisibleUninstallIcons();
             else if (_currentPageKey == "Updates") LoadVisibleWingetIcons();
         }
@@ -213,7 +210,6 @@ namespace WinVora
 
             var selection = new CheckBox
             {
-                VerticalAlignment = VerticalAlignment.Center,
                 IsChecked = _viewState.IsProgramSelected(InstalledProgramsService.BuildProgramIdentity(program))
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(selection,
@@ -222,7 +218,6 @@ namespace WinVora
             {
                 Content = Localization.T("Nav.Uninstall"),
                 IsEnabled = false,
-                CornerRadius = new CornerRadius(8),
                 UseLayoutRounding = true,
                 BorderThickness = new Thickness(0)
             };
@@ -236,12 +231,18 @@ namespace WinVora
                 en ? $"Uninstall {program.DisplayName}" : $"{program.DisplayName} deinstallieren");
             uninstallButton.Click += async (_, __) => await UninstallProgramAsync(program, uninstallButton);
 
-            selection.Checked += (_, __) =>
+            void ShowAsSelected()
             {
-                _viewState.SetProgramSelected(InstalledProgramsService.BuildProgramIdentity(program), true);
                 uninstallButton.IsEnabled = true;
                 uninstallButton.Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"];
                 uninstallButton.Background = dangerBackground;
+            }
+            if (selection.IsChecked == true) ShowAsSelected();
+
+            selection.Checked += (_, __) =>
+            {
+                _viewState.SetProgramSelected(InstalledProgramsService.BuildProgramIdentity(program), true);
+                ShowAsSelected();
                 UpdateUninstallSelectionAction();
             };
             selection.Unchecked += (_, __) =>
@@ -259,11 +260,11 @@ namespace WinVora
                 Spacing = 10,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            if (!string.IsNullOrWhiteSpace(program.InstallLocation) && !Directory.Exists(program.InstallLocation))
+            if (LeftoverScanner.GetInstallFolder(program) is { } installFolder && !Directory.Exists(installFolder))
             {
                 actions.Children.Add(new Border
                 {
-                    CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 5, 9, 5),
+                    CornerRadius = new CornerRadius(UiMetrics.BadgeRadius), Padding = new Thickness(9, 5, 9, 5),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay28"],
                     Child = new TextBlock
                     {
@@ -271,23 +272,33 @@ namespace WinVora
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"]
                     }
                 });
+                var search = new Button { Content = Localization.T("Leftover.Search") };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(search, Localization.F("Leftover.SearchFor", program.DisplayName));
+                search.Click += async (_, __) =>
+                {
+                    search.IsEnabled = false;
+                    try { await SearchLeftoversAsync(program, reportNothingFound: true); }
+                    finally { search.IsEnabled = true; }
+                };
+                actions.Children.Add(search);
             }
-            actions.Children.Add(selection);
             actions.Children.Add(uninstallButton);
+
+            if (!string.IsNullOrWhiteSpace(program.Publisher)) detailParts.Insert(0, program.Publisher.Trim());
+            var summary = new TextBlock { Text = string.Join("  ·  ", detailParts) };
 
             var card = new ToolkitControls.SettingsCard
             {
-                Header = program.DisplayName,
-                Description = $"{(en ? "PUBLISHER" : "HERAUSGEBER")}   {program.Publisher}\n" +
-                              $"{(en ? "DETAILS" : "DETAILS")}   {string.Join("   ·   ", detailParts)}",
+                Header = CommonUiBuilder.CreateSelectableHeader(selection, program.DisplayName, summary, RootGrid.Resources),
                 HeaderIcon = new FontIcon { Glyph = "\uE7B8", FontSize = 28, Width = 34, Height = 34 },
                 Content = actions,
                 Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
                 BorderThickness = new Thickness(0),
                 Tag = program.DisplayName // für die Suche/Filterung
             };
-            card.MinHeight = 86;
-            card.Padding = new Thickness(12, 8, 12, 8);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(card, program.DisplayName);
+            card.MinHeight = 64;
+            card.Padding = new Thickness(16, 10, 16, 10);
             ToolTipService.SetToolTip(card, program.DisplayName);
             _uninstallRows.Add((program, selection, uninstallButton));
 
@@ -302,9 +313,8 @@ namespace WinVora
                 ? (en ? $"Uninstall {count} selected" : $"{count} ausgewählte deinstallieren")
                 : (en ? "Uninstall selected" : "Ausgewählte deinstallieren");
             UninstallSelectedButton.IsEnabled = count > 0 && !_isUninstalling;
-            UninstallSelectedButton.Style = count > 0
-                ? (Style)Application.Current.Resources["AccentButtonStyle"]
-                : null;
+            UninstallSelectedButton.Style = GlassMaterial.Style(count > 0
+                ? "WinVoraToolbarAccentButtonStyle" : "WinVoraToolbarButtonStyle");
         }
 
         private async void UninstallSelected_Click(object sender, RoutedEventArgs e)
@@ -325,7 +335,8 @@ namespace WinVora
                     : "WinVora startet jeden Hersteller-Deinstaller einzeln. Programmdaten und Einstellungen können entfernt werden. Prüfe jeden Assistenten vor dem Fortfahren.",
                 en ? "Start" : "Starten",
                 en ? "Cancel" : "Abbrechen");
-            if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await confirmation.ShowThemedAsync() != ContentDialogResult.Primary) return;
+            if (!await OfferRestorePointAsync()) return;
 
             if (!_uninstallOperations.TryBeginUninstall()) return;
             try
@@ -352,7 +363,7 @@ namespace WinVora
                     CloseButtonText = en ? "Stop queue" : "Warteschlange beenden",
                     DefaultButton = ContentDialogButton.Primary
                 };
-                var itemChoice = await itemDialog.ShowAsync();
+                var itemChoice = await itemDialog.ShowThemedAsync();
                 if (itemChoice == ContentDialogResult.None) break;
                 if (itemChoice == ContentDialogResult.Secondary)
                 {
@@ -401,7 +412,7 @@ namespace WinVora
                             : "Schließe zuerst den aktuellen Deinstallationsassistenten ab. WinVora wartet auf deine Bestätigung, damit nicht mehrere Deinstaller gleichzeitig laufen.",
                         en ? "Start next" : "Nächstes starten",
                         en ? "Stop queue" : "Warteschlange beenden");
-                    if (await nextDialog.ShowAsync() != ContentDialogResult.Primary) break;
+                    if (await nextDialog.ShowThemedAsync() != ContentDialogResult.Primary) break;
                 }
                 else if (result.success)
                 {
@@ -413,7 +424,7 @@ namespace WinVora
                             : "Schließe den Hersteller-Assistenten vollständig ab. Danach prüft WinVora das Ergebnis.",
                         en ? "Verify" : "Prüfen",
                         en ? "Skip verification" : "Prüfung überspringen");
-                    if (await finishedDialog.ShowAsync() != ContentDialogResult.Primary)
+                    if (await finishedDialog.ShowThemedAsync() != ContentDialogResult.Primary)
                         continue;
                 }
                 if (result.success && await IsProgramRemovedAsync(program))
@@ -527,6 +538,7 @@ namespace WinVora
                         LoadUninstallIconOnDemand(card, program);
                 }
             }
+            ListGroup.Refresh(UninstallPanel);
 
             if (_uninstallNoResultsText != null)
                 _uninstallNoResultsText.Visibility = visibleCount == 0 && !string.IsNullOrEmpty(query)
@@ -550,12 +562,18 @@ namespace WinVora
         private async Task UninstallProgramAsync(InstalledProgram program, Button sourceButton)
         {
             if (_isUninstalling) return;
+            bool confirmEnglish = Localization.CurrentLanguage == "en";
             bool confirmed = await ConfirmAsync(
-                "Programm deinstallieren?",
-                $"\"{program.DisplayName}\" wird deinstalliert. Persönliche Einstellungen, Spielstände oder Programmdaten können dabei verloren gehen. " +
-                "Sichere wichtige Daten und fahre nur fort, wenn du das Programm wirklich entfernen möchtest.");
+                confirmEnglish ? "Uninstall program?" : "Programm deinstallieren?",
+                confirmEnglish
+                    ? $"\"{program.DisplayName}\" will be uninstalled. Personal settings, saved games or program data may be lost. " +
+                      "Back up important data and continue only if you really want to remove the program."
+                    : $"\"{program.DisplayName}\" wird deinstalliert. Persönliche Einstellungen, Spielstände oder Programmdaten können dabei verloren gehen. " +
+                      "Sichere wichtige Daten und fahre nur fort, wenn du das Programm wirklich entfernen möchtest.",
+                confirmEnglish ? "Uninstall" : "Deinstallieren");
 
             if (!confirmed) return;
+            if (!await OfferRestorePointAsync()) return;
 
             if (!_uninstallOperations.TryBeginUninstall()) return;
             try
@@ -597,9 +615,7 @@ namespace WinVora
             UninstallStatusRing.Visibility = Visibility.Collapsed;
             UninstallStatusIcon.Visibility = Visibility.Visible;
             UninstallStatusIcon.Glyph = success ? "\uE73E" : "\uEA39";
-            UninstallStatusIcon.Foreground = new SolidColorBrush(success
-                ? Windows.UI.Color.FromArgb(0xFF, 0x4C, 0xD9, 0x73)
-                : Windows.UI.Color.FromArgb(0xFF, 0xFF, 0x6B, 0x6B));
+            UninstallStatusIcon.Foreground = (SolidColorBrush)RootGrid.Resources[success ? "AppSuccessBrush" : "AppErrorBrush"];
             UninstallStatusText.Text = success
                 ? (en ? "Uninstaller started" : "Deinstaller gestartet")
                 : (en ? "Uninstall could not be started" : "Deinstallation konnte nicht gestartet werden");
@@ -623,7 +639,7 @@ namespace WinVora
                             : "Schließe den Hersteller-Deinstaller vollständig. Danach kann WinVora prüfen, ob das Programm entfernt wurde.",
                         en ? "Verify now" : "Jetzt prüfen",
                         en ? "Later" : "Später");
-                    verify = await finishedDialog.ShowAsync() == ContentDialogResult.Primary;
+                    verify = await finishedDialog.ShowThemedAsync() == ContentDialogResult.Primary;
                 }
                 bool removed = false;
                 if (verify)
@@ -645,12 +661,7 @@ namespace WinVora
                     if (removed)
                     {
                         ShowInfo(en ? $"{program.DisplayName} was removed." : $"{program.DisplayName} wurde entfernt.", InfoBarSeverity.Success);
-                        if (_settings.OfferUninstallLeftoverScan)
-                        {
-                            var leftovers = await Task.Run(() => InstalledProgramsService.FindPotentialLeftovers(program));
-                            if (leftovers.Count > 0)
-                                await ShowUninstallLeftoversAsync(program.DisplayName, leftovers);
-                        }
+                        if (_settings.OfferUninstallLeftoverScan) await SearchLeftoversAsync(program, reportNothingFound: false);
                     }
                     else
                     {
@@ -717,6 +728,7 @@ namespace WinVora
                     AppInfoBar.IsOpen = false;
                     AppInfoBar.ActionButton = null;
                     ShowInfo(en ? $"{program.DisplayName} was removed." : $"{program.DisplayName} wurde entfernt.", InfoBarSeverity.Success);
+                    if (_settings.OfferUninstallLeftoverScan) await SearchLeftoversAsync(program, reportNothingFound: false);
                 }
                 else
                 {
@@ -724,78 +736,6 @@ namespace WinVora
                 }
             };
             AppInfoBar.ActionButton = retry;
-        }
-
-        private async Task ShowUninstallLeftoversAsync(string programName, List<string> leftovers)
-        {
-            bool en = Localization.CurrentLanguage == "en";
-            var panel = new StackPanel { Spacing = 8, MaxWidth = 620 };
-            panel.Children.Add(new TextBlock
-            {
-                Text = en
-                    ? "Nothing is deleted automatically. Review each possible leftover."
-                    : "Es wird nichts automatisch gelöscht. Prüfe jeden möglichen Rest einzeln.",
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-            });
-            foreach (string leftover in leftovers)
-            {
-                string value = leftover.Contains(':') ? leftover[(leftover.IndexOf(':') + 1)..].Trim() : leftover;
-                var row = new Grid { ColumnSpacing = 8 };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.Children.Add(new TextBlock { Text = leftover, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-                if (leftover.StartsWith("Ordner:", StringComparison.OrdinalIgnoreCase) && Directory.Exists(value))
-                {
-                    var open = new Button { Content = en ? "Open" : "Öffnen" };
-                    open.Click += (_, __) =>
-                    {
-                        var result = ExplorerService.OpenFolder(value);
-                        if (result == ExplorerOpenResult.Missing)
-                            ShowInfo(en ? "The folder no longer exists." : "Der Ordner ist nicht mehr vorhanden.", InfoBarSeverity.Warning);
-                        else if (result == ExplorerOpenResult.Failed)
-                            ShowInfo(en ? "The folder could not be opened." : "Der Ordner konnte nicht geöffnet werden.", InfoBarSeverity.Error);
-                    };
-                    Grid.SetColumn(open, 1); row.Children.Add(open);
-                }
-                var copy = new Button { Content = en ? "Copy" : "Kopieren" };
-                copy.Click += (_, __) =>
-                {
-                    var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                    data.SetText(value);
-                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
-                };
-                Grid.SetColumn(copy, 2); row.Children.Add(copy);
-                panel.Children.Add(new Border
-                {
-                    Padding = new Thickness(10),
-                    CornerRadius = new CornerRadius(8),
-                    Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
-                    Child = row
-                });
-            }
-            var dialog = new ContentDialog
-            {
-                XamlRoot = RootGrid.XamlRoot,
-                Title = en ? $"Possible leftovers from {programName}" : $"Mögliche Reste von {programName}",
-                Content = new ScrollViewer { Content = panel, MaxHeight = 430 },
-                PrimaryButtonText = en ? "Check again" : "Erneut prüfen",
-                CloseButtonText = en ? "Close" : "Schließen"
-            };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-            {
-                var program = _installedPrograms.FirstOrDefault(item =>
-                    item.DisplayName.Equals(programName, StringComparison.OrdinalIgnoreCase));
-                if (program != null)
-                {
-                    var refreshed = await Task.Run(() => InstalledProgramsService.FindPotentialLeftovers(program));
-                    if (refreshed.Count == 0)
-                        ShowInfo(en ? "No leftovers were found." : "Es wurden keine Reste mehr gefunden.", InfoBarSeverity.Success);
-                    else
-                        await ShowUninstallLeftoversAsync(programName, refreshed);
-                }
-            }
         }
     }
 }

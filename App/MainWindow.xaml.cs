@@ -48,21 +48,24 @@ namespace WinVora
         private readonly Stopwatch _startupOverlayLifetime = Stopwatch.StartNew();
         private readonly WingetUpdateService _wingetUpdateService = new();
         private List<WingetPackage>? _cachedPackages;
+        private List<WingetPackage> _incomparablePackages = new();
         private bool _isDarkTheme = true;
         private bool _wingetSelectAllState = true;
         private bool _isBulkUpdatingWingetSelection;
 
-        private readonly List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, string BaseDescription)> _wingetRows = new();
+        private readonly List<(WingetPackage Package, CheckBox Toggle, ToolkitControls.SettingsCard Card, TextBlock Summary, string Hint)> _wingetRows = new();
         private readonly Dictionary<string, TextBlock> _wingetStatusBadges = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ProgressBar> _wingetCardProgressBars = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<ToolkitControls.SettingsCard, InstalledProgram> _wingetIconCards = new();
         private readonly HashSet<ToolkitControls.SettingsCard> _loadedWingetIcons = new();
         private readonly List<(StorageCategory Category, CheckBox Toggle)> _storageRows = new();
-        private TextBlock? _wingetNoResultsText;
-        private TextBlock? _uninstallNoResultsText;
+        private FrameworkElement? _wingetNoResultsText;
+        private FrameworkElement? _uninstallNoResultsText;
         private AppSettings _settings = AppSettings.Load();
         private Microsoft.UI.Xaml.Media.Animation.Storyboard? _startupHexStoryboard;
         private readonly UISettings _uiSettings = new();
+        private readonly AccessibilitySettings _accessibilitySettings = new();
+        private readonly GlassPill _navPill;
         private CancellationTokenSource? _dashboardRefreshDebounce;
         private CancellationTokenSource? _wingetSearchDebounce;
         private CancellationTokenSource? _uninstallSearchDebounce;
@@ -94,10 +97,9 @@ namespace WinVora
         private readonly Dictionary<string, double> _pageScrollOffsets = new();
         private PcChangeSummary? _pcChangeSummary;
         private Grid? _dashboardPrimaryGrid;
+        private readonly List<TextBlock> _cardOpenLabels = new();
         private TextBlock? _dashboardPerformanceTitleText;
         private TextBlock? _dashboardPerformanceDescriptionText;
-        private IReadOnlyList<LargeFolderResult> _cachedLargeFolders = Array.Empty<LargeFolderResult>();
-        private DateTime? _largeFolderAnalysisUtc;
         private bool? _narrowLayoutState;
         private bool? _compactHeightState;
         private bool _securityDetailsLoaded;
@@ -122,6 +124,7 @@ namespace WinVora
             }
             SetupSystemInfoCopyButtons();
             SetupCompactTooltips();
+            SetupCaretScrolling();
             SecurityExpander.RegisterPropertyChangedCallback(Expander.IsExpandedProperty, (dependencyObject, property) =>
             {
                 if (SecurityExpander.IsExpanded) _ = LoadSecurityDetailsAsync();
@@ -131,6 +134,15 @@ namespace WinVora
                 ApplyResponsiveLayout(args.NewSize);
             };
             RootGrid.Loaded += (_, __) => RemoveRoundedDecorativeBorders(RootGrid);
+            AmbientBackground.Attach(RootGrid);
+            InteractionEffects.Attach(RootGrid, () => FullMotion);
+            foreach (var list in new[] { ContentArea, UninstallPanel, HistoryListPanel, ProcessesListPanel, PerformanceFindingsPanel })
+                ListGroup.Attach(list);
+            _navPill = new GlassPill(NavActivePill, SidebarNavigationPanel);
+            // Geschlossen behält die Leiste sonst einen sichtbaren Schattenrest.
+            AppInfoBar.RegisterPropertyChangedCallback(InfoBar.IsOpenProperty,
+                (_, __) => AppInfoBar.Shadow = AppInfoBar.IsOpen ? new ThemeShadow() : null);
+            AppInfoBar.Translation = new System.Numerics.Vector3(0, 0, 32);
             this.Title = "WinVora";
             NavVersionText.Text = $"Version {CurrentVersion}";
             NavBetaBadge.Visibility = IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
@@ -139,9 +151,14 @@ namespace WinVora
             this.AppWindow.Closing += MainWindow_Closing;
             this.Closed += (_, __) =>
             {
+                _tray?.Dispose();
+                _tray = null;
+                _automationTimer?.Stop();
                 _startupCancellation.Cancel();
                 _startupCancellation.Dispose();
                 _uiSettings.ColorValuesChanged -= SystemColorValuesChanged;
+                _uiSettings.AdvancedEffectsEnabledChanged -= SystemEffectsChanged;
+                Windows.System.Power.PowerManager.EnergySaverStatusChanged -= EnergySaverChanged;
                 _dashboardRefreshDebounce?.Cancel();
                 _wingetSearchDebounce?.Cancel();
                 _uninstallSearchDebounce?.Cancel();
@@ -151,6 +168,7 @@ namespace WinVora
                 _storageAnalysisCancellation?.Dispose();
                 _performanceAnalysisCancellation?.Cancel();
                 _performanceAnalysisCancellation?.Dispose();
+                StopProcessAnalysis();
                 _updateOperations.Dispose();
                 _storageOperations.Dispose();
                 _uninstallOperations.Dispose();
@@ -175,18 +193,12 @@ namespace WinVora
             }
             catch (Exception ex) { Logger.LogErrorOnce("App-Icon setzen", ex); }
 
-            // Echtes Mica-Backdrop fürs Fenster (fällt automatisch auf die
-            // Acrylic-Hintergründe im XAML zurück, falls Mica nicht unterstützt wird).
-            if (_settings.UseMica && Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
-            {
-                this.SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
-            }
-
             // Wendet den gespeicherten Hell-/Dunkel-Modus an (Titelleiste, Theme-Brushes,
-            // Glas-Intensität, RequestedTheme für Standard-Controls wie Buttons/Toggles).
+            // Mica und Glas, RequestedTheme für Standard-Controls wie Buttons/Toggles).
             ApplyConfiguredColorScheme(persist: false);
 
             BuildDashboardHierarchy();
+            BuildHistoryCharts();
             NormalizeCardMetrics();
             SetupOverviewCardHoverEffects();
 
@@ -205,28 +217,52 @@ namespace WinVora
             UpdateService.CleanupOldDownloads();
             _ = Task.Run(LegacyFeatureCleanup.RemoveMaintenanceTasksOnceAsync);
             _uiSettings.ColorValuesChanged += SystemColorValuesChanged;
+            _uiSettings.AdvancedEffectsEnabledChanged += SystemEffectsChanged;
+            Windows.System.Power.PowerManager.EnergySaverStatusChanged += EnergySaverChanged;
+            ApplyTraySettings();
+            ApplyAutomationSettings();
             Logger.Log($"Hauptfenster initialisiert nach {startupTimer.ElapsedMilliseconds} ms; " +
                 $"Arbeitsspeicher: {Process.GetCurrentProcess().WorkingSet64 / 1024d / 1024d:0.0} MB.");
         }
 
+        // Die Wahl in WinVora und „Animationseffekte“ in Windows müssen beide zustimmen.
+        private bool FullMotion => !_settings.ReducedMotion && _uiSettings.AnimationsEnabled;
+
         private void SystemColorValuesChanged(UISettings sender, object args)
         {
-            if (_settings.ColorScheme != "System") return;
-            DispatcherQueue.TryEnqueue(() => ApplyConfiguredColorScheme(persist: false));
+            // Meldet auch den Wechsel in den hohen Kontrast.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_settings.ColorScheme == "System") ApplyConfiguredColorScheme(persist: false);
+                else ApplyGlass();
+            });
         }
+
+        private void SystemEffectsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(ApplyGlass);
+
+        private void EnergySaverChanged(object? sender, object args) => DispatcherQueue.TryEnqueue(ApplyGlass);
 
         private async void MainWindow_Closing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
         {
-            bool hasCancellableWork = _isUpdatingWinget || _isLoadingStorage || _storageAnalysisCancellation != null;
-            bool hasExternalWork = _isUninstalling || _isDeletingStorage;
-            if (!hasCancellableWork && !hasExternalWork)
+            if (!_exitRequested && TryHideToTray())
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            if (!HasRunningWork)
             {
                 _startupCancellation.Cancel();
                 return;
             }
 
             args.Cancel = true;
-            if (_closePromptOpen) return;
+            if (await ConfirmCloseWithRunningWorkAsync()) ExitNow();
+        }
+
+        private async Task<bool> ConfirmCloseWithRunningWorkAsync()
+        {
+            if (_closePromptOpen) return false;
             _closePromptOpen = true;
             try
             {
@@ -239,7 +275,7 @@ namespace WinVora
                     CloseButtonText = Localization.T("Dialog.Running.Continue"),
                     DefaultButton = ContentDialogButton.Close
                 };
-                if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                if (await dialog.ShowThemedAsync() == ContentDialogResult.Primary)
                 {
                     if (_isUpdatingWinget)
                         CancelUpdate_Click(this, new RoutedEventArgs());
@@ -251,8 +287,16 @@ namespace WinVora
                     _updateOperations.Reset();
                     _uninstallOperations.Reset();
                     _storageOperations.Reset();
-                    Close();
+                    return true;
                 }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // WinUI erlaubt nur einen offenen Dialog. Ist bereits einer sichtbar
+                // (zum Beispiel beim Deinstallieren), muss er zuerst beantwortet werden.
+                Logger.LogError("Schließen-Abfrage anzeigen", ex);
+                return false;
             }
             finally
             {
@@ -288,6 +332,13 @@ namespace WinVora
 
         private void SaveWindowPlacement()
         {
+            // Vor dem Ende des Startbildschirms und im minimierten Zustand hat das
+            // Fenster nicht die Größe, die beim nächsten Start gelten soll.
+            if (_postStartupWindowRect != null ||
+                AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter
+                {
+                    State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized
+                }) return;
             try
             {
                 var position = AppWindow.Position;
@@ -317,6 +368,8 @@ namespace WinVora
                 if (_currentPageKey == "Updates") await LoadWinget(forceRefresh: true);
                 else if (_currentPageKey == "Storage") await LoadStorage();
                 else if (_currentPageKey == "Uninstall") await LoadInstalledPrograms();
+                else if (_currentPageKey == "Processes" && _processAnalysisCancellation is { } processSource)
+                    await RefreshProcessesAsync(false, processSource.Token);
                 else if (_currentPageKey is "System" or "Übersicht")
                 {
                     _cachedSnapshot = null;
@@ -334,6 +387,7 @@ namespace WinVora
             {
                 if (_currentPageKey == "Updates") WingetSearchBox.Focus(FocusState.Keyboard);
                 else if (_currentPageKey == "Uninstall") UninstallSearchBox.Focus(FocusState.Keyboard);
+                else if (_currentPageKey == "Processes") ProcessesSearchBox.Focus(FocusState.Keyboard);
                 else return;
                 args.Handled = true;
             };
@@ -369,8 +423,17 @@ namespace WinVora
             LblNavAutostart.Text = "Autostart";
             LblNavChanges.Text = Localization.T("Nav.Changes");
             LblNavPerformance.Text = Localization.T("Nav.Performance");
+            ApplyProcessLanguage();
             LblNavSettings.Text = Localization.T("Nav.Settings");
             LblNavContact.Text = Localization.T("Nav.Contact");
+            LblNavSearch.Text = Localization.T("Search.Title");
+            LblNavSearchShortcut.Text = Localization.T("Search.Shortcut");
+            LblNavGroupPrograms.Text = Localization.T("Nav.GroupPrograms");
+            LblNavGroupPc.Text = Localization.T("Nav.GroupPc");
+            UpdateNavigationAccessibility();
+            foreach (TextBlock label in _cardOpenLabels) label.Text = Localization.T("Dash.OpenCard");
+            string pageHint = GetPageHint(_currentPageKey);
+            if (pageHint.Length > 0) PageSubtitle.Text = pageHint;
             LblNavChangelogHint.Text = Localization.T("Nav.ChangelogHint");
             StartupStatusText.Text = Localization.T("Common.Loading");
             PerformanceIntroText.Text = Localization.T("Performance.Intro");
@@ -413,25 +476,25 @@ namespace WinVora
 
             // Verlaufsdiagramme + Aktivitätsverlauf
             HistoryCard.Text = Localization.T("Dash.UsageHistory");
-            LblHistoryCpu.Text = Localization.T("Stat.Cpu");
-            LblHistoryRam.Text = Localization.T("Stat.Ram");
-            LblHistoryGpu.Text = Localization.T("Stat.Gpu");
+            ApplyHistoryChartLanguage();
+            if (_driveHealth.Count > 0) ShowDriveWarning();
 
             // Systeminfo: Action-Bar + Abschnitts-Überschriften
             RefreshSystemInfoButton.Content = new FontIcon { Glyph = "\uE72C" };
             ToolTipService.SetToolTip(RefreshSystemInfoButton, Localization.T("System.Refresh"));
             ExpandAllSystemButton.Content = Localization.T("System.ExpandAll");
             CollapseAllSystemButton.Content = Localization.T("System.CollapseAll");
-            DeviceExpander.Header = Localization.T("System.Device");
-            OsExpander.Header = Localization.T("System.Os");
-            CpuExpander.Header = Localization.T("System.Cpu");
-            RamExpander.Header = Localization.T("System.Ram");
-            BoardExpander.Header = Localization.T("System.Board");
-            SecurityExpander.Header = Localization.T("System.Security");
-            GpuExpander.Header = Localization.T("System.Gpu");
-            DrivesExpander.Header = Localization.T("System.Drives");
-            NetworkExpander.Header = Localization.T("System.Network");
-            BatteryExpander.Header = Localization.T("System.Battery");
+            SetSectionHeader(DeviceExpander, "\uE7F8", Localization.T("System.Device"));
+            SetSectionHeader(OsExpander, "\uE770", Localization.T("System.Os"));
+            SetSectionHeader(CpuExpander, "\uE950", Localization.T("System.Cpu"));
+            SetSectionHeader(RamExpander, "\uEEA1", Localization.T("System.Ram"));
+            SetSectionHeader(BoardExpander, "\uE964", Localization.T("System.Board"));
+            SetSectionHeader(SecurityExpander, "\uEA18", Localization.T("System.Security"));
+            SetSectionHeader(GpuExpander, "\uE7F4", Localization.T("System.Gpu"));
+            SetSectionHeader(DrivesExpander, "\uEDA2", Localization.T("System.Drives"));
+            SetSectionHeader(NetworkExpander, "\uE774", Localization.T("System.Network"));
+            RenderNetworkCheck();
+            SetSectionHeader(BatteryExpander, "\uE83F", Localization.T("System.Battery"));
             SecurityDetailsLoadingText.Text = Localization.T("System.SecurityLoading");
             SysBatteryLabel.Text = Localization.T("System.BatteryStatus");
 
@@ -456,6 +519,7 @@ namespace WinVora
             {
                 systemCard.ClearValue(ToolkitControls.SettingsCard.HeaderProperty);
                 systemCard.ClearValue(ToolkitControls.SettingsCard.DescriptionProperty);
+                systemCard.ContentAlignment = ToolkitControls.ContentAlignment.Vertical;
                 systemCard.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             }
 
@@ -500,6 +564,8 @@ namespace WinVora
             UninstallExportTxtItem.Text = Localization.T("Uninstall.ExportTxt");
             UninstallExportCsvCommaItem.Text = Localization.T("Uninstall.ExportCsvComma");
             UninstallExportCsvSemicolonItem.Text = Localization.T("Uninstall.ExportCsvSemicolon");
+            PcTransferExportItem.Text = Localization.T("Transfer.ExportButton");
+            PcTransferImportItem.Text = Localization.T("Transfer.ImportButton");
             ToolTipService.SetToolTip(UninstallRefreshButton, Localization.T("Common.Refresh"));
             ToolTipService.SetToolTip(WingetSelectAllButton,
                 Localization.CurrentLanguage == "en" ? "Select or deselect all visible updates" : "Alle sichtbaren Updates aus- oder abwählen");
@@ -519,10 +585,11 @@ namespace WinVora
             HistoryExportButton.Content = Localization.T("Common.Export");
             HistoryExportTextItem.Text = Localization.T("History.ExportText");
             HistoryExportSystemItem.Text = Localization.T("History.ExportSystem");
+            PcReportItem.Text = Localization.T("Report.MenuItem");
+            PcReportButton.Content = Localization.T("Report.Title");
             HistorySearchBox.PlaceholderText = Localization.T("History.Search");
             HistoryFromDatePicker.Header = Localization.T("History.From");
             HistoryToDatePicker.Header = Localization.T("History.To");
-            AutostartIntroText.Text = Localization.T("Autostart.Intro");
             ChangesHeadingText.Text = Localization.T("Changes.Title");
             StorageGrowthHeadingText.Text = Localization.T("Changes.StorageGrowth");
             StorageGrowthDescriptionText.Text = Localization.T("Changes.StorageGrowthDescription");
@@ -545,12 +612,7 @@ namespace WinVora
             // die Labels daneben) - ohne diesen Refresh blieben sie beim
             // Sprachwechsel in der ursprünglichen Sprache stehen, obwohl die
             // Beschriftungen daneben schon übersetzt waren.
-            var firstDrive = _cachedSnapshot?.Drives?.FirstOrDefault();
-            DashDiskText.Text = firstDrive != null
-                ? Localization.CurrentLanguage == "en"
-                    ? $"{firstDrive.FreeSpace} free of {firstDrive.TotalSize}"
-                    : $"{firstDrive.FreeSpace} frei von {firstDrive.TotalSize}"
-                : Localization.T("Dash.NotAvailable");
+            UpdateDashboardDisk();
 
             DashLastCleanupText.Text = FormatLastCleanup(_settings.LastCleanupUtc);
 
@@ -568,7 +630,7 @@ namespace WinVora
                 Debug.Assert(LblNavSystem.Text == "System Info");
                 Debug.Assert(LblNavHistory.Text == "History");
                 Debug.Assert(LblDashStatus.Text == "Overall status");
-                Debug.Assert(AutostartIntroText.Text.StartsWith("Programs", StringComparison.Ordinal));
+                Debug.Assert(GetPageHint("Autostart").StartsWith("Programs", StringComparison.Ordinal));
                 Debug.Assert(HistorySearchBox.PlaceholderText == "Search history...");
 
                 Localization.CurrentLanguage = "de";
@@ -576,7 +638,7 @@ namespace WinVora
                 Debug.Assert(LblNavSystem.Text == "Systeminfo");
                 Debug.Assert(LblNavHistory.Text == "Verlauf");
                 Debug.Assert(LblDashStatus.Text == "Gesamtstatus");
-                Debug.Assert(AutostartIntroText.Text.StartsWith("Programme", StringComparison.Ordinal));
+                Debug.Assert(GetPageHint("Autostart").StartsWith("Programme", StringComparison.Ordinal));
                 Debug.Assert(HistorySearchBox.PlaceholderText == "Verlauf durchsuchen...");
             }
             finally
@@ -601,6 +663,8 @@ namespace WinVora
                 RenderWingetPackages(_cachedPackages);
             }
 
+            ResetDuplicatesSectionForLanguage();
+            ResetDiskUsageSectionForLanguage();
             if (StoragePanel.Children.Count > 0)
             {
                 _ = LoadStorage();
@@ -614,6 +678,14 @@ namespace WinVora
             if (_currentPageKey == "Performance")
             {
                 _ = AnalyzePerformanceAsync();
+            }
+            else if (_currentPageKey == "Processes")
+            {
+                RenderProcessItems();
+            }
+            else if (_currentPageKey == "Autostart")
+            {
+                _ = ObserveBackgroundTaskAsync(RenderAutostartPageAsync(), "Autostart in neuer Sprache anzeigen");
             }
         }
 
@@ -638,7 +710,8 @@ namespace WinVora
         private void AttachCardHoverEffect(Border card)
         {
             var originalBackground = card.Background;
-            var hoverBackground = (SolidColorBrush)RootGrid.Resources["AppOverlay22"];
+            var hoverBackground = (SolidColorBrush)RootGrid.Resources["AppCardHoverBrush"];
+            card.BackgroundTransition = new BrushTransition { Duration = TimeSpan.FromMilliseconds(UiMetrics.MotionDurationMs) };
 
             card.PointerEntered += (_, __) => card.Background = hoverBackground;
             card.PointerExited += (_, __) => card.Background = originalBackground;
@@ -646,28 +719,49 @@ namespace WinVora
 
         private void SetupOverviewCardHoverEffects()
         {
-            foreach (var card in new[]
+            // Nur anklickbare Karten reagieren auf die Maus und sind auch mit
+            // der Tastatur erreichbar.
+            foreach (var (card, open) in new (Border, Action)[]
             {
-                StatCardCpu, StatCardRam, StatCardGpu, StatCardSecurity, StatCardUpdates,
-                DashCardDisk, DashCardTemp, DashCardPrograms,
-                DashCardCleanup, DashCardUpdatesDetail, DashCardRam, DashCardStatus
+                (StatCardUpdates, () => Updates_Click(this, new RoutedEventArgs())),
+                (StatCardSecurity, ShowSecurityDetails),
+                (DashCardDisk, () => Cleaner_Click(this, new RoutedEventArgs())),
+                (DashChangesCard, () => Changes_Click(this, new RoutedEventArgs()))
             })
             {
                 AttachCardHoverEffect(card);
+                card.IsTabStop = true;
+                card.UseSystemFocusVisuals = true;
+                card.KeyDown += (_, args) =>
+                {
+                    if (args.Key is not (Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Space)) return;
+                    args.Handled = true;
+                    open();
+                };
             }
 
-            foreach (var card in new[] { StatCardUpdates, DashCardDisk, DashCardPrograms, DashCardCleanup })
+            foreach (var card in new[] { StatCardUpdates, StatCardSecurity, DashCardDisk, DashCardPrograms, DashCardCleanup })
             {
                 if (card.Child is StackPanel content)
                 {
-                    content.MinHeight = 108;
-                    content.Children.Add(new TextBlock
+                    // Karten einer Reihe sind gleich hoch. Am unteren Rand sitzt der
+                    // Hinweis überall gleich, egal wie viel Inhalt darüber steht.
+                    card.Child = null;
+                    var layout = new Grid();
+                    layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                    layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    layout.Children.Add(content);
+                    var openLabel = new TextBlock
                     {
-                        Text = Localization.CurrentLanguage == "en" ? "Open  →" : "Öffnen  →",
-                        FontSize = 11,
+                        Text = Localization.T("Dash.OpenCard"),
+                        FontSize = 12,
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"],
-                        Margin = new Thickness(0, 3, 0, 0)
-                    });
+                        Margin = new Thickness(0, 3 + content.Spacing, 0, 0)
+                    };
+                    _cardOpenLabels.Add(openLabel);
+                    Grid.SetRow(openLabel, 1);
+                    layout.Children.Add(openLabel);
+                    card.Child = layout;
                 }
             }
         }
@@ -687,17 +781,7 @@ namespace WinVora
             OverviewPanel.Children.Remove(DashboardStatusGrid);
 
             _dashboardPrimaryGrid = new Grid { ColumnSpacing = 16, RowSpacing = 16 };
-            for (int i = 0; i < 3; i++)
-                _dashboardPrimaryGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            _dashboardPrimaryGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _dashboardPrimaryGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _dashboardPrimaryGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _dashboardPrimaryGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            Grid.SetRow(DashCardStatus, 0); Grid.SetColumn(DashCardStatus, 0); Grid.SetColumnSpan(DashCardStatus, 3);
-            Grid.SetRow(StatCardUpdates, 1); Grid.SetColumn(StatCardUpdates, 0); Grid.SetColumnSpan(StatCardUpdates, 1);
-            Grid.SetRow(StatCardSecurity, 1); Grid.SetColumn(StatCardSecurity, 1); Grid.SetColumnSpan(StatCardSecurity, 1);
-            Grid.SetRow(DashCardDisk, 1); Grid.SetColumn(DashCardDisk, 2); Grid.SetColumnSpan(DashCardDisk, 1);
+            // Zeilen und Spalten vergibt ApplyDashboardCustomizationLayout.
             _dashboardPrimaryGrid.Children.Add(DashCardStatus);
             _dashboardPrimaryGrid.Children.Add(StatCardUpdates);
             _dashboardPrimaryGrid.Children.Add(StatCardSecurity);
@@ -746,9 +830,8 @@ namespace WinVora
             };
             primary = primary.OrderBy(item => _settings.DashboardCardOrder.FindIndex(key => key.Equals(item.Key, StringComparison.OrdinalIgnoreCase))).ToArray();
             performance = performance.OrderBy(item => _settings.DashboardCardOrder.FindIndex(key => key.Equals(item.Key, StringComparison.OrdinalIgnoreCase))).ToArray();
-            int maxColumns = RootGrid.ActualWidth < 820
-                ? 1
-                : _narrowLayoutState == true ? 2 : 3;
+            double contentWidth = RootGrid.ActualWidth - SidebarColumn.Width.Value;
+            int maxColumns = contentWidth < 620 ? 1 : contentWidth < 880 ? 2 : 3;
 
             void Layout(Grid grid, (string Key, FrameworkElement Card)[] cards, int firstRow)
             {
@@ -756,10 +839,14 @@ namespace WinVora
                 foreach (var item in cards)
                     item.Card.Visibility = Hidden(item.Key) ? Visibility.Collapsed : Visibility.Visible;
                 int columns = Math.Max(1, Math.Min(maxColumns, visible.Count));
-                for (int index = 0; index < grid.ColumnDefinitions.Count; index++)
-                    grid.ColumnDefinitions[index].Width = index < columns
-                        ? new GridLength(1, GridUnitType.Star)
-                        : new GridLength(0);
+                // Leere Spalten ganz entfernen: Auch bei Breite 0 bliebe sonst ihr
+                // Abstand stehen und die Karten endeten vor dem rechten Rand.
+                while (grid.ColumnDefinitions.Count > columns) grid.ColumnDefinitions.RemoveAt(columns);
+                while (grid.ColumnDefinitions.Count < columns) grid.ColumnDefinitions.Add(new ColumnDefinition());
+                foreach (var column in grid.ColumnDefinitions) column.Width = new GridLength(1, GridUnitType.Star);
+                int rows = firstRow + (visible.Count + columns - 1) / columns;
+                while (grid.RowDefinitions.Count > rows) grid.RowDefinitions.RemoveAt(rows);
+                while (grid.RowDefinitions.Count < rows) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int index = 0; index < visible.Count; index++)
                 {
                     Grid.SetRow(visible[index].Card, firstRow + index / columns);
@@ -798,15 +885,9 @@ namespace WinVora
                 dashboardCard.CornerRadius = new CornerRadius(UiMetrics.CardRadius);
                 dashboardCard.BorderThickness = new Thickness(0);
                 dashboardCard.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
+                SoftEdge.SetKind(dashboardCard, EdgeKind.Card);
             }
-            DashCardStatus.BorderThickness = new Thickness(0);
-            DashChangesCard.BorderThickness = new Thickness(0);
-            foreach (var secondaryCard in new[]
-            {
-                DashCardTemp, DashCardPrograms, DashCardCleanup,
-                DashCardUpdatesDetail, DashCardRam
-            })
-                secondaryCard.BorderThickness = new Thickness(0);
+            SoftEdge.SetKind(DashChangesCard, EdgeKind.Card);
 
             // Systeminformationen bleiben zweispaltig, erhalten aber überall
             // dieselbe Kartenhöhe und denselben Innenabstand.
@@ -817,7 +898,7 @@ namespace WinVora
             })
             {
                 systemCard.MinHeight = 140;
-                systemCard.Padding = new Thickness(UiMetrics.CardPadding);
+                systemCard.Padding = new Thickness(UiMetrics.CardPadding, UiMetrics.SpaceXs, UiMetrics.CardPadding, UiMetrics.CardPadding);
                 systemCard.CornerRadius = new CornerRadius(UiMetrics.CardRadius);
                 systemCard.BorderThickness = new Thickness(0);
                 systemCard.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
@@ -851,7 +932,7 @@ namespace WinVora
             for (int index = 0; index < childCount; index++)
             {
                 var child = VisualTreeHelper.GetChild(root, index);
-                if (child is Border border && border.CornerRadius != new CornerRadius(0))
+                if (child is Border border && border.CornerRadius != new CornerRadius(0) && !GlassMaterial.IsSurface(border))
                     border.BorderThickness = new Thickness(0);
                 RemoveRoundedDecorativeBorders(child);
             }
@@ -1118,17 +1199,21 @@ namespace WinVora
             SetOverlay("AppForegroundD8", 0xD8);
 
             if (RootGrid.Resources["AppSuccessBrush"] is SolidColorBrush successBrush)
-                successBrush.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x4C, 0xD9, 0x73)
-                    : Windows.UI.Color.FromArgb(0xFF, 0x1F, 0x8A, 0x45);
+                successBrush.Color = ThemeTones.Success(dark);
             if (RootGrid.Resources["AppWarningBrush"] is SolidColorBrush warningBrush)
-                warningBrush.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xC1, 0x4D)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xA8, 0x68, 0x00);
+                warningBrush.Color = ThemeTones.Warning(dark);
+            if (RootGrid.Resources["AppErrorBrush"] is SolidColorBrush errorBrush)
+                errorBrush.Color = ThemeTones.Error(dark);
+            if (RootGrid.Resources["AppNeutralStatusBrush"] is SolidColorBrush neutralBrush)
+                neutralBrush.Color = ThemeTones.Neutral(dark);
+            if (RootGrid.Resources["AppAccentBrushLight"] is SolidColorBrush accentText)
+                accentText.Color = ThemeTones.AccentText(dark);
             if (RootGrid.Resources["AppCardSurfaceBrush"] is SolidColorBrush cardSurface)
-                cardSurface.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x1C, 0x1B, 0x20)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xEC, 0xEA, 0xF2);
+                cardSurface.Color = ThemeTones.Card(dark);
+            if (RootGrid.Resources["AppCardHoverBrush"] is SolidColorBrush cardHover)
+                cardHover.Color = ThemeTones.CardHover(dark);
+            if (RootGrid.Resources["AppAccentOverlay10"] is SolidColorBrush accentSurface)
+                accentSurface.Color = ThemeTones.AccentSurface(dark);
             if (RootGrid.Resources["AppDangerSurfaceBrush"] is SolidColorBrush dangerSurface)
                 dangerSurface.Color = dark
                     ? Windows.UI.Color.FromArgb(0xFF, 0x3A, 0x23, 0x28)
@@ -1139,31 +1224,35 @@ namespace WinVora
                     : Windows.UI.Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0);
             if (Application.Current.Resources["WinVoraSecondaryButtonBrush"] is SolidColorBrush secondaryButton)
                 secondaryButton.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x30, 0x2B, 0x50)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xEE, 0xEA, 0xFB);
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x33, 0x32, 0x39)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xE7, 0xE6, 0xEC);
             if (Application.Current.Resources["WinVoraToggleOffBrush"] is SolidColorBrush toggleOff)
                 toggleOff.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x38, 0x38, 0x38)
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x47, 0x46, 0x4D)
                     : Windows.UI.Color.FromArgb(0xFF, 0xD8, 0xD8, 0xD8);
             SetApplicationBrush("ToggleSwitchFillOff",
-                dark ? Windows.UI.Color.FromArgb(0xFF, 0x38, 0x38, 0x38) : Windows.UI.Color.FromArgb(0xFF, 0xD8, 0xD8, 0xD8));
+                dark ? Windows.UI.Color.FromArgb(0xFF, 0x47, 0x46, 0x4D) : Windows.UI.Color.FromArgb(0xFF, 0xD8, 0xD8, 0xD8));
             SetApplicationBrush("ToggleSwitchFillOffPointerOver",
-                dark ? Windows.UI.Color.FromArgb(0xFF, 0x42, 0x42, 0x42) : Windows.UI.Color.FromArgb(0xFF, 0xC8, 0xC8, 0xC8));
+                dark ? Windows.UI.Color.FromArgb(0xFF, 0x53, 0x52, 0x5A) : Windows.UI.Color.FromArgb(0xFF, 0xC8, 0xC8, 0xC8));
             SetApplicationBrush("ToggleSwitchFillOffPressed",
-                dark ? Windows.UI.Color.FromArgb(0xFF, 0x30, 0x30, 0x30) : Windows.UI.Color.FromArgb(0xFF, 0xBC, 0xBC, 0xBC));
+                dark ? Windows.UI.Color.FromArgb(0xFF, 0x3C, 0x3B, 0x42) : Windows.UI.Color.FromArgb(0xFF, 0xBC, 0xBC, 0xBC));
             SetApplicationBrush("AccentButtonBackgroundDisabled",
                 dark ? Windows.UI.Color.FromArgb(0x59, 0x6C, 0x5C, 0xE7) : Windows.UI.Color.FromArgb(0xFF, 0xBF, 0xB8, 0xEC));
             SetApplicationBrush("AccentButtonForegroundDisabled",
                 dark ? Windows.UI.Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF) : Windows.UI.Color.FromArgb(0xB0, 0x20, 0x1D, 0x2A));
+            // Der dunkle Ton beim Überfahren verdeckte im Hellmodus die dunkle Schrift.
+            if (MainCard.Resources.TryGetValue("ButtonBackgroundPointerOver", out var hoverValue) && hoverValue is SolidColorBrush hoverBrush)
+                hoverBrush.Color = dark
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x3E, 0x3D, 0x45)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xDC, 0xDB, 0xE3);
+            if (MainCard.Resources.TryGetValue("ButtonBackgroundPressed", out var pressedValue) && pressedValue is SolidColorBrush pressedBrush)
+                pressedBrush.Color = dark
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x49, 0x48, 0x51)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xD0, 0xCE, 0xD8);
             if (MainCard.Resources.TryGetValue("ButtonBackgroundDisabled", out var disabledValue) && disabledValue is SolidColorBrush disabledBrush)
                 disabledBrush.Color = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x24, 0x23, 0x33)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xE1, 0xDE, 0xE9);
-
-            if (RootGrid.Resources["AppRootBackgroundBrush"] is SolidColorBrush rootBrush)
-                rootBrush.Color = dark
-                    ? Microsoft.UI.ColorHelper.FromArgb(0xF0, 0x00, 0x00, 0x00)
-                    : Microsoft.UI.ColorHelper.FromArgb(0xF0, 0xFF, 0xFF, 0xFF);
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x24, 0x23, 0x28)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xEC, 0xEB, 0xF0);
 
             RootGrid.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
             ApplyStartupOverlayTheme(dark);
@@ -1186,7 +1275,7 @@ namespace WinVora
                 ApplySecondaryWindowTitleBarColors(_settingsWindow, dark);
             if (_changelogWindow != null)
                 ApplySecondaryWindowTitleBarColors(_changelogWindow, dark);
-            ApplyGlassIntensity(_settings.GlassIntensity);
+            ApplyGlass();
 
             if (persist)
             {
@@ -1235,20 +1324,87 @@ namespace WinVora
             titleBar.ButtonPressedForegroundColor = fg;
         }
 
-        // Passt die Deckkraft der Glas-Karten (Sidebar/Hauptbereich) live an.
-        private void ApplyGlassIntensity(int alpha)
+        // Setzt Mica, Glasstufe und Fensterhintergrund passend zu Einstellung,
+        // Farbschema und Windows-Vorgaben. Gilt für alle Fenster und Dialoge.
+        private void ApplyGlass()
         {
-            alpha = Math.Clamp(alpha, 0, 64);
-            byte a = (byte)alpha;
-            byte borderA = (byte)Math.Min(alpha + 14, 90);
-            byte rgb = _isDarkTheme ? (byte)0xFF : (byte)0x00;
+            bool mica = _settings.UseMica && Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported();
+            if (!mica) SystemBackdrop = null;
+            else if (SystemBackdrop == null)
+                SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
 
-            SidebarCard.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(a, rgb, rgb, rgb));
-            SidebarCard.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(borderA, rgb, rgb, rgb));
+            GlassLevel level = GlassRules.Effective(GlassRules.FromIntensity(_settings.GlassIntensity),
+                _uiSettings.AdvancedEffectsEnabled, _accessibilitySettings.HighContrast,
+                Windows.System.Power.PowerManager.EnergySaverStatus == Windows.System.Power.EnergySaverStatus.On);
+            GlassMaterial.Apply(level);
 
-            byte mainA = (byte)Math.Max(alpha - 8, 0);
-            MainCard.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(mainA, rgb, rgb, rgb));
-            MainCard.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(borderA, rgb, rgb, rgb));
+            byte rgb = _isDarkTheme ? (byte)0x00 : (byte)0xFF;
+            if (RootGrid.Resources["AppRootBackgroundBrush"] is SolidColorBrush rootBrush)
+                rootBrush.Color = Microsoft.UI.ColorHelper.FromArgb(GlassRules.RootAlpha(level, mica), rgb, rgb, rgb);
+            AmbientBackground.Refresh(_isDarkTheme, level, visible: !_accessibilitySettings.HighContrast);
+            SoftEdge.Refresh(level, _accessibilitySettings.HighContrast);
+            TitleBarDivider.Visibility = level == GlassLevel.Off ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // Der Inhalt beginnt unter der Kopfzeile und scrollt danach unter ihr durch.
+        private const double HeaderOverlap = 22;
+
+        private void PageHeader_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            double height = e.NewSize.Height;
+            // Der Inhalt endet hinter der Kopfzeile, damit er nicht an ihren runden
+            // Ecken oder über ihrer Oberkante hervorschaut.
+            MainContentScrollViewer.Margin = new Thickness(0, HeaderOverlap, 0, 0);
+            PageContentHost.Padding = new Thickness(0, height - HeaderOverlap + UiMetrics.SpaceLg, 0, UiMetrics.SpaceLg);
+            HeaderScrollFade.Margin = new Thickness(0, Math.Max(0, height - HeaderScrollFade.Height / 2), 16, 0);
+            Thickness margin = AppInfoBar.Margin;
+            AppInfoBar.Margin = new Thickness(margin.Left, MainCard.Margin.Top + height + UiMetrics.SpaceSm, margin.Right, margin.Bottom);
+        }
+
+        // Beim ersten Scrollen gibt WinUI dem Suchfeld der Seite von selbst den Fokus,
+        // und das Feld holt seine Schreibmarke zurück ins Bild. Die Seite sprang so
+        // wieder nach oben. Das Feld darf sie nur bewegen, wenn es seit dem letzten
+        // Scrollen angeklickt, per Tastatur erreicht oder beschrieben wurde.
+        private bool _caretMayScroll;
+
+        private void SetupCaretScrolling()
+        {
+            // Nur hier ist die Herkunft noch zu erkennen. Danach meldet WinUI auch den
+            // selbst vergebenen Fokus als Klick.
+            PageContentHost.GettingFocus += (_, args) => _caretMayScroll = args.FocusState != FocusState.Programmatic;
+            PageContentHost.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler((_, __) => _caretMayScroll = true), handledEventsToo: true);
+            PageContentHost.AddHandler(UIElement.CharacterReceivedEvent,
+                new Windows.Foundation.TypedEventHandler<UIElement, CharacterReceivedRoutedEventArgs>((_, __) => _caretMayScroll = true), handledEventsToo: true);
+            MainContentScrollViewer.ViewChanging += (_, __) => _caretMayScroll = false;
+        }
+
+        // Mit der Tastatur erreichte Elemente dürfen nicht unter der Kopfzeile liegen.
+        private void PageContentHost_BringIntoViewRequested(UIElement sender, BringIntoViewRequestedEventArgs args)
+        {
+            if (args.OriginalSource is TextBox && !_caretMayScroll)
+            {
+                args.Handled = true;
+                return;
+            }
+            double covered = PageHeader.ActualHeight - HeaderOverlap + UiMetrics.SpaceSm;
+            Rect target = args.TargetRect;
+            args.TargetRect = new Rect(target.X, target.Y - covered, target.Width, target.Height + covered);
+        }
+
+        // Seitenweise blättern um den sichtbaren Teil, sonst gingen die Zeilen
+        // unter der Kopfzeile verloren.
+        private void MainContentScrollViewer_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            int direction = e.Key switch
+            {
+                Windows.System.VirtualKey.PageDown => 1,
+                Windows.System.VirtualKey.PageUp => -1,
+                _ => 0
+            };
+            if (direction == 0 || e.OriginalSource is TextBox or ListViewItem or ComboBox) return;
+            double step = Math.Max(80, MainContentScrollViewer.ViewportHeight + HeaderOverlap - PageHeader.ActualHeight - UiMetrics.SpaceXl);
+            MainContentScrollViewer.ChangeView(null, MainContentScrollViewer.VerticalOffset + direction * step, null, !FullMotion);
+            e.Handled = true;
         }
 
         // Nur beim allerersten Aktivieren die Startseite laden,
@@ -1284,7 +1440,7 @@ namespace WinVora
                 XamlRoot = this.Content.XamlRoot
             };
 
-            await dialog.ShowAsync();
+            await dialog.ShowThemedAsync();
 
             var selectedTag = (languageCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "de";
 
@@ -1329,10 +1485,11 @@ namespace WinVora
             RootGrid.UpdateLayout();
             MainContentScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
             HideStartupOverlay();
+            CompleteStartup();
             _ = LoadDeferredProgramDataAsync();
             _ = LoadWingetAtStartupInBackgroundAsync();
 
-            // BUGFIX: ContentDialog.ShowAsync() direkt beim allerersten
+            // BUGFIX: ContentDialog.ShowThemedAsync() direkt beim allerersten
             // Activated-Event aufzurufen (bevor das Fenster überhaupt einmal
             // fertig gerendert wurde) blockiert auf manchen Systemen komplett -
             // der Bildschirm blieb schwarz mit Warte-Cursor, ohne Fehler im Log.
@@ -1341,6 +1498,7 @@ namespace WinVora
             if (!_settings.HasChosenLanguage)
             {
                 await ShowFirstRunLanguagePromptAsync();
+                if (!_settings.IntroductionDone) await ShowIntroductionAsync();
             }
 
             // Läuft bewusst NICHT awaited hier - der Start soll dadurch nicht
@@ -1363,6 +1521,7 @@ namespace WinVora
                 {
                     _pendingUpdateInfo = update;
                     UpdateAvailableBadge.Visibility = Visibility.Visible;
+                    UpdateNavigationAccessibility();
                     Logger.Log($"Hintergrund-Update-Check: Version {update.Version} verfügbar.");
                 }
             }
@@ -1499,6 +1658,7 @@ namespace WinVora
             if (cancellationToken.IsCancellationRequested) return;
 
             await StartupPerformanceTracker.MeasureAsync("Dashboard", PopulateDashboardWidgetsAsync);
+            _ = ObserveBackgroundTaskAsync(RefreshDriveWarningAsync(), "Laufwerkszustand prüfen");
             Logger.Log($"Alle Startdaten geladen: {timer.ElapsedMilliseconds} ms.");
         }
 
@@ -1550,14 +1710,13 @@ namespace WinVora
                 });
             };
             storyboard.Begin();
+            if (FullMotion && _currentPageKey == "Übersicht") RunUpDashboardValues();
         }
 
-        // Hebt den Sidebar-Button der aktuell aktiven Seite mit der
-        // Akzentfarbe hervor, alle anderen bleiben transparent.
+        // Schiebt die Glas-Markierung in der Seitenleiste zur aktiven Seite.
         private void UpdateActiveNavHighlight(string title)
         {
-            var accentOverlay = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"];
-            var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            string selected = Localization.T("Nav.Selected");
 
             var navButtons = new (Button Button, string Page)[]
             {
@@ -1568,6 +1727,7 @@ namespace WinVora
                 (NavUninstallButton, "Uninstall"),
                 (NavChangesButton, "Changes"),
                 (NavPerformanceButton, "Performance"),
+                (NavProcessesButton, "Processes"),
                 (NavHistoryButton, "History"),
                 (NavAutostartButton, "Autostart"),
             };
@@ -1575,11 +1735,8 @@ namespace WinVora
             foreach (var (button, page) in navButtons)
             {
                 bool active = page == title;
-                button.Background = active ? accentOverlay : transparent;
-                button.BorderBrush = active
-                    ? (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"]
-                    : transparent;
-                button.BorderThickness = active ? new Thickness(4, 0, 0, 0) : new Thickness(0);
+                if (active) _navPill.MoveTo(button, animate: FullMotion);
+                AutomationProperties.SetItemStatus(button, active ? selected : "");
             }
         }
 
@@ -1597,7 +1754,19 @@ namespace WinVora
             "Autostart" => "Autostart",
             "Changes" => Localization.CurrentLanguage == "en" ? "Changes" : "Veränderungen",
             "Performance" => Localization.T("PageTitle.Performance"),
+            "Processes" => Localization.T("PageTitle.Processes"),
             _ => internalKey
+        };
+
+        // Kurzer Untertitel für Seiten, die sonst eine leere Zeile zeigen.
+        private static string GetPageHint(string? internalKey) => internalKey switch
+        {
+            "Übersicht" => Localization.T("PageHint.Dashboard"),
+            "Changes" => Localization.T("PageHint.Changes"),
+            "Performance" => Localization.T("PageHint.Performance"),
+            "Processes" => Localization.T("PageHint.Processes"),
+            "Autostart" => Localization.T("Autostart.Intro"),
+            _ => ""
         };
 
         private bool TrySetPage(string title)
@@ -1612,8 +1781,15 @@ namespace WinVora
             _currentPageKey = title;
             if (title != "Performance")
                 _performanceAnalysisCancellation?.Cancel();
+            if (title != "Processes")
+                StopProcessAnalysis();
             PageTitle.Text = GetPageDisplayTitle(title);
-            PageSubtitle.Text = "";
+            PageSubtitle.Text = GetPageHint(title);
+            ApplyHeaderDensity();
+
+            // Eine gescrollte Seite würde beim Ausblenden an den neuen Ort springen.
+            bool softLeave = FullMotion && MainContentScrollViewer.VerticalOffset < 1;
+            foreach (UIElement page in PageContentHost.Children) Motion.SetLeaving(page, softLeave);
 
             OverviewPanel.Visibility = title == "Übersicht" ? Visibility.Visible : Visibility.Collapsed;
             SystemPanel.Visibility = title == "System" ? Visibility.Visible : Visibility.Collapsed;
@@ -1624,6 +1800,7 @@ namespace WinVora
             AutostartPanel.Visibility = title == "Autostart" ? Visibility.Visible : Visibility.Collapsed;
             ChangesPanel.Visibility = title == "Changes" ? Visibility.Visible : Visibility.Collapsed;
             PerformancePanel.Visibility = title == "Performance" ? Visibility.Visible : Visibility.Collapsed;
+            ProcessesPanel.Visibility = title == "Processes" ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateActiveNavHighlight(title);
 
@@ -1648,7 +1825,7 @@ namespace WinVora
             if (title != "System" && title != "Übersicht")
                 _liveUsageTimer?.Stop();
 
-            FadeIn(title switch
+            ShowPage(title switch
             {
                 "Übersicht" => OverviewPanel,
                 "System" => SystemPanel,
@@ -1659,6 +1836,7 @@ namespace WinVora
                 "Autostart" => AutostartPanel,
                 "Changes" => ChangesPanel,
                 "Performance" => PerformancePanel,
+                "Processes" => ProcessesPanel,
                 _ => null
             });
 
@@ -1678,27 +1856,18 @@ namespace WinVora
             return true;
         }
 
-        // Sanftes Einblenden der jeweils aktiven Seite beim Wechsel.
-        private void FadeIn(UIElement? element)
+        // Die neue Seite kommt weich und mit leichtem Versatz ins Bild.
+        private void ShowPage(UIElement? page)
         {
-            if (element == null) return;
-            if (_settings.ReducedMotion) return;
+            if (page == null || !FullMotion) return;
+            Motion.EnterPage(page);
+            if (ReferenceEquals(page, OverviewPanel)) RunUpDashboardValues();
+        }
 
-            element.Opacity = 0;
-
-            var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
-            {
-                From = 0,
-                To = 1,
-                Duration = TimeSpan.FromMilliseconds(UiMetrics.MotionDurationMs),
-                EasingFunction = new Microsoft.UI.Xaml.Media.Animation.QuadraticEase()
-            };
-
-            var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
-            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, element);
-            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, "Opacity");
-            storyboard.Children.Add(animation);
-            storyboard.Begin();
+        private void RunUpDashboardValues()
+        {
+            foreach (var value in new[] { HealthCpuText, HealthRamText, HealthGpuText }) Motion.CountUp(value);
+            Motion.FillUp(DashDiskBar);
         }
 
         // ================= DIALOGE =================
@@ -1717,7 +1886,12 @@ namespace WinVora
                 {
                     var exePath = Process.GetCurrentProcess().MainModule?.FileName;
                     if (!string.IsNullOrEmpty(exePath))
-                        key.SetValue(AutoStartValueName, $"\"{exePath}\"");
+                    {
+                        key.SetValue(AutoStartValueName,
+                            TrayLaunch.BuildRunCommand(exePath, _settings.AutoStartMinimized));
+                        // Eine frühere Deaktivierung im Task-Manager würde den Schalter sonst wirkungslos machen.
+                        AutostartService.ClearWindowsApproval(AutoStartValueName);
+                    }
                 }
                 else
                 {
@@ -1730,7 +1904,7 @@ namespace WinVora
             }
         }
 
-        private async Task<bool> ConfirmResetAsync()
+        private async Task<bool> ConfirmResetAsync(XamlRoot? dialogRoot = null)
         {
             var dialog = new ContentDialog
             {
@@ -1739,10 +1913,10 @@ namespace WinVora
                 PrimaryButtonText = Localization.T("Dialog.Reset.Action"),
                 CloseButtonText = Localization.T("Common.Cancel"),
                 DefaultButton = ContentDialogButton.Close,
-                XamlRoot = this.Content.XamlRoot
+                XamlRoot = dialogRoot ?? this.Content.XamlRoot
             };
 
-            var result = await dialog.ShowAsync();
+            var result = await dialog.ShowThemedAsync();
             return result == ContentDialogResult.Primary;
         }
 
@@ -1760,7 +1934,7 @@ namespace WinVora
                 XamlRoot = dialogRoot ?? this.Content.XamlRoot
             };
 
-            var result = await dialog.ShowAsync();
+            var result = await dialog.ShowThemedAsync();
             return result == ContentDialogResult.Primary;
         }
 
@@ -1888,13 +2062,13 @@ namespace WinVora
             bool compact = _compactHeightState == true;
             foreach (var button in new[]
             {
-                NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton
+                NavSearchButton, NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
+                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton,
+                NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton
             })
             {
-                button.MinHeight = compact ? 44 : 56;
-                button.Padding = compact ? new Thickness(14, 9, 14, 9) : new Thickness(18, 14, 18, 14);
-                button.Margin = new Thickness(0, 0, 0, compact ? 6 : 12);
+                // Die Symbolleiste hat zwei Zeilen mehr (Kontakt und Ko-fi untereinander).
+                button.MinHeight = !compact ? 38 : windowSize.Width < 1180 ? 31 : 34;
             }
 
             _narrowLayoutState = _narrowLayoutState switch
@@ -1909,30 +2083,24 @@ namespace WinVora
             };
             bool narrow = _narrowLayoutState == true;
             bool veryNarrow = windowSize.Width < 820;
-            PageTitle.Text = narrow && _currentPageKey == "Updates"
-                ? (Localization.CurrentLanguage == "en" ? "Updates" : "Updates")
-                : narrow && _currentPageKey == "Uninstall"
-                    ? (Localization.CurrentLanguage == "en" ? "Apps" : "Programme")
-                    : GetPageDisplayTitle(_currentPageKey);
-            MainCard.Padding = new Thickness(veryNarrow ? 10 : narrow ? 14 : 20);
-            PageTitle.FontSize = veryNarrow ? 26 : narrow ? 30 : 34;
+            PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
+            ApplyHeaderDensity();
             WingetSearchBox.Width = veryNarrow ? 140 : narrow ? 200 : 280;
             UninstallSearchBox.Width = veryNarrow ? 140 : narrow ? 200 : 280;
             UpdateChannelButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
             WingetSelectAllText.Visibility = veryNarrow ? Visibility.Collapsed : Visibility.Visible;
-            WingetSelectAllButton.MinWidth = veryNarrow ? 42 : 154;
+            WingetSelectAllButton.MinWidth = veryNarrow ? 42 : 164;
             UninstallExportButton.Visibility = veryNarrow ? Visibility.Collapsed : Visibility.Visible;
             SysCpuUsageBar.Width = veryNarrow ? 100 : narrow ? 170 : 260;
             SysRamUsageBar.Width = veryNarrow ? 100 : narrow ? 170 : 260;
-            WingetSelectAllButton.Padding = narrow ? new Thickness(8, 6, 8, 6) : new Thickness(16, 10, 16, 10);
-            StartUpdateButton.Padding = narrow ? new Thickness(10, 6, 10, 6) : new Thickness(16, 10, 16, 10);
+            WingetSelectAllButton.Padding = new Thickness(narrow ? 12 : 16, 7, narrow ? 12 : 16, 7);
+            StartUpdateButton.Padding = new Thickness(narrow ? 14 : 16, 7, narrow ? 14 : 16, 7);
             DashboardCustomizeHeaderButton.Content = narrow
                 ? (Localization.CurrentLanguage == "en" ? "Customize" : "Anpassen")
                 : (Localization.CurrentLanguage == "en" ? "Customize dashboard" : "Dashboard anpassen");
             ToolTipService.SetToolTip(DashboardCustomizeHeaderButton,
                 Localization.CurrentLanguage == "en" ? "Customize dashboard" : "Dashboard anpassen");
             DashboardCustomizeHeaderButton.Width = double.NaN;
-            DashboardCustomizeHeaderButton.Padding = new Thickness(12, 7, 12, 7);
 
             // Die Dashboard-Anpassung gehört direkt in die Titelzeile. Eine
             // eigene zweite Zeile mit nur einem Zahnrad wirkte wie ein
@@ -1945,6 +2113,7 @@ namespace WinVora
             foreach (FrameworkElement bar in new FrameworkElement[] { AppsActionBar, SystemActionBar, StorageActionBar, UninstallActionBar })
             {
                 Grid.SetRow(bar, narrow ? 1 : 0);
+                bar.Margin = new Thickness(0, narrow ? 10 : 0, 0, 0);
                 Grid.SetColumn(bar, narrow ? 0 : 1);
                 Grid.SetColumnSpan(bar, narrow ? 2 : 1);
                 bar.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
@@ -1959,7 +2128,7 @@ namespace WinVora
             // abgeschnittenen Werten und Überschriften.
             bool iconOnly = windowSize.Width < 1180;
             SidebarColumn.Width = new GridLength(iconOnly ? 88 : 280);
-            SidebarCard.Padding = new Thickness(iconOnly ? 10 : 20);
+            SidebarCard.Padding = new Thickness(iconOnly ? 10 : 12);
             // Im schmalen Symbolmodus würde die überlagernde WinUI-Scrollbar
             // direkt über den Navigationsicons liegen. Scrollen per Mausrad,
             // Touch und Tastatur bleibt auch ohne sichtbare Leiste möglich.
@@ -1970,125 +2139,75 @@ namespace WinVora
             foreach (var label in new[]
             {
                 LblNavDashboard, LblNavSystem, LblNavUpdates, LblNavFiles, LblNavUninstall,
-                LblNavChanges, LblNavPerformance, LblNavAutostart, LblNavHistory, LblNavSettings
+                LblNavChanges, LblNavPerformance, LblNavProcesses, LblNavAutostart, LblNavHistory, LblNavSettings
             })
                 label.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
 
-            NavVersionText.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            NavBetaBadge.Visibility = !iconOnly && IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
-            LblNavChangelogHint.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            // Im Symbolmodus erhält der Versionsbutton eine echte quadratische
-            // Geometrie. Das Megafon hat innerhalb der Segoe-Schrift links mehr
-            // sichtbares Gewicht; acht Pixel optischer Ausgleich zentrieren die
-            // Form, ohne die ausgeschriebene Sidebar zu verschieben.
-            NavChangelogButton.Width = iconOnly ? 44 : double.NaN;
-            NavChangelogButton.Height = iconOnly ? 44 : double.NaN;
-            NavChangelogButton.HorizontalAlignment = iconOnly
-                ? HorizontalAlignment.Center
-                : HorizontalAlignment.Stretch;
-            NavChangelogContent.HorizontalAlignment = iconOnly
-                ? HorizontalAlignment.Center
-                : HorizontalAlignment.Stretch;
-            NavChangelogHeader.HorizontalAlignment = iconOnly
-                ? HorizontalAlignment.Center
-                : HorizontalAlignment.Stretch;
-            if (NavChangelogIcon.RenderTransform is TranslateTransform changelogOffset)
-                changelogOffset.X = iconOnly ? 8 : 0;
-            LblNavContact.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            SidebarFooterLinks.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            NavChangelogContent.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            NavBetaBadge.Visibility = IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
+            LblNavSearch.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            LblNavSearchShortcut.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            // Bei wenig Platz trennen Linien die Gruppen statt Überschriften.
+            bool showGroupTitles = !iconOnly && !compact;
+            LblNavGroupPrograms.Visibility = LblNavGroupPc.Visibility = showGroupTitles ? Visibility.Visible : Visibility.Collapsed;
+            NavGroupProgramsDivider.Visibility = NavGroupPcDivider.Visibility = showGroupTitles ? Visibility.Collapsed : Visibility.Visible;
+            UpdateAvailableBadge.VerticalAlignment = iconOnly ? VerticalAlignment.Top : VerticalAlignment.Center;
+            UpdateAvailableBadge.Margin = iconOnly ? new Thickness(0) : new Thickness(0, 0, 10, 0);
+            LblNavContact.Visibility = LblNavKofi.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+            // Im Symbolmodus stehen Kontakt und Ko-fi wie alle Einträge untereinander.
+            Grid.SetRow(NavKofiButton, iconOnly ? 1 : 0);
+            Grid.SetColumn(NavKofiButton, iconOnly ? 0 : 1);
+            foreach (var button in new[] { NavContactButton, NavKofiButton })
+                Grid.SetColumnSpan(button, iconOnly ? 2 : 1);
+            foreach (var button in new[] { NavContactButton, NavKofiButton })
+            {
+                button.HorizontalContentAlignment = iconOnly ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+                button.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 8, 0);
+            }
+            ToolTipService.SetToolTip(NavContactButton, iconOnly ? LblNavContact.Text : null);
+            ToolTipService.SetToolTip(NavKofiButton, iconOnly ? LblNavKofi.Text : null);
 
             foreach (var button in new[]
             {
                 NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton, NavAutostartButton, NavHistoryButton, NavSettingsButton, NavChangelogButton
+                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavSettingsButton, NavChangelogButton
             })
             {
                 button.HorizontalContentAlignment = iconOnly
                     ? HorizontalAlignment.Center
                     : HorizontalAlignment.Left;
-                if (iconOnly)
-                    button.Padding = new Thickness(0);
-                else if (button == NavAutostartButton || button == NavHistoryButton ||
-                         button == NavSettingsButton || button == NavChangelogButton)
-                    button.Padding = new Thickness(12);
+                // Rechts drei Pixel mehr gleichen den festen Rand links aus.
+                button.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 8, 0);
             }
+            NavSearchButton.HorizontalContentAlignment = iconOnly ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+            NavSearchButton.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 10, 0);
+            // Die Abstände der leeren Textspalten schöben das Symbol aus der Mitte.
+            NavSearchContent.ColumnSpacing = iconOnly ? 0 : 12;
+
+            // Im schmalen Fenster steht die Verlaufssuche über den Datumsfeldern.
+            bool stackHistoryFilters = windowSize.Width < 1100;
+            Grid.SetRow(HistoryActionsPanel, stackHistoryFilters ? 1 : 0);
+            Grid.SetColumn(HistoryActionsPanel, stackHistoryFilters ? 0 : 1);
+            HistoryToolbarGrid.RowSpacing = stackHistoryFilters ? 10 : 0;
+            Grid.SetColumnSpan(HistorySearchBox, stackHistoryFilters ? 3 : 1);
+            foreach (var picker in new[] { HistoryFromDatePicker, HistoryToDatePicker })
+                Grid.SetRow(picker, stackHistoryFilters ? 1 : 0);
+            Grid.SetColumn(HistoryFromDatePicker, stackHistoryFilters ? 0 : 1);
+            Grid.SetColumn(HistoryToDatePicker, stackHistoryFilters ? 1 : 2);
+            HistoryFilterGrid.RowSpacing = stackHistoryFilters ? 10 : 0;
+            HistoryFilterGrid.ColumnDefinitions[0].Width = stackHistoryFilters
+                ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            HistoryFilterGrid.ColumnDefinitions[2].Width = stackHistoryFilters
+                ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
 
             var dashboardCardPadding = new Thickness(narrow ? 14 : 24);
-            foreach (var card in new[] { StatCardUpdates, StatCardCpu, StatCardRam, StatCardGpu, StatCardSecurity })
+            foreach (var card in new[] { StatCardUpdates, StatCardCpu, StatCardRam, StatCardGpu, StatCardSecurity, DashCardDisk })
                 card.Padding = dashboardCardPadding;
             HealthCpuText.FontSize = narrow ? 30 : 36;
             HealthRamText.FontSize = narrow ? 30 : 36;
             HealthGpuText.FontSize = narrow ? 30 : 36;
             HealthUpdatesText.FontSize = narrow ? 22 : 24;
             HealthSecurityText.FontSize = narrow ? 22 : 24;
-
-            var statusCards = new[] { StatCardCpu, StatCardRam, StatCardGpu };
-            for (int column = 0; column < DashboardStatusGrid.ColumnDefinitions.Count; column++)
-                DashboardStatusGrid.ColumnDefinitions[column].Width = column < 3
-                    ? new GridLength(1, GridUnitType.Star)
-                    : new GridLength(0);
-
-            if (veryNarrow)
-            {
-                DashboardStatusGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-                DashboardStatusGrid.ColumnDefinitions[1].Width = new GridLength(0);
-                DashboardStatusGrid.ColumnDefinitions[2].Width = new GridLength(0);
-                Grid.SetRow(StatCardCpu, 0); Grid.SetColumn(StatCardCpu, 0); Grid.SetColumnSpan(StatCardCpu, 1);
-                Grid.SetRow(StatCardRam, 1); Grid.SetColumn(StatCardRam, 0); Grid.SetColumnSpan(StatCardRam, 1);
-                Grid.SetRow(StatCardGpu, 2); Grid.SetColumn(StatCardGpu, 0); Grid.SetColumnSpan(StatCardGpu, 1);
-
-                if (_dashboardPrimaryGrid != null)
-                {
-                    _dashboardPrimaryGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-                    _dashboardPrimaryGrid.ColumnDefinitions[1].Width = new GridLength(0);
-                    _dashboardPrimaryGrid.ColumnDefinitions[2].Width = new GridLength(0);
-                    Grid.SetRow(DashCardStatus, 0); Grid.SetColumn(DashCardStatus, 0); Grid.SetColumnSpan(DashCardStatus, 1);
-                    Grid.SetRow(StatCardUpdates, 1); Grid.SetColumn(StatCardUpdates, 0); Grid.SetColumnSpan(StatCardUpdates, 1);
-                    Grid.SetRow(StatCardSecurity, 2); Grid.SetColumn(StatCardSecurity, 0); Grid.SetColumnSpan(StatCardSecurity, 1);
-                    Grid.SetRow(DashCardDisk, 3); Grid.SetColumn(DashCardDisk, 0); Grid.SetColumnSpan(DashCardDisk, 1);
-                }
-            }
-            else if (narrow)
-            {
-                DashboardStatusGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-                DashboardStatusGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
-                DashboardStatusGrid.ColumnDefinitions[2].Width = new GridLength(0);
-                Grid.SetRow(StatCardCpu, 0); Grid.SetColumn(StatCardCpu, 0); Grid.SetColumnSpan(StatCardCpu, 1);
-                Grid.SetRow(StatCardRam, 0); Grid.SetColumn(StatCardRam, 1); Grid.SetColumnSpan(StatCardRam, 1);
-                Grid.SetRow(StatCardGpu, 1); Grid.SetColumn(StatCardGpu, 0); Grid.SetColumnSpan(StatCardGpu, 2);
-
-                if (_dashboardPrimaryGrid != null)
-                {
-                    _dashboardPrimaryGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-                    _dashboardPrimaryGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
-                    _dashboardPrimaryGrid.ColumnDefinitions[2].Width = new GridLength(0);
-                    Grid.SetRow(DashCardStatus, 0); Grid.SetColumn(DashCardStatus, 0); Grid.SetColumnSpan(DashCardStatus, 2);
-                    Grid.SetRow(StatCardUpdates, 1); Grid.SetColumn(StatCardUpdates, 0); Grid.SetColumnSpan(StatCardUpdates, 1);
-                    Grid.SetRow(StatCardSecurity, 1); Grid.SetColumn(StatCardSecurity, 1); Grid.SetColumnSpan(StatCardSecurity, 1);
-                    Grid.SetRow(DashCardDisk, 2); Grid.SetColumn(DashCardDisk, 0); Grid.SetColumnSpan(DashCardDisk, 2);
-                }
-            }
-            else
-            {
-                foreach (var column in DashboardStatusGrid.ColumnDefinitions)
-                    column.Width = new GridLength(1, GridUnitType.Star);
-                for (int i = 0; i < statusCards.Length; i++)
-                {
-                    Grid.SetRow(statusCards[i], 0);
-                    Grid.SetColumn(statusCards[i], i);
-                    Grid.SetColumnSpan(statusCards[i], 1);
-                }
-
-                if (_dashboardPrimaryGrid != null)
-                {
-                    foreach (var column in _dashboardPrimaryGrid.ColumnDefinitions)
-                        column.Width = new GridLength(1, GridUnitType.Star);
-                    Grid.SetRow(DashCardStatus, 0); Grid.SetColumn(DashCardStatus, 0); Grid.SetColumnSpan(DashCardStatus, 3);
-                    Grid.SetRow(StatCardUpdates, 1); Grid.SetColumn(StatCardUpdates, 0); Grid.SetColumnSpan(StatCardUpdates, 1);
-                    Grid.SetRow(StatCardSecurity, 1); Grid.SetColumn(StatCardSecurity, 1); Grid.SetColumnSpan(StatCardSecurity, 1);
-                    Grid.SetRow(DashCardDisk, 1); Grid.SetColumn(DashCardDisk, 2); Grid.SetColumnSpan(DashCardDisk, 1);
-                }
-            }
 
             ToolTipService.SetToolTip(NavOverviewButton, iconOnly ? LblNavDashboard.Text : null);
             ToolTipService.SetToolTip(NavSystemButton, iconOnly ? LblNavSystem.Text : null);
@@ -2097,9 +2216,50 @@ namespace WinVora
             ToolTipService.SetToolTip(NavUninstallButton, iconOnly ? LblNavUninstall.Text : null);
             ToolTipService.SetToolTip(NavChangesButton, iconOnly ? LblNavChanges.Text : null);
             ToolTipService.SetToolTip(NavPerformanceButton, iconOnly ? LblNavPerformance.Text : null);
+            ToolTipService.SetToolTip(NavProcessesButton, iconOnly ? LblNavProcesses.Text : null);
             ToolTipService.SetToolTip(NavAutostartButton, iconOnly ? LblNavAutostart.Text : null);
             ToolTipService.SetToolTip(NavHistoryButton, iconOnly ? LblNavHistory.Text : null);
+            ToolTipService.SetToolTip(NavSettingsButton, iconOnly ? LblNavSettings.Text : null);
+            ToolTipService.SetToolTip(NavSearchButton, iconOnly ? $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})" : null);
+            ToolTipService.SetToolTip(NavChangelogButton, iconOnly ? $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}" : null);
             ApplyDashboardCustomizationLayout();
+        }
+
+        // Seiten ohne Werkzeuge in der Kopfzeile kommen mit einer niedrigeren aus.
+        private void ApplyHeaderDensity()
+        {
+            bool veryNarrow = RootGrid.ActualWidth < 820;
+            bool roomy = _currentPageKey is "Übersicht" or "Updates" or "System" or "Storage" or "Uninstall";
+            PageHeader.Padding = veryNarrow ? new Thickness(18, 10, 14, 12)
+                : roomy ? new Thickness(22, 12, 18, 14) : new Thickness(22, 9, 18, 11);
+            PageTitle.FontSize = veryNarrow ? 24 : roomy ? 28 : 24;
+            PageHeaderText.Spacing = roomy ? 2 : 0;
+        }
+
+        // Die Einträge bestehen aus Symbol und Text. Ohne eigenen Namen blieben
+        // sie für die Sprachausgabe stumm, im Symbolmodus erst recht.
+        private void UpdateNavigationAccessibility()
+        {
+            foreach (var (button, label) in new[]
+            {
+                (NavOverviewButton, LblNavDashboard), (NavUpdatesButton, LblNavUpdates), (NavUninstallButton, LblNavUninstall),
+                (NavAutostartButton, LblNavAutostart), (NavSystemButton, LblNavSystem), (NavPerformanceButton, LblNavPerformance),
+                (NavProcessesButton, LblNavProcesses), (NavCleanerButton, LblNavFiles), (NavChangesButton, LblNavChanges),
+                (NavHistoryButton, LblNavHistory), (NavContactButton, LblNavContact)
+            })
+                AutomationProperties.SetName(button, label.Text);
+            AutomationProperties.SetName(NavKofiButton, Localization.T("Nav.Kofi"));
+            AutomationProperties.SetName(NavSearchButton, $"{LblNavSearch.Text}, {LblNavSearchShortcut.Text}");
+            AutomationProperties.SetName(NavChangelogButton, $"{NavVersionText.Text}, {LblNavChangelogHint.Text}");
+            AutomationProperties.SetName(NavSettingsButton, UpdateAvailableBadge.Visibility == Visibility.Visible
+                ? Localization.F("Nav.UpdateAvailable", LblNavSettings.Text)
+                : LblNavSettings.Text);
+        }
+
+        private void SetSectionHeader(Expander expander, string glyph, string title)
+        {
+            expander.Header = CommonUiBuilder.CreateSectionHeader(glyph, title, RootGrid.Resources);
+            expander.Named(title);
         }
 
         private void SetupCompactTooltips()
@@ -2137,13 +2297,6 @@ namespace WinVora
         }
 
 
-        private Border MakeTitleBarDivider() => new()
-        {
-            Height = 1,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Background = (SolidColorBrush)RootGrid.Resources["AppOverlay1E"]
-        };
-
         // Sichtbarer Fenstertitel für Popup-Fenster. Da ExtendsContentIntoTitleBar
         // die vom System gezeichnete Titel-Zeile (Icon+Text) komplett entfernt,
         // müssen wir den Titel selbst anzeigen, sonst ist er unsichtbar.
@@ -2168,7 +2321,7 @@ namespace WinVora
                 XamlRoot = this.Content.XamlRoot
             };
 
-            await dialog.ShowAsync();
+            await dialog.ShowThemedAsync();
         }
 
         private const string KofiUrl = "https://ko-fi.com/winvora";
@@ -2185,7 +2338,7 @@ namespace WinVora
                     CloseButtonText = Localization.T("Settings.Close"),
                     XamlRoot = this.Content.XamlRoot
                 };
-                await placeholderDialog.ShowAsync();
+                await placeholderDialog.ShowThemedAsync();
                 return;
             }
 
@@ -2224,8 +2377,13 @@ namespace WinVora
                     : await SystemInfoProvider.GetDashboardSnapshotAsync(_startupCancellation.Token);
                 _fullSystemSnapshotLoaded = needsFullSnapshot;
                 ApplySnapshot(_cachedSnapshot);
-                PageSubtitle.Text = "";
+                // Inzwischen kann eine andere Seite mit eigenem Untertitel offen sein.
+                if (_currentPageKey == "Übersicht") PageSubtitle.Text = GetPageHint(_currentPageKey);
                 StartLiveUsageTimer();
+                // Ein neuer Stand enthält noch keine Sicherheitsdetails. Ist der
+                // Bereich bereits aufgeklappt, müssen sie erneut geladen werden.
+                _securityDetailsLoaded = false;
+                if (needsFullSnapshot && SecurityExpander.IsExpanded) _ = LoadSecurityDetailsAsync();
             }
             catch (Exception ex)
             {
@@ -2299,6 +2457,7 @@ namespace WinVora
         {
             if (_securityDetailsLoaded || _securityDetailsLoading || _cachedSnapshot == null) return;
             _securityDetailsLoading = true;
+            var snapshot = _cachedSnapshot;
             bool en = Localization.CurrentLanguage == "en";
             SecurityDetailsLoadingText.Text = en ? "Checking security details..." : "Sicherheitsdetails werden geprüft...";
             AutomationProperties.SetName(SecurityDetailsLoadingPanel, SecurityDetailsLoadingText.Text);
@@ -2308,9 +2467,12 @@ namespace WinVora
             {
                 await StartupPerformanceTracker.MeasureAsync("Sicherheitsdetails", () =>
                     SystemInfoProvider.RefreshSectionAsync(
-                        _cachedSnapshot, SystemInfoSection.Security, _startupCancellation.Token));
-                _securityDetailsLoaded = true;
-                if (_currentPageKey == "System") ApplySnapshot(_cachedSnapshot);
+                        snapshot, SystemInfoSection.Security, _startupCancellation.Token));
+                if (ReferenceEquals(snapshot, _cachedSnapshot))
+                {
+                    _securityDetailsLoaded = true;
+                    if (_currentPageKey == "System") ApplySnapshot(snapshot);
+                }
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Logger.LogError("Sicherheitsdetails laden", ex); }
@@ -2320,6 +2482,11 @@ namespace WinVora
                 SecurityDetailsLoadingPanel.Visibility = Visibility.Collapsed;
                 SecurityDetailsGrid.Opacity = 1;
             }
+
+            // Während des Ladens wurde der Systemstand ersetzt: Details für den neuen Stand holen.
+            if (!ReferenceEquals(snapshot, _cachedSnapshot) && _cachedSnapshot != null &&
+                SecurityExpander.IsExpanded && !_startupCancellation.IsCancellationRequested)
+                await LoadSecurityDetailsAsync();
         }
 
         private async void Overview_Click(object sender, RoutedEventArgs e)
@@ -2336,7 +2503,8 @@ namespace WinVora
             // expliziten Refresh auf der Winget-Seite wird tatsächlich neu geladen.
             if (_cachedPackages != null)
             {
-                HealthUpdatesText.Text = _cachedPackages.Count == 0 ? Localization.T("Common.None") : _cachedPackages.Count.ToString();
+                int visibleUpdates = GetVisibleUpdateCount() ?? 0;
+                HealthUpdatesText.Text = visibleUpdates == 0 ? Localization.T("Common.None") : visibleUpdates.ToString();
                 UpdateDashboardStatusSummary();
                 return;
             }
@@ -2354,7 +2522,7 @@ namespace WinVora
                 return;
             }
 
-            PageSubtitle.Text = "";
+            if (_currentPageKey == "Übersicht") PageSubtitle.Text = GetPageHint(_currentPageKey);
         }
 
         // BUGFIX: Der Systeminfo-Snapshot wurde einmal geladen und danach nie

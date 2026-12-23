@@ -103,6 +103,7 @@ namespace WinVora
                 _wingetNoResultsText.Visibility = visibleCount == 0 && !string.IsNullOrEmpty(query)
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+                ListGroup.Refresh(ContentArea);
             bool en = Localization.CurrentLanguage == "en";
             PageSubtitle.Text = string.IsNullOrEmpty(query)
                 ? (_wingetRows.Count == 1
@@ -159,6 +160,7 @@ namespace WinVora
             {
                 var discovery = await WingetDiscoveryService.GetUpgradesAsync(loadCancellationToken);
                 packages = discovery.Packages;
+                _incomparablePackages = discovery.IncomparablePackages;
                 _wingetColumns = discovery.Columns;
             }
             catch (System.ComponentModel.Win32Exception winEx) when (winEx.NativeErrorCode == 2)
@@ -258,6 +260,9 @@ namespace WinVora
                     ContentArea.Children.Add(technicalDetails);
                 }
 
+                if (_cachedPackages == null) HealthUpdatesText.Text = "N/A";
+                UpdateDashboardStatusSummary();
+
                 // Fehlermeldung wurde bereits oben in ContentArea angezeigt.
                 // Kein Caching eines Fehlerzustands, damit beim nächsten
                 // Aufruf automatisch erneut versucht wird.
@@ -279,27 +284,47 @@ namespace WinVora
                     "Programm-Updates (Hintergrund)",
                     () => WingetDiscoveryService.GetUpgradesAsync(_startupCancellation.Token));
                 if (_startupCancellation.IsCancellationRequested) return;
-                _cachedPackages = discovery.Packages;
-                _wingetColumns = discovery.Columns;
-
-                var hiddenIds = _settings.DeferredUpdates.Select(entry => entry.PackageId)
-                    .Concat(_settings.IgnoredUpdateIds)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                int visibleCount = _cachedPackages.Count(package => !hiddenIds.Contains(package.Id));
-                HealthUpdatesText.Text = visibleCount == 0 ? Localization.T("Common.None") : visibleCount.ToString();
-                UpdateDashboardStatusSummary();
-                if (_currentPageKey == "Updates") RenderWingetPackages(_cachedPackages);
+                ApplyDiscoveredUpdates(discovery);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 Logger.LogError("Programm-Updates im Hintergrund prüfen", ex);
                 retryOnPage = _currentPageKey == "Updates";
+                HealthUpdatesText.Text = "N/A";
             }
             finally { _updateOperations.CompleteDiscovery(); }
 
             if (retryOnPage)
                 await LoadWinget(forceRefresh: true);
+            else if (_cachedPackages == null && !_startupCancellation.IsCancellationRequested)
+                UpdateDashboardStatusSummary();
+        }
+
+        private void ApplyDiscoveredUpdates(WingetDiscoveryResult discovery)
+        {
+            _cachedPackages = discovery.Packages;
+            _incomparablePackages = discovery.IncomparablePackages;
+            _wingetColumns = discovery.Columns;
+
+            int visibleCount = GetVisibleUpdateCount() ?? 0;
+            HealthUpdatesText.Text = visibleCount == 0 ? Localization.T("Common.None") : visibleCount.ToString();
+            UpdateDashboardStatusSummary();
+            if (_currentPageKey == "Updates") RenderWingetPackages(_cachedPackages);
+        }
+
+        // Anzahl der angebotenen Updates ohne zurückgestellte und ignorierte.
+        // null bedeutet: Es liegt noch kein erfolgreiches Prüfergebnis vor.
+        private int? GetVisibleUpdateCount()
+        {
+            if (_cachedPackages == null) return null;
+            DateTime now = DateTime.UtcNow;
+            var hiddenIds = _settings.DeferredUpdates
+                .Where(entry => !entry.HiddenUntilUtc.HasValue || entry.HiddenUntilUtc > now)
+                .Select(entry => entry.PackageId)
+                .Concat(_settings.IgnoredUpdateIds)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return _cachedPackages.Count(package => !hiddenIds.Contains(package.Id));
         }
 
     }

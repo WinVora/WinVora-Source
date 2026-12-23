@@ -77,6 +77,7 @@ namespace WinVora
 
         private static SecurityComponentState ReadAntivirusState()
         {
+            bool defenderInactive = false;
             // Defender selbst ist die verlässlichste Quelle. SecurityCenter2
             // listet auf manchen Windows-Installationen zeitweise gar kein
             // Produkt auf und führte dadurch zu einem falschen „Nicht prüfbar“.
@@ -88,9 +89,12 @@ namespace WinVora
                 {
                     bool antivirusEnabled = Convert.ToBoolean(item["AntivirusEnabled"]);
                     bool realtimeEnabled = Convert.ToBoolean(item["RealTimeProtectionEnabled"]);
-                    return antivirusEnabled && realtimeEnabled
-                        ? SecurityComponentState.Active
-                        : SecurityComponentState.Partial;
+                    if (antivirusEnabled && realtimeEnabled)
+                        return SecurityComponentState.Active;
+
+                    // Ein anderes Virenschutzprogramm schaltet Defender ab.
+                    // Erst SecurityCenter2 zeigt, ob wirklich kein Schutz läuft.
+                    defenderInactive = true;
                 }
             }
             catch (Exception ex)
@@ -106,6 +110,10 @@ namespace WinVora
                 bool foundActiveProduct = false;
                 foreach (ManagementObject item in products.Get())
                 {
+                    // Der direkte Defenderstatus ist genauer als dieser Eintrag.
+                    if (defenderInactive &&
+                        (item["displayName"]?.ToString() ?? "").Contains("Defender", StringComparison.OrdinalIgnoreCase))
+                        continue;
                     foundProduct = true;
                     int productState = Convert.ToInt32(item["productState"]);
                     int realtimeState = (productState >> 8) & 0xFF;
@@ -122,6 +130,9 @@ namespace WinVora
             {
                 Logger.LogErrorOnce("Registrierten Virenschutzstatus lesen", ex);
             }
+
+            if (defenderInactive)
+                return SecurityComponentState.Partial;
 
             // Manche Windows-Systeme liefern weder über den Defender-Namespace
             // noch über SecurityCenter2 einen Datensatz. Der Dienststatus ist

@@ -36,7 +36,7 @@ namespace WinVora
                 panel.Children.Add(new Border
                 {
                     Padding = new Thickness(12, 9, 12, 9),
-                    CornerRadius = new CornerRadius(8),
+                    CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
                     Child = row
                 });
@@ -74,7 +74,7 @@ namespace WinVora
                 panel,
                 null,
                 en ? "Close" : "Schließen");
-            await dialog.ShowAsync();
+            await dialog.ShowThemedAsync();
         }
 
         private static async Task<(string Name, bool Ok, string Message)> CheckWingetAsync(

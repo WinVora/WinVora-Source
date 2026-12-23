@@ -45,6 +45,11 @@ namespace WinVora
             ["Settings.LightMode"] = ("Heller Modus", "Light Mode"),
             ["Settings.ColorScheme"] = ("Farbschema", "Color scheme"),
             ["Settings.UseMica"] = ("Mica-Hintergrund verwenden", "Use Mica background"),
+            ["Settings.Glass"] = ("Glaseffekt", "Glass effect"),
+            ["Settings.Glass.Off"] = ("Aus", "Off"),
+            ["Settings.Glass.Subtle"] = ("Dezent", "Subtle"),
+            ["Settings.Glass.Strong"] = ("Stark", "Strong"),
+            ["Settings.Glass.Hint"] = ("Bei ausgeschalteter Windows-Transparenz, hohem Kontrast oder Energiesparmodus zeigt WinVora deckende Flächen.", "With Windows transparency off, high contrast or energy saver, WinVora shows solid surfaces."),
             ["Settings.Animations"] = ("App-Animationen", "App animations"),
             ["Settings.On"] = ("An", "On"),
             ["Settings.Off"] = ("Aus", "Off"),
@@ -84,6 +89,7 @@ namespace WinVora
             ["Common.LoadingSystemInfo"] = ("Systeminfos werden geladen...", "Loading system info..."),
             ["Common.CheckingUpdates"] = ("Updates werden geprüft...", "Checking for updates..."),
             ["Common.Cancel"] = ("Abbrechen", "Cancel"),
+            ["Common.Close"] = ("Schließen", "Close"),
             ["Common.Export"] = ("Exportieren", "Export"),
             ["Common.Open"] = ("Öffnen", "Open"),
             ["Common.Action"] = ("Aktion", "Action"),
@@ -113,9 +119,6 @@ namespace WinVora
 
             // ---- Winget-Seite ----
             ["Winget.SearchPlaceholder"] = ("Update suchen...", "Search updates..."),
-            ["Winget.Publisher"] = ("Herausgeber", "Publisher"),
-            ["Winget.Size"] = ("Größe", "Size"),
-            ["Winget.Loading"] = ("wird geladen...", "loading..."),
 
             // ---- Kontakt ----
             ["Contact.Body"] = (
@@ -171,7 +174,7 @@ namespace WinVora
 
             // ---- Storage-Seite: Gruppen + Action-Bar ----
             ["Storage.TempFiles"] = ("Temporäre Dateien", "Temporary Files"),
-            ["Storage.RecycleDownloads"] = ("Papierkorb & Downloads", "Recycle Bin & Downloads"),
+            ["Storage.RecycleDownloads"] = ("Papierkorb & Windows-Updates", "Recycle Bin & Windows Updates"),
             ["Storage.SystemCaches"] = ("System-Caches", "System Caches"),
             ["Storage.ErrorLogs"] = ("Fehlerberichte & Logs", "Error Reports & Logs"),
             ["Storage.Browser"] = ("Browser", "Browser"),
@@ -185,7 +188,10 @@ namespace WinVora
             ["Uninstall.ExportCsvComma"] = ("Als CSV exportieren (Komma)", "Export as CSV (comma)"),
             ["Uninstall.ExportCsvSemicolon"] = ("Als CSV für deutsches Excel (Semikolon)", "Export as CSV for German Excel (semicolon)"),
         }.Concat(GetDashboardStrings()).Concat(GetAutostartStrings()).Concat(GetDialogStrings())
-         .Concat(GetPerformanceStrings()).Concat(GetUpdateStrings())
+         .Concat(GetPerformanceStrings()).Concat(GetProcessStrings()).Concat(GetUpdateStrings())
+         .Concat(GetAutomationStrings()).Concat(GetFileStrings()).Concat(GetMonitoringStrings()).Concat(GetTransferStrings()).Concat(GetSearchStrings())
+         .Concat(GetProblemStrings()).Concat(GetSensorStrings()).Concat(GetDiskUsageStrings())
+                .Concat(GetLeftoverStrings()).Concat(GetNetworkStrings()).Concat(GetIntroductionStrings())
          .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
 
         private static readonly HashSet<string> MissingKeys = new(StringComparer.Ordinal);

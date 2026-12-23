@@ -32,6 +32,13 @@ if ($performance -match 'AppDangerBrush') {
     $failures.Add('PC Check references the undefined AppDangerBrush resource.')
 }
 
+# GetElementVisual on a surface that also uses Translation makes WinUI count its offset twice
+# when hit testing. Pointer input then lands on the wrong sidebar entry.
+$softEdge = Get-Content -LiteralPath (Join-Path $ProjectRoot 'UI\SoftEdge.cs') -Raw
+if ($softEdge -match 'GetElementVisual\s*\(') {
+    $failures.Add('SoftEdge must not call GetElementVisual; it shifts hit testing on translated surfaces.')
+}
+
 if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Error $_ }
     exit 1

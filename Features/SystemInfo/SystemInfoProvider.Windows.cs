@@ -59,22 +59,24 @@ namespace WinVora
                     var installedOnRaw = mo["InstalledOn"]?.ToString();
                     if (string.IsNullOrWhiteSpace(installedOnRaw)) continue;
 
-                    // InstalledOn kommt von WMI meist bereits als lokalisiertes
-                    // Datum (kein CIM_DATETIME) - daher normales DateTime.TryParse.
-                    if (DateTime.TryParse(
-                            installedOnRaw,
-                            System.Globalization.CultureInfo.CurrentCulture,
-                            System.Globalization.DateTimeStyles.None,
-                            out var dt))
-                    {
-                        if (latest == null || dt > latest.Value)
-                            latest = dt;
-                    }
+                    if (TryParseInstalledOn(installedOnRaw, out var dt) &&
+                        (latest == null || dt > latest.Value))
+                        latest = dt;
                 }
 
                 s.LastUpdate = latest.HasValue ? latest.Value.ToString("yyyy-MM-dd") : "N/A";
             });
         }
+
+        // Windows liefert InstalledOn unabhängig von der Systemsprache im
+        // US-Format (Monat/Tag/Jahr). Mit der deutschen Kultur wurden daraus
+        // vertauschte oder gar keine Daten. Die Systemkultur bleibt nur als
+        // Rückfall für abweichende Windows-Versionen erhalten.
+        internal static bool TryParseInstalledOn(string value, out DateTime date) =>
+            DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out date) ||
+            DateTime.TryParse(value, System.Globalization.CultureInfo.CurrentCulture,
+                System.Globalization.DateTimeStyles.None, out date);
 
         // ================= CPU =================
         private static void FillDirectX(SystemInfoSnapshot s)

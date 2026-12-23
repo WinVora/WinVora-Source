@@ -38,7 +38,7 @@ namespace WinVora
         }
 
         public static bool NeedsExtendedVerification(WingetPackage package) =>
-            package.Id.Contains("GooglePlayGames", StringComparison.OrdinalIgnoreCase) ||
+            WingetVersionSchemes.IsAffected(package.Id) ||
             package.Name.Contains("Google Play Games", StringComparison.OrdinalIgnoreCase) ||
             package.Id.Contains("Claude", StringComparison.OrdinalIgnoreCase) ||
             package.Name.Contains("Claude", StringComparison.OrdinalIgnoreCase);

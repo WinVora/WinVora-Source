@@ -15,6 +15,43 @@ public sealed class CoreLogicTests
     }
 
     [DataTestMethod]
+    [DataRow(5d, 256L * 1024 * 1024, 1d * 1024 * 1024, 2, "Normal")]
+    [DataRow(20d, 256L * 1024 * 1024, 1d * 1024 * 1024, 2, "Elevated")]
+    [DataRow(5d, 4L * 1024 * 1024 * 1024, 1d * 1024 * 1024, 2, "High")]
+    public void ProcessAttentionUsesUnderstandableThresholds(
+        double cpu,
+        long ram,
+        double disk,
+        int connections,
+        string expected)
+    {
+        Assert.AreEqual(expected,
+            ProcessAnalysisService.EvaluateAttention(cpu, ram, disk, connections).ToString());
+    }
+
+    [TestMethod]
+    public void ProcessTerminationPolicyProtectsWindowsAndWinVora()
+    {
+        Assert.IsFalse(ProcessAnalysisService.CanTerminateProcess(4, "System", 999));
+        Assert.IsFalse(ProcessAnalysisService.CanTerminateProcess(123, "svchost", 999));
+        Assert.IsFalse(ProcessAnalysisService.CanTerminateProcess(999, "WinVora", 999));
+        Assert.IsTrue(ProcessAnalysisService.CanTerminateProcess(1234, "ExampleApp", 999));
+    }
+
+    [TestMethod]
+    public async Task ProcessAnalysisCapturesTheCurrentProcess()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        var service = new ProcessAnalysisService();
+        IReadOnlyList<ProcessUsageItem> items = await service.CaptureWithWarmupAsync(timeout.Token);
+
+        Assert.IsTrue(items.Count > 0);
+        Assert.IsTrue(items.Any(item => item.ProcessId == Environment.ProcessId));
+        Assert.IsTrue(items.All(item => item.CpuPercent is >= 0 and <= 100));
+        Assert.IsTrue(items.All(item => item.WorkingSetBytes >= 0 && item.DiskBytesPerSecond >= 0));
+    }
+
+    [DataTestMethod]
     [DataRow("0.8.5", "0.8.5-beta.2", true)]
     [DataRow("0.8.5-beta.2", "0.8.5-beta.1", true)]
     [DataRow("0.8.5-beta.1", "0.8.5-beta.2", false)]
@@ -117,6 +154,143 @@ public sealed class CoreLogicTests
         Assert.AreEqual(1, result.Packages.Count);
         Assert.AreEqual(expectedId, result.Packages[0].Id);
         Assert.AreEqual(expectedAvailable, result.Packages[0].Available);
+    }
+
+    [TestMethod]
+    public void WingetDiscoveryReadsSingleUpdateWithNarrowColumns()
+    {
+        // Bei nur einem Update sind die Spalten gerade so breit wie ihr Inhalt.
+        const string output =
+            "   - \r   \\ \r                    \r" +
+            "Name          Id            Version       Verfügbar     Quelle\r\n" +
+            "--------------------------------------------------------------\r\n" +
+            "Google Chrome Google.Chrome 139.0.7258.66 139.0.7258.67 winget\r\n" +
+            "1 Aktualisierungen verfügbar.\r\n";
+
+        WingetDiscoveryResult result = WingetDiscoveryService.ParseOutput(output);
+        Assert.AreEqual(1, result.Packages.Count);
+        Assert.AreEqual("Google Chrome", result.Packages[0].Name);
+        Assert.AreEqual("Google.Chrome", result.Packages[0].Id);
+        Assert.AreEqual("139.0.7258.66", result.Packages[0].Version);
+        Assert.AreEqual("139.0.7258.67", result.Packages[0].Available);
+        Assert.AreEqual("winget", result.Packages[0].Source);
+    }
+
+    [TestMethod]
+    public void WingetDiscoverySeparatesNarrowHeadersAndIgnoresNotes()
+    {
+        const string output =
+            "Name                 ID              Version Verfügbar Quelle\n" +
+            "---------------------------------------------------------------\n" +
+            "Demo App             Vendor.Demo     1.0     2.0       winget\n" +
+            "Zweites Programm 64  Vendor.Zweites  < 3.1   3.2       winget\n" +
+            "2 Aktualisierungen verfügbar.\n" +
+            "1 Pakete haben Versionsnummern, die nicht ermittelt werden können.\n";
+
+        WingetDiscoveryResult result = WingetDiscoveryService.ParseOutput(output);
+        CollectionAssert.AreEqual(
+            new[] { "Vendor.Demo", "Vendor.Zweites" },
+            result.Packages.Select(package => package.Id).ToArray());
+        Assert.AreEqual("2.0", result.Packages[0].Available);
+        Assert.AreEqual("< 3.1", result.Packages[1].Version);
+    }
+
+    [DataTestMethod]
+    [DataRow(0, "Successful")]
+    [DataRow(3010, "RestartRequired")]
+    [DataRow(1641, "RestartRequired")]
+    [DataRow(unchecked((int)0x8A150109), "RestartRequired")]
+    [DataRow(unchecked((int)0x8A15010C), "Cancelled")]
+    [DataRow(1602, "Cancelled")]
+    [DataRow(1603, "Failed")]
+    public void WingetExitCodesMapToTheRightStatus(int exitCode, string expected)
+    {
+        Assert.AreEqual(expected, WingetErrorTranslator.GetStatus(exitCode, restartRequired: false).ToString());
+    }
+
+    [TestMethod]
+    public void SuccessfulUpdateIsNotReportedAsConnectionProblem()
+    {
+        string success = WingetErrorTranslator.GetFriendlyMessage(
+            0, "Internet Download Manager installed", WingetUpdateStatus.Successful);
+        Assert.AreEqual(
+            WingetErrorTranslator.GetFriendlyMessage(0, "", WingetUpdateStatus.Successful), success);
+    }
+
+    [TestMethod]
+    public void BetaCheckPicksHighestVersionAndSkipsReleasesWithoutInstaller()
+    {
+        const string installer = "{\"name\":\"WinVora-Setup.exe\",\"browser_download_url\":\"https://example.invalid/s.exe\"}";
+        string json = "[" +
+            "{\"tag_name\":\"v0.9.1\",\"prerelease\":true,\"assets\":[]}," +
+            "{\"tag_name\":\"v0.8.6\",\"prerelease\":true,\"assets\":[" + installer + "]}," +
+            "{\"tag_name\":\"v0.9.0\",\"prerelease\":false,\"assets\":[" + installer + "]}]";
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        Assert.AreEqual("0.9.0", UpdateService.SelectNewestRelease(document.RootElement, "0.8.5")?.Version);
+        Assert.IsNull(UpdateService.SelectNewestRelease(document.RootElement, "1.0.0"));
+    }
+
+    [TestMethod]
+    public void AttachedDriveIsNotCountedAsFreedSpace()
+    {
+        var before = new PcStateSnapshot { DriveFreeBytes = new() { ["C:\\"] = 1000, ["D:\\"] = 7000 } };
+        var after = new PcStateSnapshot { DriveFreeBytes = new() { ["C:\\"] = 900, ["E:\\"] = 50000 } };
+        Assert.AreEqual(-100, PcChangesService.Compare(before, after).FreeSpaceDifferenceBytes);
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    public void InstalledOnIsReadAsUsDateOnGermanWindows()
+    {
+        var original = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            Assert.IsTrue(SystemInfoProvider.TryParseInstalledOn("8/9/2026", out DateTime first));
+            Assert.AreEqual(new DateTime(2026, 8, 9), first);
+            Assert.IsTrue(SystemInfoProvider.TryParseInstalledOn("12/13/2026", out DateTime second));
+            Assert.AreEqual(new DateTime(2026, 12, 13), second);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [DataTestMethod]
+    [DataRow("MsiExec.exe", "/I{11111111-2222-3333-4444-555555555555}", "/X{11111111-2222-3333-4444-555555555555}")]
+    [DataRow("MsiExec.exe", "/X{11111111-2222-3333-4444-555555555555} /qn", "/X{11111111-2222-3333-4444-555555555555} /qn")]
+    [DataRow("setup.exe", "/I{11111111-2222-3333-4444-555555555555}", "/I{11111111-2222-3333-4444-555555555555}")]
+    public void MsiUninstallCommandsRemoveInsteadOfRepair(string executable, string arguments, string expected)
+    {
+        Assert.AreEqual(expected, InstalledProgramsService.NormalizeMsiUninstallArguments(executable, arguments));
+    }
+
+    [TestMethod]
+    public void SensorValuesExpireByTheirOwnAge()
+    {
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var lifetime = TimeSpan.FromSeconds(2);
+        Assert.IsFalse(HardwareTelemetryService.AreSensorsFresh(null, now, lifetime));
+        Assert.IsTrue(HardwareTelemetryService.AreSensorsFresh(now.AddSeconds(-1), now, lifetime));
+        Assert.IsFalse(HardwareTelemetryService.AreSensorsFresh(now.AddSeconds(-3), now, lifetime));
+    }
+
+    [TestMethod]
+    public void StartupStateOfTheTaskManagerIsRecognized()
+    {
+        Assert.IsFalse(AutostartService.IsDisabledByWindows(null));
+        Assert.IsFalse(AutostartService.IsDisabledByWindows([2, 0, 0, 0]));
+        Assert.IsTrue(AutostartService.IsDisabledByWindows([3, 0, 0, 0]));
+        Assert.IsTrue(AutostartService.CommandTargetExists("rundll32.exe shell32.dll,Control_RunDLL"));
+        Assert.IsFalse(AutostartService.CommandTargetExists("\"C:\\Definitely Missing\\app.exe\" /tray"));
+    }
+
+    [TestMethod]
+    public void TakeownUsesTheAnswerOfTheWindowsLanguage()
+    {
+        Assert.AreEqual("J", StorageService.GetTakeownAnswers("de")[0]);
+        Assert.AreEqual("Y", StorageService.GetTakeownAnswers("en")[0]);
     }
 
     [TestMethod]

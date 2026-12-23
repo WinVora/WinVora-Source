@@ -14,12 +14,16 @@ namespace WinVora
     {
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string DisabledKey = @"Software\WinVora\DisabledStartup";
+        // Hier merkt sich Windows Einträge, die im Task-Manager oder in den
+        // Windows-Einstellungen deaktiviert wurden. Der Run-Eintrag bleibt dabei stehen.
+        private const string StartupApprovedKey =
+            @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
         public static List<AutostartEntry> GetEntries()
         {
             var result = new List<AutostartEntry>();
-            ReadKey(RunKey, true, result);
-            ReadKey(DisabledKey, false, result);
+            ReadRunEntries(result);
+            ReadDisabledEntries(result);
             result.Sort((left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
             return result;
         }
@@ -32,10 +36,21 @@ namespace WinVora
                 string targetPath = enabled ? RunKey : DisabledKey;
                 using var source = Registry.CurrentUser.OpenSubKey(sourcePath, writable: true);
                 using var target = Registry.CurrentUser.CreateSubKey(targetPath, writable: true);
-                string command = source?.GetValue(entry.Name)?.ToString() ?? entry.Command;
-                target.SetValue(entry.Name, command, RegistryValueKind.String);
+
+                // Beim Aktivieren kann der Eintrag noch unter Run stehen, wenn er
+                // nur im Task-Manager deaktiviert wurde. Dann bleibt er unverändert.
+                if (!enabled || target.GetValue(entry.Name) == null)
+                {
+                    object? stored = source?.GetValue(entry.Name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                    RegistryValueKind kind = stored != null && source!.GetValueKind(entry.Name) == RegistryValueKind.ExpandString
+                        ? RegistryValueKind.ExpandString
+                        : RegistryValueKind.String;
+                    target.SetValue(entry.Name, stored?.ToString() ?? entry.Command, kind);
+                }
+                if (target.GetValue(entry.Name) == null) return false;
                 source?.DeleteValue(entry.Name, throwOnMissingValue: false);
-                return string.Equals(target.GetValue(entry.Name)?.ToString(), command, StringComparison.Ordinal);
+                if (enabled) ClearWindowsApproval(entry.Name);
+                return true;
             }
             catch (Exception ex)
             {
@@ -48,11 +63,18 @@ namespace WinVora
         {
             try
             {
-                string keyPath = entry.Enabled ? RunKey : DisabledKey;
-                using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: true);
-                if (key == null) return false;
-                key.DeleteValue(entry.Name, throwOnMissingValue: false);
-                return key.GetValue(entry.Name) == null;
+                // Der Eintrag kann seit dem Laden der Liste umgeschaltet worden
+                // sein. Deshalb an beiden möglichen Speicherorten entfernen.
+                bool removed = true;
+                foreach (string keyPath in new[] { RunKey, DisabledKey })
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: true);
+                    if (key == null) continue;
+                    key.DeleteValue(entry.Name, throwOnMissingValue: false);
+                    removed &= key.GetValue(entry.Name) == null;
+                }
+                if (removed) ClearWindowsApproval(entry.Name);
+                return removed;
             }
             catch (Exception ex)
             {
@@ -62,17 +84,67 @@ namespace WinVora
         }
 
         public static bool CommandTargetExists(string command)
-            => TryGetCommandTargetPath(command, out string path) && File.Exists(path);
+            => TryGetCommandTargetPath(command, out string path) &&
+               // Lässt sich ein Befehl ohne vollständigen Pfad nicht auflösen, ist
+               // das kein Beleg für eine fehlende Datei. Nicht zum Löschen anbieten.
+               (File.Exists(path) || !Path.IsPathFullyQualified(path));
 
         public static bool TryGetCommandTargetPath(string command, out string path)
         {
             path = string.Empty;
             if (string.IsNullOrWhiteSpace(command)) return false;
             string expanded = Environment.ExpandEnvironmentVariables(command.Trim());
-            path = expanded.StartsWith('"')
-                ? expanded[1..].Split('"')[0]
-                : Regex.Match(expanded, @"^.*?\.(exe|cmd|bat|com)(?=\s|$)", RegexOptions.IgnoreCase).Value;
-            return !string.IsNullOrWhiteSpace(path);
+            if (expanded.StartsWith('"'))
+            {
+                path = expanded[1..].Split('"')[0];
+            }
+            else
+            {
+                path = Regex.Match(expanded, @"^.*?\.(exe|cmd|bat|com)(?=\s|$)", RegexOptions.IgnoreCase).Value;
+                if (path.Length == 0) path = FindPathWithoutExtension(expanded);
+            }
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            path = ResolveExecutable(path);
+            return true;
+        }
+
+        // Windows ergänzt ".exe" selbst und probiert bei Pfaden mit Leerzeichen
+        // ohne Anführungszeichen jede mögliche Trennstelle.
+        private static string FindPathWithoutExtension(string command)
+        {
+            for (int end = command.IndexOf(' '); end >= 0; end = command.IndexOf(' ', end + 1))
+            {
+                string candidate = command[..end];
+                if (File.Exists(candidate) || File.Exists(candidate + ".exe")) return candidate;
+            }
+            if (File.Exists(command) || File.Exists(command + ".exe")) return command;
+            return command.Split(' ', 2)[0];
+        }
+
+        private static string ResolveExecutable(string path)
+        {
+            string[] names = Path.HasExtension(path) ? new[] { path } : new[] { path, path + ".exe" };
+            var folders = new List<string>();
+            if (Path.IsPathFullyQualified(path))
+            {
+                folders.Add(string.Empty);
+            }
+            else
+            {
+                folders.Add(Environment.SystemDirectory);
+                folders.Add(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+                folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "")
+                    .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            }
+            foreach (string folder in folders)
+            {
+                foreach (string name in names)
+                {
+                    string candidate = Path.Combine(folder, name);
+                    if (File.Exists(candidate)) return candidate;
+                }
+            }
+            return path;
         }
 
         public static (string Publisher, bool Signed) GetFileIdentity(string command)
@@ -88,12 +160,37 @@ namespace WinVora
             catch { return (publisher, false); }
         }
 
-        private static void ReadKey(string path, bool enabled, List<AutostartEntry> result)
+        private static void ReadRunEntries(List<AutostartEntry> result)
         {
-            using var key = Registry.CurrentUser.OpenSubKey(path);
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            if (key == null) return;
+            using var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedKey);
+            foreach (string name in key.GetValueNames())
+                result.Add(new AutostartEntry(name, key.GetValue(name)?.ToString() ?? "",
+                    !IsDisabledByWindows(approved?.GetValue(name) as byte[])));
+        }
+
+        private static void ReadDisabledEntries(List<AutostartEntry> result)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(DisabledKey);
             if (key == null) return;
             foreach (string name in key.GetValueNames())
-                result.Add(new AutostartEntry(name, key.GetValue(name)?.ToString() ?? "", enabled));
+            {
+                // Manche Programme tragen sich selbst erneut unter Run ein. Dann
+                // zählt nur der aktuelle Eintrag und nicht die alte Kopie.
+                if (result.Exists(entry => entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
+                result.Add(new AutostartEntry(name, key.GetValue(name)?.ToString() ?? "", false));
+            }
+        }
+
+        // Das erste Byte ist gerade (2, 6) für aktiv und ungerade (3, 7) für deaktiviert.
+        internal static bool IsDisabledByWindows(byte[]? approval) =>
+            approval is { Length: > 0 } && (approval[0] & 1) == 1;
+
+        internal static void ClearWindowsApproval(string name)
+        {
+            using var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedKey, writable: true);
+            approved?.DeleteValue(name, throwOnMissingValue: false);
         }
     }
 }

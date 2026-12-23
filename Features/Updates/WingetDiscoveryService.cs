@@ -9,7 +9,14 @@ using System.Threading.Tasks;
 
 namespace WinVora
 {
-    internal sealed record WingetDiscoveryResult(List<WingetPackage> Packages, int[]? Columns);
+    internal sealed record WingetDiscoveryResult(List<WingetPackage> Packages, int[]? Columns)
+    {
+        // Von WinGet angeboten, aber kein Update: Die Versionen zählen verschieden.
+        public List<WingetPackage> IncomparablePackages { get; init; } = new();
+
+        // Die Nachprüfung braucht alles, was WinGet weiterhin anbietet.
+        public IEnumerable<WingetPackage> AllPackages => Packages.Concat(IncomparablePackages);
+    }
 
     internal static class WingetDiscoveryService
     {
@@ -48,7 +55,10 @@ namespace WinVora
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            return ParseOutput(result.StandardOutput, cancellationToken);
+            WingetDiscoveryResult discovery = ParseOutput(result.StandardOutput, cancellationToken);
+            foreach (WingetPackage package in discovery.IncomparablePackages)
+                Logger.Log($"Kein Update, Versionen nicht vergleichbar: {package.Name} [{package.Id}] installiert {package.Version}, WinGet nennt {package.Available}.");
+            return discovery;
         }
 
         internal static WingetDiscoveryResult ParseOutput(
@@ -64,6 +74,10 @@ namespace WinVora
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string line = AnsiSequence.Replace(rawLine.Replace("\b", "", StringComparison.Ordinal), "");
+                // Die Warteanimation überschreibt dieselbe Zeile per Wagenrücklauf.
+                // Nur der letzte Stand gehört zur Tabelle.
+                line = line.TrimEnd('\r');
+                line = line[(line.LastIndexOf('\r') + 1)..];
                 if (string.IsNullOrWhiteSpace(line))
                 {
                     if (hasRows) break;
@@ -75,17 +89,25 @@ namespace WinVora
                     continue;
                 }
                 if (columns == null) { headerLine = line; continue; }
-                if (!line.Contains("  ")) { if (hasRows) break; continue; }
-
-                var package = WingetTableParser.Parse(line, columns);
-                if (package != null && !string.IsNullOrWhiteSpace(package.Id))
+                // Nicht auf doppelte Leerzeichen prüfen: WinGet macht jede Spalte
+                // nur so breit wie nötig. Bei einem einzelnen Update steht deshalb
+                // oft überall nur ein Leerzeichen.
+                var package = WingetTableParser.ParseUpgradeRow(line, columns);
+                if (package != null)
                 {
                     packages.Add(package);
                     hasRows = true;
                 }
+                else if (hasRows && !line.Contains("  ", StringComparison.Ordinal))
+                {
+                    break;
+                }
             }
 
-            return new WingetDiscoveryResult(packages, columns);
+            // Hier trennen, damit Liste, Zähler, Automatik und Installation dasselbe sehen.
+            var incomparable = packages.Where(WingetVersionSchemes.AreIncomparable).ToList();
+            packages.RemoveAll(incomparable.Contains);
+            return new WingetDiscoveryResult(packages, columns) { IncomparablePackages = incomparable };
         }
 
         private static int[] GetColumnStarts(string separator, string header)
@@ -106,7 +128,12 @@ namespace WinVora
                 if (header[i] != ' ' && header[i - 1] == ' ' && header[i - 2] == ' ')
                     starts.Add(i);
             }
-            return starts.ToArray();
+            if (starts.Count >= 5) return starts.ToArray();
+
+            // Schmale Spalten sind nur durch ein Leerzeichen getrennt, etwa
+            // "Version Verfügbar Quelle". Die Überschriften sind einzelne Wörter.
+            int[] wordStarts = Regex.Matches(header, @"\S+").Select(match => match.Index).ToArray();
+            return wordStarts.Length is 4 or 5 ? wordStarts : starts.ToArray();
         }
     }
 }

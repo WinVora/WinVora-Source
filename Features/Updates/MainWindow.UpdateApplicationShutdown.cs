@@ -25,7 +25,7 @@ namespace WinVora
                 Localization.T("Update.ForceCloseAction"),
                 Localization.T("Common.Cancel"));
             dialog.DefaultButton = ContentDialogButton.Close;
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary)
                 return ApplicationCloseDecision.Cancelled;
 
             return UpdateApplicationShutdownService.ForceCloseForUpdate(packageId, packageName)

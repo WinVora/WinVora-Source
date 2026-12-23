@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 
 namespace WinVora
 {
@@ -12,33 +12,28 @@ namespace WinVora
     {
         public static async Task<bool> SaveTextAsync(Window owner, string suggestedName, string content)
         {
-            var picker = new FileSavePicker { SuggestedFileName = suggestedName };
+            var picker = new FileSavePicker(owner.AppWindow.Id) { SuggestedFileName = suggestedName };
             picker.FileTypeChoices.Add("Text", new[] { ".txt" });
-            WinRT.Interop.InitializeWithWindow.Initialize(
-                picker, WinRT.Interop.WindowNative.GetWindowHandle(owner));
             var file = await picker.PickSaveFileAsync();
             if (file == null) return false;
             await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             return true;
         }
 
-        public static async Task<bool> SaveJsonAsync(Window owner, string suggestedName, string content)
+        public static async Task<bool> SaveAsync(Window owner, string suggestedName, string typeName, string extension, string content)
         {
-            var picker = new FileSavePicker { SuggestedFileName = suggestedName };
-            picker.FileTypeChoices.Add("JSON", new[] { ".json" });
-            WinRT.Interop.InitializeWithWindow.Initialize(
-                picker, WinRT.Interop.WindowNative.GetWindowHandle(owner));
+            var picker = new FileSavePicker(owner.AppWindow.Id) { SuggestedFileName = suggestedName };
+            picker.FileTypeChoices.Add(typeName, new[] { extension });
             var file = await picker.PickSaveFileAsync();
             if (file == null) return false;
-            await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             return true;
         }
 
         public static async Task<bool> SaveCsvAsync(Window owner, string suggestedName, string content)
         {
-            var picker = new FileSavePicker { SuggestedFileName = suggestedName };
+            var picker = new FileSavePicker(owner.AppWindow.Id) { SuggestedFileName = suggestedName };
             picker.FileTypeChoices.Add("CSV", new[] { ".csv" });
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(owner));
             var file = await picker.PickSaveFileAsync();
             if (file == null) return false;
             await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -47,9 +42,8 @@ namespace WinVora
 
         public static async Task<bool> SaveSupportZipAsync(Window owner, string suggestedName, string report)
         {
-            var picker = new FileSavePicker { SuggestedFileName = suggestedName };
+            var picker = new FileSavePicker(owner.AppWindow.Id) { SuggestedFileName = suggestedName };
             picker.FileTypeChoices.Add("ZIP", new[] { ".zip" });
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(owner));
             var file = await picker.PickSaveFileAsync();
             if (file == null) return false;
 

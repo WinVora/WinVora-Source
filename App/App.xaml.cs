@@ -29,7 +29,7 @@ namespace WinVora
     /// </summary>
     public partial class App : Application
     {
-        private Window? _window;
+        private MainWindow? _window;
         private WinAppInstance? _mainInstance;
 
         /// <summary>
@@ -73,30 +73,52 @@ namespace WinVora
                 return;
             }
 
-            _mainInstance = WinAppInstance.FindOrRegisterForKey("WinVora.Main");
-            if (!_mainInstance.IsCurrent)
+            await ElevatedRestart.WaitForPreviousInstanceAsync(cmdArgs);
+            if (!await TryBecomeMainInstanceAsync())
             {
-                await _mainInstance.RedirectActivationToAsync(
-                    WinAppInstance.GetCurrent().GetActivatedEventArgs());
                 Environment.Exit(0);
                 return;
             }
 
-            _mainInstance.Activated += MainInstance_Activated;
-
             _window = new MainWindow();
-            _window.Activate();
+            if (!TrayLaunch.IsRequested(cmdArgs) || !_window.TryStartInTray())
+                _window.Activate();
+        }
+
+        private async Task<bool> TryBecomeMainInstanceAsync()
+        {
+            try
+            {
+                _mainInstance = WinAppInstance.FindOrRegisterForKey("WinVora.Main");
+                if (_mainInstance.IsCurrent)
+                {
+                    _mainInstance.Activated += MainInstance_Activated;
+                    return true;
+                }
+                await _mainInstance.RedirectActivationToAsync(WinAppInstance.GetCurrent().GetActivatedEventArgs())
+                    .AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (Exception ex)
+            {
+                // Läuft WinVora bereits als Administrator, darf ein normaler Start
+                // diese Instanz womöglich nicht ansprechen. Eine zweite öffnet er trotzdem nicht.
+                Logger.LogError("Laufende WinVora-Instanz ansprechen", ex);
+                return !ElevatedRestart.IsAnotherInstanceRunning();
+            }
+            return false;
         }
 
         private void MainInstance_Activated(object? sender, AppActivationArguments args)
         {
-            Window? window = _window;
+            MainWindow? window = _window;
             if (window == null) return;
-            window.DispatcherQueue.TryEnqueue(() =>
+            try
             {
-                window.AppWindow.Show();
-                window.Activate();
-            });
+                // Der Windows-Start soll eine bereits laufende Instanz nicht nach vorn holen.
+                if (args.Data is ILaunchActivatedEventArgs launch && TrayLaunch.IsRequested(launch.Arguments)) return;
+            }
+            catch (Exception ex) { Logger.LogErrorOnce("Startparameter der zweiten Instanz lesen", ex); }
+            window.DispatcherQueue.TryEnqueue(window.ShowFromTray);
         }
     }
 }

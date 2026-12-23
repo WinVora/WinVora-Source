@@ -10,10 +10,9 @@ namespace WinVora
     internal static class PcChangesUiBuilder
     {
         public static Border CreateMetric(
-            string title, string value, string glyph, string color,
+            string title, string value, string glyph, Brush accent,
             Brush foreground, Brush mutedForeground, Brush background, Brush border)
         {
-            var accent = new SolidColorBrush(ParseColor(color));
             var content = new StackPanel { Spacing = 10 };
             content.Children.Add(new FontIcon
             {
@@ -27,7 +26,7 @@ namespace WinVora
             content.Children.Add(new TextBlock { Text = title, FontSize = 13, Foreground = mutedForeground });
             return new Border
             {
-                CornerRadius = new CornerRadius(16), Padding = new Thickness(18), MinHeight = 118,
+                CornerRadius = new CornerRadius(UiMetrics.CardRadius), Padding = new Thickness(18), MinHeight = 118,
                 Background = background, BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0), Child = content
             };
@@ -65,18 +64,10 @@ namespace WinVora
             layout.Children.Add(openButton);
             return new Border
             {
-                CornerRadius = new CornerRadius(16), Padding = new Thickness(18), Background = background,
+                CornerRadius = new CornerRadius(UiMetrics.CardRadius), Padding = new Thickness(18), Background = background,
                 BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0), Child = layout
             };
-        }
-
-        private static Windows.UI.Color ParseColor(string value)
-        {
-            string hex = value.TrimStart('#');
-            return Windows.UI.Color.FromArgb(255,
-                Convert.ToByte(hex[..2], 16), Convert.ToByte(hex.Substring(2, 2), 16),
-                Convert.ToByte(hex.Substring(4, 2), 16));
         }
     }
 }

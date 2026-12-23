@@ -33,9 +33,6 @@ namespace WinVora
             int hiddenCount = packages.Count(package => hiddenIds.Contains(package.Id));
             packages = packages.Where(package => !hiddenIds.Contains(package.Id)).ToList();
             _settings.Save();
-            var publisherLabel = Localization.T("Winget.Publisher");
-            var sizeLabel = Localization.T("Winget.Size");
-            var loadingLabel = Localization.T("Winget.Loading");
 
             if (hiddenCount > 0)
             {
@@ -44,7 +41,7 @@ namespace WinVora
                     Text = en ? "Postponed and ignored updates" : "Zurückgestellte und ignorierte Updates",
                     FontSize = 17,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Margin = new Thickness(0, 0, 0, 4)
+                    Margin = new Thickness(2, 0, 0, 8)
                 });
                 foreach (var deferred in _settings.DeferredUpdates.ToList())
                 {
@@ -71,8 +68,7 @@ namespace WinVora
                         Header = package?.Name ?? deferred.PackageId,
                         Description = until,
                         HeaderIcon = new FontIcon { Glyph = "\uE823" },
-                        Content = hiddenActions,
-                        CornerRadius = new CornerRadius(12)
+                        Content = hiddenActions
                     });
                 }
                 foreach (var ignoredId in _settings.IgnoredUpdateIds.ToList())
@@ -99,8 +95,7 @@ namespace WinVora
                         Header = package?.Name ?? ignoredId,
                         Description = en ? "Permanently ignored" : "Dauerhaft ignoriert",
                         HeaderIcon = new FontIcon { Glyph = "\uE823" },
-                        Content = ignoredActions,
-                        CornerRadius = new CornerRadius(12)
+                        Content = ignoredActions
                     });
                 }
             }
@@ -109,6 +104,7 @@ namespace WinVora
             {
                 PageSubtitle.Text = en ? "No updates available" : "Keine Updates verfügbar";
                 HealthUpdatesText.Text = Localization.T("Common.None");
+                UpdateDashboardStatusSummary();
                 _wingetSelectAllState = false;
                 UpdateWingetSelectAllAppearance();
 
@@ -118,6 +114,7 @@ namespace WinVora
                     en ? "No program updates were found." : "Es wurden keine Programm-Updates gefunden.",
                     en ? "Check again" : "Erneut prüfen",
                     async () => await LoadWinget(forceRefresh: true)));
+                AddIncomparableVersionNotes();
                 return;
             }
 
@@ -139,21 +136,18 @@ namespace WinVora
             {
                 var toggle = new CheckBox
                 {
-                    IsChecked = _viewState.IsUpdateSelected(pkg.Id),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    MinWidth = 22,
-                    Padding = new Thickness(0)
+                    IsChecked = _viewState.IsUpdateSelected(pkg.Id)
                 };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle,
                     en ? $"Select update for {pkg.Name}" : $"Update für {pkg.Name} auswählen");
-                var baseDescription = UpdateUiBuilder.VersionSummary(pkg, en);
 
                 var deferButton = new Button
                 {
                     Content = "⋯",
                     Width = 40,
                     Height = 34,
-                    Padding = new Thickness(0)
+                    Padding = new Thickness(0),
+                    Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
                 ToolTipService.SetToolTip(deferButton,
                     en ? "Postpone or ignore update" : "Update zurückstellen oder ignorieren");
@@ -175,7 +169,8 @@ namespace WinVora
                 {
                     Content = en ? "Details" : "Details",
                     Height = 34,
-                    Padding = new Thickness(10, 4, 10, 4)
+                    Padding = new Thickness(10, 4, 10, 4),
+                    Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
                 ToolTipService.SetToolTip(detailsButton, en ? "Show technical package details" : "Technische Paketdetails anzeigen");
                 var detailsText = new TextBlock
@@ -191,16 +186,10 @@ namespace WinVora
                 var statusText = new TextBlock
                 {
                     Text = en ? "Ready" : "Bereit",
-                    FontSize = 11,
-                    Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"],
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                var statusBadge = new Border
-                {
-                    Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"],
-                    CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(8, 4, 8, 4),
-                    Child = statusText
+                    FontSize = 12,
+                    Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 4, 0)
                 };
                 _wingetStatusBadges[pkg.Id] = statusText;
 
@@ -215,54 +204,33 @@ namespace WinVora
                 _wingetCardProgressBars[pkg.Id] = cardProgress;
 
                 var cardActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                cardActions.Children.Add(statusBadge);
+                cardActions.Children.Add(statusText);
                 cardActions.Children.Add(detailsButton);
                 cardActions.Children.Add(deferButton);
 
                 var cardContent = new StackPanel
                 {
-                    Spacing = 8,
-                    MinWidth = 230
+                    Spacing = 8
                 };
                 cardContent.Children.Add(cardActions);
                 cardContent.Children.Add(cardProgress);
-
-                var compactHeader = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 10,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                compactHeader.Children.Add(toggle);
-                var packageNameText = new TextBlock
-                {
-                    Text = pkg.Name,
-                    FontSize = 15,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    MaxWidth = 300,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    TextWrapping = TextWrapping.NoWrap
-                };
-                ToolTipService.SetToolTip(packageNameText, pkg.Name);
-                compactHeader.Children.Add(packageNameText);
 
                 bool requiresElevation = WingetElevationPolicy.RequiresElevationBeforeInstall(pkg.Id) ||
                                          _settings.ElevatedUpdateIds.Contains(pkg.Id, StringComparer.OrdinalIgnoreCase);
                 bool requiresShutdown = WingetElevationPolicy.RequiresApplicationShutdown(pkg.Id) ||
                                         _settings.ShutdownUpdateIds.Contains(pkg.Id, StringComparer.OrdinalIgnoreCase);
                 string requirementHint = requiresElevation && requiresShutdown
-                    ? (en ? " · Closes app · Administrator approval" : " · Schließt App · Administratorbestätigung")
+                    ? (en ? "Closes app  ·  Administrator approval" : "Schließt App  ·  Administratorbestätigung")
                     : requiresElevation
-                        ? (en ? " · Administrator approval" : " · Administratorbestätigung")
+                        ? (en ? "Administrator approval" : "Administratorbestätigung")
                         : requiresShutdown
-                            ? (en ? " · Closes app" : " · Schließt App")
+                            ? (en ? "Closes app" : "Schließt App")
                             : string.Empty;
+                var summaryText = new TextBlock { Text = UpdateUiBuilder.Summary(pkg, null, null, requirementHint) };
 
                 var card = new ToolkitControls.SettingsCard
                 {
-                    Header = compactHeader,
-                    Description = $"{baseDescription}     {sizeLabel.ToUpperInvariant()}  {loadingLabel}     {publisherLabel.ToUpperInvariant()}  {loadingLabel}{requirementHint}",
+                    Header = CommonUiBuilder.CreateSelectableHeader(toggle, pkg.Name, summaryText, RootGrid.Resources),
                     HeaderIcon = new FontIcon { Glyph = "\uE7B8" }, // Platzhalter-App-Icon
                     Content = cardContent,
                     Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
@@ -270,8 +238,8 @@ namespace WinVora
                     BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                     Tag = detailsText
                 };
-                card.MinHeight = 88;
-                card.Padding = new Thickness(14, 10, 14, 10);
+                card.MinHeight = 68;
+                card.Padding = new Thickness(16, 11, 16, 11);
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(card,
                     en ? $"Available update for {pkg.Name}" : $"Verfügbares Update für {pkg.Name}");
 
@@ -285,19 +253,15 @@ namespace WinVora
                 toggle.Unchecked += (_, __) => UpdateSelectionVisual();
 
                 ContentArea.Children.Add(card);
-                _wingetRows.Add((pkg, toggle, card, baseDescription));
+                _wingetRows.Add((pkg, toggle, card, summaryText, requirementHint));
             }
 
-            _wingetNoResultsText = new TextBlock
-            {
-                Text = en ? "No updates match your search." : "Keine Updates passen zu deiner Suche.",
-                FontSize = 14,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"],
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 20, 0, 0),
-                Visibility = Visibility.Collapsed
-            };
+            _wingetNoResultsText = MakeEmptyState("\uE721",
+                Localization.T("Search.NoUpdates"), Localization.T("Search.TryOther"));
+            _wingetNoResultsText.Visibility = Visibility.Collapsed;
             ContentArea.Children.Add(_wingetNoResultsText);
+            AddIncomparableVersionNotes();
+            ListGroup.Refresh(ContentArea);
             UpdateWingetSelectionButton();
 
             // Herausgeber und Größe laufen im Hintergrund nach (winget show pro Paket),
@@ -308,6 +272,20 @@ namespace WinVora
             // Programme (es werden nur Updates aufgelistet) - wir suchen sie anhand
             // des Namens in der Registry und extrahieren ihr echtes Icon.
             _ = LoadWingetIconsInBackground(_wingetRows.ToList());
+        }
+
+        // Diese Programme stehen nicht in der Liste, sollen aber nicht wortlos fehlen.
+        private void AddIncomparableVersionNotes()
+        {
+            foreach (WingetPackage package in _incomparablePackages)
+                ContentArea.Children.Add(new TextBlock
+                {
+                    Text = Localization.F("Update.IncomparableVersions", package.Name, package.Version, package.Available),
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
+                    Margin = new Thickness(4, 12, 4, 0)
+                });
         }
 
         private void DeferUpdate(WingetPackage package, int? days)
@@ -335,9 +313,10 @@ namespace WinVora
             }
             _settings.Save();
             if (_cachedPackages != null) RenderWingetPackages(_cachedPackages);
+            bool en = Localization.CurrentLanguage == "en";
             ShowUndoInfo(days.HasValue
-                ? $"{package.Name} wurde für {days.Value} Tag(e) zurückgestellt."
-                : $"{package.Name} wird dauerhaft ignoriert.", () =>
+                ? (en ? $"{package.Name} was postponed for {days.Value} day(s)." : $"{package.Name} wurde für {days.Value} Tag(e) zurückgestellt.")
+                : (en ? $"{package.Name} will be ignored permanently." : $"{package.Name} wird dauerhaft ignoriert."), () =>
                 {
                     _settings.DeferredUpdates.RemoveAll(entry => entry.PackageId.Equals(package.Id, StringComparison.OrdinalIgnoreCase));
                     _settings.IgnoredUpdateIds.RemoveAll(id => id.Equals(package.Id, StringComparison.OrdinalIgnoreCase));

@@ -87,11 +87,11 @@ namespace WinVora
             if (alreadySeen && summary.HasChanges)
                 DashChangesText.Text = en ? "Changes reviewed" : "Änderungen angesehen";
 
-            AddChangeMetric(en ? "Installed" : "Installiert", summary.InstalledPrograms, "\uE710", 0, 0, "#4CD973");
-            AddChangeMetric(en ? "Removed" : "Entfernt", summary.RemovedPrograms, "\uE74D", 0, 1, "#FF6B6B");
-            AddChangeMetric(en ? "Updated" : "Aktualisiert", summary.UpdatedPrograms, "\uE895", 0, 2, "#8B7CF6");
-            AddChangeMetric(en ? "New startup items" : "Neue Autostarts", summary.AddedStartupEntries, "\uE768", 1, 0, "#F5B942");
-            AddChangeMetric(en ? "Removed startup items" : "Entfernte Autostarts", summary.RemovedStartupEntries, "\uE711", 1, 1, "#9AA0AA");
+            AddChangeMetric(en ? "Installed" : "Installiert", summary.InstalledPrograms, "\uE710", 0, 0, "AppSuccessBrush");
+            AddChangeMetric(en ? "Removed" : "Entfernt", summary.RemovedPrograms, "\uE74D", 0, 1, "AppErrorBrush");
+            AddChangeMetric(en ? "Updated" : "Aktualisiert", summary.UpdatedPrograms, "\uE895", 0, 2, "AppAccentBrushLight");
+            AddChangeMetric(en ? "New startup items" : "Neue Autostarts", summary.AddedStartupEntries, "\uE768", 1, 0, "AppWarningBrush");
+            AddChangeMetric(en ? "Removed startup items" : "Entfernte Autostarts", summary.RemovedStartupEntries, "\uE711", 1, 1, "AppNeutralStatusBrush");
             string storageDifference = summary.FreeSpaceDifferenceBytes switch
             {
                 < 0 => $"−{StorageService.FormatBytes(-summary.FreeSpaceDifferenceBytes)}",
@@ -99,7 +99,7 @@ namespace WinVora
                 _ => "0 B"
             };
             AddChangeMetric(en ? "Free space" : "Freier Speicher", storageDifference, "\uEDA2", 1, 2,
-                summary.FreeSpaceDifferenceBytes < 0 ? "#F5B942" : "#4CD973");
+                summary.FreeSpaceDifferenceBytes < 0 ? "AppWarningBrush" : "AppSuccessBrush");
 
             if (summary.StorageGrowth.Count == 0)
             {
@@ -156,7 +156,7 @@ namespace WinVora
         {
             while (ChangesSummaryPanel.RowDefinitions.Count <= row)
                 ChangesSummaryPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var card = PcChangesUiBuilder.CreateMetric(title, value, glyph, color,
+            var card = PcChangesUiBuilder.CreateMetric(title, value, glyph, (SolidColorBrush)RootGrid.Resources[color],
                 (Brush)RootGrid.Resources["AppForegroundBrush"],
                 (Brush)RootGrid.Resources["AppMutedForegroundBrush"],
                 (Brush)RootGrid.Resources["AppCardSurfaceBrush"],

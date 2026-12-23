@@ -42,14 +42,33 @@ namespace WinVora
             using var doc = JsonDocument.Parse(json);
             if (includePrerelease)
             {
-                foreach (var release in doc.RootElement.EnumerateArray())
-                {
-                    var candidate = ParseRelease(release, currentVersion, allowPrerelease: true, requireNewer: true);
-                    if (candidate != null) return candidate;
-                }
-                return null;
+                return SelectNewestRelease(doc.RootElement, currentVersion);
             }
             return ParseRelease(doc.RootElement, currentVersion, allowPrerelease: false, requireNewer: true);
+        }
+
+        // GitHub sortiert nach Datum, nicht nach Version. Außerdem darf ein gerade
+        // angelegtes Release ohne hochgeladenen Installer ältere, installierbare
+        // Versionen nicht verdecken.
+        internal static UpdateInfo? SelectNewestRelease(JsonElement releases, string currentVersion)
+        {
+            UpdateInfo? newest = null;
+            InvalidDataException? missingInstaller = null;
+            foreach (var release in releases.EnumerateArray())
+            {
+                try
+                {
+                    var candidate = ParseRelease(release, currentVersion, allowPrerelease: true, requireNewer: true);
+                    if (candidate != null && (newest == null || IsNewerVersion(candidate.Version, newest.Version)))
+                        newest = candidate;
+                }
+                catch (InvalidDataException ex)
+                {
+                    missingInstaller ??= ex;
+                }
+            }
+            if (newest == null && missingInstaller != null) throw missingInstaller;
+            return newest;
         }
 
         public static async Task<UpdateInfo> GetLatestStableReleaseAsync(

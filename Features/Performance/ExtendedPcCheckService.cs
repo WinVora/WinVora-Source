@@ -36,7 +36,23 @@ namespace WinVora
             ref int checks, HardwareTelemetrySnapshot telemetry, CancellationToken token)
         {
             var readings = telemetry.Sensors;
-            if (readings.Storage.Count > 0)
+            var drives = DriveHealthService.Read()
+                .Select(drive => (Drive: drive, Result: DriveHealthEvaluator.Evaluate(drive)))
+                .Where(item => item.Result.State != DriveHealthState.Unknown).ToList();
+            if (drives.Count > 0)
+            {
+                checks++;
+                var problems = drives.Where(item => item.Result.State != DriveHealthState.Healthy).ToList();
+                foreach (var (drive, result) in problems)
+                    findings.Add(new PerformanceFinding(
+                        Localization.F("Drive.CheckTitle", drive.Name),
+                        MainWindow.DescribeDriveIssue(result.Issue, drive),
+                        result.State == DriveHealthState.Critical ? PerformanceFindingSeverity.Critical : PerformanceFindingSeverity.Warning,
+                        Localization.T("Performance.OpenHardwareDetails"), "System", "\uEDA2"));
+                if (problems.Count == 0) passed.Add(Localization.T("Performance.PassStorageHealth"));
+            }
+            // Ohne Angaben von Windows bleiben die Sensoren der Hardwarebibliothek.
+            else if (readings.Storage.Count > 0)
             {
                 checks++;
                 var hot = readings.Storage.Where(s => s.Temperature >= 70).ToList();
@@ -149,12 +165,16 @@ namespace WinVora
             ref int checks, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            using var searcher = Search(@"root\CIMV2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0 AND ConfigManagerErrorCode <> 22");
-            var names = searcher.Get().Cast<ManagementObject>().Select(m => m["Name"]?.ToString()).Where(n => !string.IsNullOrWhiteSpace(n)).Take(5).ToList();
+            IReadOnlyList<DeviceProblem> devices = DeviceProblemReader.Read(token);
             checks++;
-            if (names.Count > 0)
-                findings.Add(Finding("Performance.DeviceErrorsTitle", "Performance.DeviceErrorsDetail",
-                    PerformanceFindingSeverity.Warning, "Performance.OpenDeviceManager", "DeviceManager", "\uE7BA", names.Count, string.Join(", ", names)));
+            if (devices.Count > 0)
+                findings.Add(Finding(devices.Count == 1 ? "Problems.DevicesTitleOne" : "Problems.DevicesTitle", "Problems.DevicesSummary",
+                    devices.Any(device => DeviceProblemCatalog.Rate(device.Code) != ProblemUrgency.Low)
+                        ? PerformanceFindingSeverity.Warning : PerformanceFindingSeverity.Info,
+                    "Problems.ShowDetails", "DeviceProblems", "\uE7BA",
+                    devices.Count, string.Join(", ", devices.Take(4).Select(MainWindow.DescribeDeviceName)
+                        .GroupBy(name => name).Select(group => group.Count() > 1 ? $"{group.Key} ({group.Count()}×)" : group.Key)))
+                    with { Devices = devices });
             else passed.Add(Localization.T("Performance.PassDevices"));
         }
 
@@ -202,13 +222,24 @@ namespace WinVora
             ref int checks, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            string since = ManagementDateTimeConverter.ToDmtfDateTime(DateTime.Now.AddDays(-7));
-            using var searcher = Search(@"root\CIMV2", $"SELECT RecordNumber FROM Win32_NTLogEvent WHERE Logfile='System' AND SourceName='Microsoft-Windows-WHEA-Logger' AND TimeGenerated >= '{since}'");
-            int count = searcher.Get().Cast<ManagementObject>().Take(100).Count();
+            IReadOnlyList<HardwareErrorGroup> groups = HardwareErrorReader.ReadGroups(token);
             checks++;
-            if (count > 0)
-                findings.Add(Finding("Performance.WheaTitle", "Performance.WheaDetail",
-                    PerformanceFindingSeverity.Critical, "Performance.OpenEventViewer", "EventViewerSystem", "\uEA39", count));
+            if (groups.Count > 0)
+            {
+                bool fatal = groups.Any(group => group.Outcome == HardwareErrorOutcome.Fatal);
+                findings.Add(Finding(fatal ? "Problems.WheaTitleFatal" : "Problems.WheaTitleCorrected",
+                    fatal ? "Problems.WheaSummaryFatal" : "Problems.WheaSummaryCorrected",
+                    groups.Max(group => group.Urgency) switch
+                    {
+                        ProblemUrgency.High => PerformanceFindingSeverity.Critical,
+                        ProblemUrgency.Medium => PerformanceFindingSeverity.Warning,
+                        _ => PerformanceFindingSeverity.Info
+                    },
+                    "Problems.ShowDetails", "HardwareErrors", "\uE950",
+                    groups.Sum(group => group.Events.Count),
+                    string.Join(", ", groups.Select(group => Localization.T($"Problems.Component{group.Component}")).Distinct()))
+                    with { HardwareErrors = groups });
+            }
             else passed.Add(Localization.T("Performance.PassWhea"));
         }
 

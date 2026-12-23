@@ -63,6 +63,12 @@ namespace WinVora
             }
         }
 
+        public static void BringToFront(Window window)
+        {
+            try { SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)); }
+            catch (Exception ex) { Logger.LogErrorOnce("Hauptfenster nach vorn holen", ex); }
+        }
+
         public static void PlaceWindow(
             Window owner,
             Window child,

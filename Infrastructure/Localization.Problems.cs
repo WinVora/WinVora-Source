@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+
+namespace WinVora
+{
+    public static partial class Localization
+    {
+        private static IReadOnlyDictionary<string, (string De, string En)> GetProblemStrings() =>
+            new Dictionary<string, (string De, string En)>
+            {
+                ["Problems.ShowDetails"] = ("Verständlich erklären", "Explain this"),
+                ["Problems.Back"] = ("Zurück zum PC-Check", "Back to PC Check"),
+                ["Problems.WheaTitleCorrected"] = ("Windows hat Hardwarefehler korrigiert", "Windows corrected hardware errors"),
+                ["Problems.WheaTitleFatal"] = ("Windows meldet schwerwiegende Hardwarefehler", "Windows reports serious hardware errors"),
+                ["Problems.WheaSummaryCorrected"] = ("{0} Meldungen in den letzten sieben Tagen. Bereich: {1}. Alle wurden im laufenden Betrieb korrigiert.", "{0} reports during the last seven days. Area: {1}. All of them were corrected while the PC was running."),
+                ["Problems.WheaSummaryFatal"] = ("{0} Meldungen in den letzten sieben Tagen. Bereich: {1}. Mindestens eine konnte nicht korrigiert werden.", "{0} reports during the last seven days. Area: {1}. At least one could not be corrected."),
+                ["Problems.ComponentPcie"] = ("PCI-Express-Verbindung", "PCI Express connection"),
+                ["Problems.ComponentProcessor"] = ("Prozessor", "Processor"),
+                ["Problems.ComponentMemory"] = ("Arbeitsspeicher", "Memory"),
+                ["Problems.ComponentUnknown"] = ("Nicht näher benannt", "Not specified"),
+                ["Problems.OutcomeCorrected"] = ("{0}: korrigierter Fehler", "{0}: corrected error"),
+                ["Problems.OutcomeFatal"] = ("{0}: schwerwiegender Fehler", "{0}: serious error"),
+                ["Problems.UrgencyLow"] = ("Nicht dringend", "Not urgent"),
+                ["Problems.UrgencyMedium"] = ("Bald ansehen", "Look into it soon"),
+                ["Problems.UrgencyHigh"] = ("Dringend", "Urgent"),
+                ["Problems.Occurrences"] = ("{0}× in den letzten 7 Tagen, zuletzt am {1}. In den 23 Tagen davor: {2}×.", "{0}× in the last 7 days, most recently on {1}. In the 23 days before: {2}×."),
+                ["Problems.Meaning"] = ("Was das bedeutet", "What it means"),
+                ["Problems.Affected"] = ("Betroffen", "Affected"),
+                ["Problems.Steps"] = ("Was du tun kannst", "What you can do"),
+                ["Problems.Limits"] = ("Was die Daten nicht zeigen", "What the data does not show"),
+                ["Problems.Technical"] = ("Technische Angaben", "Technical details"),
+                ["Problems.ConnectedVia"] = ("Anschluss: {0}\nDaran angeschlossen: {1}", "Port: {0}\nConnected to it: {1}"),
+                ["Problems.Connection"] = ("Anschluss: {0}", "Port: {0}"),
+
+                ["Problems.PcieCorrected"] = ("Beim Datenaustausch über PCI Express kam etwas fehlerhaft an. Die Hardware hat es selbst bemerkt und korrigiert, zum Beispiel durch erneutes Senden. Dabei gehen keine Daten verloren. Vereinzelt kommt das auch auf gesunden PCs vor.", "Something arrived damaged while data was transferred over PCI Express. The hardware noticed and corrected it by itself, for example by sending it again. No data is lost. This occasionally happens on healthy PCs too."),
+                ["Problems.PcieFatal"] = ("Eine PCI-Express-Verbindung hatte einen Fehler, den die Hardware nicht korrigieren konnte. Das kann zu Abstürzen, Aussetzern oder einem plötzlichen Neustart führen.", "A PCI Express connection had an error the hardware could not correct. This can cause crashes, dropouts or a sudden restart."),
+                ["Problems.ProcessorCorrected"] = ("Der Prozessor hat einen internen Fehler erkannt und selbst korrigiert. Windows läuft normal weiter. Wiederholt sich das, arbeitet der Prozessor womöglich nicht ganz stabil.", "The processor detected an internal error and corrected it by itself. Windows keeps running normally. If it repeats, the processor may not be fully stable."),
+                ["Problems.ProcessorFatal"] = ("Der Prozessor hat einen Fehler gemeldet, den er nicht korrigieren konnte. Meist stürzt der PC dabei ab oder startet neu, und Windows trägt die Meldung beim nächsten Start nach.", "The processor reported an error it could not correct. The PC usually crashes or restarts, and Windows records the report at the next start."),
+                ["Problems.MemoryCorrected"] = ("Im Arbeitsspeicher wurde ein fehlerhafter Wert erkannt und korrigiert. Wiederholt sich das, kann ein Speichermodul unzuverlässig sein.", "A wrong value in memory was detected and corrected. If it repeats, a memory module may be unreliable."),
+                ["Problems.MemoryFatal"] = ("Im Arbeitsspeicher ist ein Fehler aufgetreten, der nicht korrigiert werden konnte. Das kann Abstürze und beschädigte Dateien verursachen.", "A memory error occurred that could not be corrected. This can cause crashes and damaged files."),
+                ["Problems.UnknownCorrected"] = ("Windows hat einen korrigierten Hardwarefehler gespeichert, nennt aber kein betroffenes Bauteil.", "Windows recorded a corrected hardware error but does not name the affected part."),
+                ["Problems.UnknownFatal"] = ("Windows hat einen schwerwiegenden Hardwarefehler gespeichert, nennt aber kein betroffenes Bauteil.", "Windows recorded a serious hardware error but does not name the affected part."),
+
+                ["Problems.PcieSteps"] = ("Läuft der PC sonst stabil, musst du nichts tun. Schau in ein paar Wochen noch einmal nach.\nHalte den Grafiktreiber und das BIOS des Mainboards aktuell.\nBei Bildaussetzern oder Abstürzen: PC ausschalten, Netzstecker ziehen und prüfen, ob die Karte und ein mögliches Verlängerungskabel fest sitzen.\nIst etwas übertaktet, stelle es testweise auf die Standardwerte zurück.", "If the PC is otherwise stable, you do not need to do anything. Check again in a few weeks.\nKeep the graphics driver and the motherboard BIOS up to date.\nIf the picture drops out or the PC crashes: turn the PC off, unplug it, and check that the card and any riser cable are seated firmly.\nIf anything is overclocked, return it to default values as a test."),
+                ["Problems.ProcessorSteps"] = ("Nimm Übertaktung und Undervolting testweise zurück, auch schnelle Speicherprofile wie XMP oder EXPO.\nPrüfe, ob es für dein Mainboard ein neueres BIOS gibt.\nAchte unter Last auf die Temperatur des Prozessors.\nTritt der Fehler mit Standardwerten weiter auf, wende dich an den Händler oder Hersteller.", "Undo overclocking and undervolting as a test, including fast memory profiles such as XMP or EXPO.\nCheck whether a newer BIOS is available for your motherboard.\nWatch the processor temperature under load.\nIf the error keeps occurring at default values, contact the retailer or manufacturer."),
+                ["Problems.MemorySteps"] = ("Sichere wichtige Dateien.\nSchalte schnelle Speicherprofile wie XMP oder EXPO testweise im BIOS aus.\nSuche im Startmenü nach „Windows-Speicherdiagnose“ und lass den Test beim nächsten Neustart laufen.\nMeldet der Test Fehler, prüfe die Speichermodule einzeln oder lass sie prüfen.", "Back up important files.\nTurn off fast memory profiles such as XMP or EXPO in the BIOS as a test.\nSearch the Start menu for “Windows Memory Diagnostic” and let the test run at the next restart.\nIf the test reports errors, check the memory modules one at a time or have them checked."),
+                ["Problems.UnknownSteps"] = ("Öffne die Ereignisanzeige und sieh dir die Meldung an.\nHalte BIOS und Treiber aktuell.\nBei Abstürzen: Übertaktung zurücknehmen und Temperaturen beobachten.", "Open Event Viewer and look at the report.\nKeep the BIOS and drivers up to date.\nIf the PC crashes: undo overclocking and watch the temperatures."),
+
+                ["Problems.PcieLimits"] = ("Die Meldung nennt den Anschluss, aber nicht die Ursache. Ob es an der Karte, am Steckplatz, am Mainboard oder an der Stromversorgung liegt, lässt sich daraus nicht ablesen.", "The report names the port, not the cause. It cannot tell whether the card, the slot, the motherboard or the power supply is responsible."),
+                ["Problems.ProcessorLimits"] = ("Die Meldung beweist keinen defekten Prozessor. Auch zu niedrige Spannung, Übertaktung oder ein BIOS-Fehler kommen infrage.", "The report does not prove that the processor is defective. Low voltage, overclocking or a BIOS issue are also possible."),
+                ["Problems.MemoryLimits"] = ("Welches Speichermodul betroffen ist, lässt sich nur mit einem Test sicher feststellen.", "Only a test can reliably show which memory module is affected."),
+                ["Problems.UnknownLimits"] = ("WinVora kann hier keine Ursache nennen, weil Windows nur Rohdaten gespeichert hat.", "WinVora cannot name a cause because Windows only stored raw data."),
+
+                ["Problems.PcieReceiver"] = ("Empfangsfehler auf der Leitung", "Receiver error on the link"),
+                ["Problems.PcieBadPacket"] = ("beschädigtes Datenpaket", "damaged data packet"),
+                ["Problems.PcieReplay"] = ("Daten mussten erneut gesendet werden", "data had to be sent again"),
+                ["Problems.PcieAdvisory"] = ("gemeldeter Fehler ohne Folgen", "advisory error without consequences"),
+                ["Problems.PcieInternal"] = ("korrigierter interner Fehler", "corrected internal error"),
+                ["Problems.TechEvent"] = ("Ereignis-ID: {0}", "Event ID: {0}"),
+                ["Problems.TechSource"] = ("Gemeldet durch: {0}", "Reported by: {0}"),
+                ["Problems.TechKind"] = ("Fehlerart: {0}", "Error type: {0}"),
+                ["Problems.TechLocation"] = ("Bus, Gerät, Funktion: {0}", "Bus, device, function: {0}"),
+                ["Problems.TechDevice"] = ("Hardware-ID: {0}", "Hardware ID: {0}"),
+                ["Problems.TechTimes"] = ("Zeitpunkte: {0}", "Times: {0}"),
+                ["Problems.SourceOther"] = ("Quelle {0}", "source {0}"),
+
+                ["Problems.DevicesTitleOne"] = ("Ein Gerät braucht Aufmerksamkeit", "One device needs attention"),
+                ["Problems.DevicesTitle"] = ("Mehrere Geräte brauchen Aufmerksamkeit", "Several devices need attention"),
+                ["Problems.DevicesSummary"] = ("Anzahl: {0}. {1}", "Count: {0}. {1}"),
+                ["Problems.UnnamedDevice"] = ("Unbekanntes Gerät", "Unknown device"),
+                ["Problems.DeviceVendor"] = ("{0} von {1}", "{0} by {1}"),
+                ["Problems.DeviceCode"] = ("Code {0} im Geräte-Manager · {1}", "Code {0} in Device Manager · {1}"),
+                ["Problems.ChipsetHint"] = ("Solche Einträge gehören meist zum Chipsatz des Mainboards. Dann hilft das Chipsatz-Treiberpaket von der Supportseite deines PC- oder Mainboardherstellers. Funktioniert sonst alles, ist es nicht eilig.", "Such entries usually belong to the motherboard chipset. In that case, the chipset driver package from the support page of your PC or motherboard manufacturer helps. If everything else works, there is no rush."),
+
+                ["Device.NoDriver"] = ("Für dieses Gerät ist kein Treiber installiert. Windows erkennt es, kann es aber nicht benutzen.", "No driver is installed for this device. Windows detects it but cannot use it."),
+                ["Device.NoDriverStep"] = ("Sieh unter Windows Update bei „Erweiterte Optionen“ und „Optionale Updates“ nach. Sonst findest du den Treiber beim Hersteller des PCs, Mainboards oder Geräts.", "Check Windows Update under “Advanced options” and “Optional updates”. Otherwise you can find the driver at the manufacturer of the PC, motherboard or device."),
+                ["Device.Driver"] = ("Der Treiber oder seine Einstellungen sind unvollständig, beschädigt oder ließen sich nicht laden.", "The driver or its settings are incomplete, damaged or could not be loaded."),
+                ["Device.DriverStep"] = ("Starte den PC neu. Bleibt der Fehler, installiere den aktuellen Treiber des Herstellers.", "Restart the PC. If the error remains, install the current driver from the manufacturer."),
+                ["Device.Start"] = ("Das Gerät ließ sich nicht starten. Häufige Gründe sind ein unpassender Treiber oder ein kurzzeitiges Problem.", "The device could not start. Common reasons are an unsuitable driver or a temporary problem."),
+                ["Device.StartStep"] = ("Trenne ein externes Gerät kurz oder starte den PC neu. Hilft das nicht, aktualisiere den Treiber.", "Briefly disconnect an external device or restart the PC. If that does not help, update the driver."),
+                ["Device.Reported"] = ("Das Gerät hat selbst ein Problem gemeldet und wurde von Windows angehalten.", "The device itself reported a problem and was stopped by Windows."),
+                ["Device.ReportedStep"] = ("Schließe ein externes Gerät an einem anderen Anschluss an oder starte den PC neu. Kommt der Fehler wieder, aktualisiere den Treiber. Danach kommt auch ein Defekt infrage.", "Connect an external device to another port or restart the PC. If the error returns, update the driver. After that, a defect is also possible."),
+                ["Device.Restart"] = ("Windows muss neu starten, damit das Gerät wieder richtig arbeitet.", "Windows needs to restart before the device works properly again."),
+                ["Device.RestartStep"] = ("Speichere deine Arbeit und starte den PC neu.", "Save your work and restart the PC."),
+                ["Device.Resources"] = ("Dem Gerät fehlen Speicher oder Systemadressen, die Windows ihm zuteilen müsste.", "The device lacks memory or system addresses that Windows needs to assign to it."),
+                ["Device.ResourcesStep"] = ("Starte den PC neu und trenne testweise nicht benötigte Geräte. Ein BIOS-Update kann ebenfalls helfen.", "Restart the PC and disconnect devices you do not need as a test. A BIOS update can also help."),
+                ["Device.Missing"] = ("Windows findet das Gerät gerade nicht. Es ist womöglich nicht angeschlossen oder nicht vollständig installiert.", "Windows cannot find the device right now. It may not be connected or not fully installed."),
+                ["Device.MissingStep"] = ("Prüfe Kabel und Stromversorgung. Brauchst du das Gerät nicht mehr, kannst du den Eintrag ignorieren.", "Check the cable and power supply. If you no longer need the device, you can ignore the entry."),
+                ["Device.Firmware"] = ("Das Gerät ist im BIOS oder UEFI ausgeschaltet.", "The device is turned off in the BIOS or UEFI."),
+                ["Device.FirmwareStep"] = ("Ist das Absicht, musst du nichts tun. Sonst lässt es sich im BIOS oder UEFI wieder einschalten.", "If this is intentional, you do not need to do anything. Otherwise it can be turned on again in the BIOS or UEFI."),
+                ["Device.Removed"] = ("Das Gerät wurde zum sicheren Entfernen vorbereitet, steckt aber noch.", "The device was prepared for safe removal but is still connected."),
+                ["Device.RemovedStep"] = ("Ziehe es ab. Zum Weiterbenutzen schließe es danach wieder an.", "Unplug it. To keep using it, connect it again."),
+                ["Device.Blocked"] = ("Windows blockiert den Treiber, weil er als unsicher gilt oder keine gültige Signatur hat.", "Windows blocks the driver because it is considered unsafe or has no valid signature."),
+                ["Device.BlockedStep"] = ("Installiere einen neueren Treiber direkt vom Hersteller. Schalte den Schutz von Windows dafür nicht ab.", "Install a newer driver directly from the manufacturer. Do not turn off Windows protection for this."),
+                ["Device.Other"] = ("Windows meldet ein Problem mit diesem Gerät. Eine genauere Beschreibung steht im Geräte-Manager in den Eigenschaften des Geräts.", "Windows reports a problem with this device. A more detailed description is available in Device Manager under the device properties."),
+                ["Device.OtherStep"] = ("Starte den PC neu und aktualisiere den Treiber, falls der Hinweis bleibt.", "Restart the PC and update the driver if the notice remains."),
+            };
+    }
+}

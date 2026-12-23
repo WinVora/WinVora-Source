@@ -148,6 +148,11 @@ namespace WinVora
 
             if (runningBrowsers.Count == 0) return "";
 
+            if (Localization.CurrentLanguage == "en")
+                return $"\n\nNote: {string.Join(" and ", runningBrowsers)} is currently running - " +
+                       "some cache files are in use and will be skipped. " +
+                       "Close the browser first for a complete cleanup.";
+
             return $"\n\nHinweis: {string.Join(" und ", runningBrowsers)} läuft gerade - " +
                    "einige Cache-Dateien sind dadurch in Benutzung und werden übersprungen. " +
                    "Für eine vollständige Bereinigung den Browser vorher schließen.";

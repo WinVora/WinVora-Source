@@ -27,6 +27,9 @@ namespace WinVora
                         Visit(toggle.OnContent);
                         Visit(toggle.OffContent);
                         return;
+                    case ComboBox comboBox:
+                        Visit(comboBox.Header);
+                        return;
                     case ContentControl contentControl:
                         Visit(contentControl.Content);
                         return;

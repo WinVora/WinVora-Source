@@ -53,7 +53,7 @@ namespace WinVora
             {
                 Width = 46,
                 Height = 46,
-                CornerRadius = new CornerRadius(13),
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                 Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"],
                 Child = new FontIcon { Glyph = "\uE81C", FontSize = 21, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] }
             });
@@ -72,6 +72,162 @@ namespace WinVora
 
             panel.Children.Add(MakeChangelogCard(
     $"Version {CurrentVersion}",
+    "• Bugfixes: Google Play Spiele wird nicht mehr endlos als Update angeboten. WinGet nennt dort die Nummer des Installationsprogramms statt der App-Version, die Updates-Seite erklärt das jetzt",
+    "• Bug fixes: Google Play Games is no longer offered as an update over and over. WinGet lists the installer's number there instead of the app version, and the Updates page now explains this"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.8",
+    "• Bugfixes: In der Seitenleiste reagiert wieder genau der Eintrag unter dem Mauszeiger, bisher war es der darüber",
+    "• Bug fixes: The sidebar again responds to exactly the entry under the mouse pointer, not the one above it"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.7",
+    "• Neue Funktionen: Der PC-Check erklärt Hardwarefehler und Geräte mit Problemen verständlich und nennt ungefährliche nächste Schritte\n" +
+    "• Neue Funktionen: Die Speicherplatz-Übersicht zeigt für Laufwerke und Ordner, was den meisten Platz belegt, samt der größten Dateien\n" +
+    "• Neue Funktionen: Nach einer Deinstallation findet WinVora auch Reste in AppData, ProgramData und im Startmenü, Ordner kommen nur nach Bestätigung in den Papierkorb\n" +
+    "• Neue Funktionen: Der Netzwerk-Check sagt, ob es am PC, am Router, an DNS oder am Internetzugang hakt\n" +
+    "• Neue Funktionen: Eine kurze, überspringbare Einführung für neue Nutzer, jederzeit in den Einstellungen unter Wartung\n" +
+    "• Verbesserungen: Fehlen CPU-Temperatur, Takt oder Leistung, erklärt WinVora den Grund und bietet einen Neustart als Administrator an, wenn der helfen kann\n" +
+    "• Bugfixes: „Installationspfad fehlt“ erscheint nicht mehr, wenn der Pfad in Anführungszeichen eingetragen ist\n" +
+    "• Bugfixes: Dialoge zeigen die runden Knöpfe jetzt zuverlässig, auch im hellen Farbschema",
+    "• New features: PC check explains hardware errors and problem devices in plain language and suggests safe next steps\n" +
+    "• New features: Disk usage shows what takes up the most space on drives and in folders, including the largest files\n" +
+    "• New features: After an uninstall, WinVora also finds leftovers in AppData, ProgramData and the Start menu. Folders only go to the Recycle Bin after you confirm\n" +
+    "• New features: Network check tells you whether the problem is the PC, the router, DNS or the internet connection\n" +
+    "• New features: A short introduction for new users that can be skipped and is always available in Settings under Maintenance\n" +
+    "• Improvements: If CPU temperature, clock or power is missing, WinVora explains why and offers to restart as administrator when that can help\n" +
+    "• Bug fixes: “Install path missing” no longer appears when the path is registered in quotation marks\n" +
+    "• Bug fixes: Dialogs now reliably show their rounded buttons, including in the light theme"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.6",
+    "• Verbesserungen: Dezentere Farben, Hintergrund, Karten und Seitenleiste sind wieder nahezu neutral\n" +
+    "• Verbesserungen: Violett steht nur noch für Wichtiges wie den aktiven Eintrag, Hauptknöpfe, Schalter und Links\n" +
+    "• Verbesserungen: Im hellen Farbschema sind Karten weiß und der Hintergrund hellgrau",
+    "• Improvements: More subtle colors, the background, cards and sidebar are almost neutral again\n" +
+    "• Improvements: Violet is now reserved for what matters, such as the active entry, main buttons, switches and links\n" +
+    "• Improvements: In the light theme, cards are white and the background is light gray"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.5",
+    "• Verbesserungen: Abgerundete Ecken sind überall weich, eine sanfte Lichtkante ersetzt die dünne Linie am Rand\n" +
+    "• Verbesserungen: Ein ruhiger, fließender Hintergrund in den bekannten Violetttönen verbindet alle Fenster\n" +
+    "• Verbesserungen: Karten sind leichter, Listen hängen zusammen und Knöpfe haben eine einheitliche runde Form\n" +
+    "• Verbesserungen: Seiten, Markierung und Werte bewegen sich weicher und richten sich nach den Animationseffekten von Windows\n" +
+    "• Verbesserungen: Farbige Texte sind auf Karten besser lesbar\n" +
+    "• Bugfixes: Autostart, Prozesse und Verlauf springen beim Scrollen nicht mehr zum Suchfeld zurück",
+    "• Improvements: Rounded corners are smooth everywhere, a soft light edge replaces the thin outline\n" +
+    "• Improvements: A calm, flowing background in the familiar violet tones connects all windows\n" +
+    "• Improvements: Cards are lighter, lists belong together and buttons share one rounded shape\n" +
+    "• Improvements: Pages, marker and values move more smoothly and follow the animation effects setting in Windows\n" +
+    "• Improvements: Colored text is easier to read on cards\n" +
+    "• Bug fixes: Startup, Processes and History no longer jump back to the search box while scrolling"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.4",
+    "• Neue Funktionen: Seitenleiste, Kopfzeilen, Suche, Dialoge und Hinweise erscheinen als schwebendes Glas, die Farben bleiben gleich\n" +
+    "• Neue Funktionen: Unter Darstellung lässt sich der Glaseffekt auf Aus, Dezent oder Stark stellen\n" +
+    "• Verbesserungen: Der Inhalt scrollt weich unter der Kopfzeile durch und nutzt das Fenster bis zum unteren Rand\n" +
+    "• Verbesserungen: Die Markierung in der Seitenleiste und in den Einstellungen gleitet zum neuen Eintrag\n" +
+    "• Verbesserungen: Ohne Windows-Transparenz, bei hohem Kontrast und im Energiesparmodus bleiben alle Flächen deckend\n" +
+    "• Bugfixes: Der Fokusrahmen erscheint nur noch bei Bedienung mit der Tastatur\n" +
+    "• Bugfixes: Der mögliche Speichergewinn entspricht jetzt der Summe der angezeigten Gruppen\n" +
+    "• Bugfixes: Dialoge folgen dem in WinVora gewählten Farbschema\n" +
+    "• Bugfixes: Häkchen, der Knopf „PC-Bericht“ und „Öffnen“ auf den Dashboard-Karten sind einheitlich",
+    "• New features: The sidebar, page headers, search, dialogs and notices appear as floating glass while the colors stay the same\n" +
+    "• New features: The glass effect can be set to Off, Subtle or Strong under Appearance\n" +
+    "• Improvements: Content scrolls softly beneath the page header and uses the window down to its bottom edge\n" +
+    "• Improvements: The marker in the sidebar and in Settings glides to the new entry\n" +
+    "• Improvements: Without Windows transparency, in high contrast and in energy saver, all surfaces stay solid\n" +
+    "• Bug fixes: The focus frame only appears when using the keyboard\n" +
+    "• Bug fixes: The possible storage gain now matches the sum of the groups shown\n" +
+    "• Bug fixes: Dialogs follow the color scheme chosen in WinVora\n" +
+    "• Bug fixes: Check marks, the “PC report” button and “Open” on the dashboard cards are consistent"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.3",
+    "• Verbesserungen: Das Dashboard nennt oben zuerst den wichtigsten Punkt und bietet direkt den passenden nächsten Schritt an\n" +
+    "• Verbesserungen: Die Karte „Speicherplatz“ zeigt die Belegung als Balken und fällt bei wenig freiem Platz auf\n" +
+    "• Verbesserungen: Einstellungen stehen kompakt in Zeilen, zurücksetzen lässt sich jeder Bereich in seiner Kopfzeile\n" +
+    "• Verbesserungen: Updates und installierte Programme lassen sich als ruhige Listen mit Kästchen an fester Stelle überfliegen\n" +
+    "• Verbesserungen: Autostart zeigt aktive Einträge zuerst und braucht weniger Platz\n" +
+    "• Verbesserungen: Im Verlauf sind Filter und Aktionen getrennt, die Uhrzeit steht ohne doppeltes Datum\n" +
+    "• Verbesserungen: Je Bereich ist nur noch die wichtigste Aktion farbig hervorgehoben\n" +
+    "• Verbesserungen: Dashboard-Karten sind mit der Tastatur erreichbar, Kontakt und Ko-fi auch im schmalen Fenster\n" +
+    "• Bugfixes: Hinweise wie „Administratorbestätigung“ verschwinden bei Updates nicht mehr nach dem Laden der Details",
+    "• Improvements: The dashboard names the most important point first and offers the matching next step\n" +
+    "• Improvements: The storage card shows usage as a bar and stands out when little space is left\n" +
+    "• Improvements: Settings are arranged in compact rows, and each section can be reset from its header\n" +
+    "• Improvements: Updates and installed programs are calm lists with checkboxes in a fixed place\n" +
+    "• Improvements: Startup lists active entries first and needs less space\n" +
+    "• Improvements: History separates filters from actions and shows the time without repeating the date\n" +
+    "• Improvements: Only the most important action in each area is highlighted in color\n" +
+    "• Improvements: Dashboard cards can be reached by keyboard, and Contact and Ko-fi also in narrow windows\n" +
+    "• Bug fixes: Notes such as “Administrator approval” no longer disappear from updates once details have loaded"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.2",
+    "• Neue Funktionen: Suche mit Strg+K findet Seiten, Funktionen, Einstellungen, Programme und verfügbare Updates\n" +
+    "• Neue Funktionen: Autostart zeigt auch Einträge für alle Benutzer, Autostart-Ordner und geplante Aufgaben\n" +
+    "• Neue Funktionen: Auf Wunsch läuft WinVora im Infobereich weiter und erledigt einmal pro Woche gewählte Aufgaben\n" +
+    "• Neue Funktionen: Wiederherstellungspunkt erstellen, auf Wunsch auch als Angebot vor größeren Änderungen\n" +
+    "• Neue Funktionen: Doppelte Dateien finden und in den Papierkorb verschieben\n" +
+    "• Neue Funktionen: Verlaufskurven für Auslastung und Temperatur sowie Zustandskarten für Laufwerke\n" +
+    "• Neue Funktionen: PC-Umzug mit Programmliste und PC-Bericht als HTML-Datei\n" +
+    "• Verbesserungen: Seitenleiste mit Gruppen, in der alle Seiten ohne Scrollen Platz finden\n" +
+    "• Verbesserungen: Einheitliche Karten, Lade- und Leerzustände sowie besser lesbare Farben im Hellmodus\n" +
+    "• Verbesserungen: Namen für die Sprachausgabe in der Seitenleiste, auch in der schmalen Symbolleiste\n" +
+    "• Bugfixes: Bei Updates steht wieder der Herausgeber statt einer Webadresse\n" +
+    "• Bugfixes: Einstellungen lassen sich auch über den Namen von Auswahlfeldern finden",
+    "• New features: Search with Ctrl+K finds pages, functions, settings, programs and available updates\n" +
+    "• New features: Startup also shows entries for all users, startup folders and scheduled tasks\n" +
+    "• New features: WinVora can keep running in the notification area and handle chosen tasks once a week\n" +
+    "• New features: Create a restore point, optionally offered before larger changes\n" +
+    "• New features: Find duplicate files and move them to the Recycle Bin\n" +
+    "• New features: Usage and temperature charts plus health cards for drives\n" +
+    "• New features: PC transfer with a program list, and a PC report as an HTML file\n" +
+    "• Improvements: Grouped sidebar that fits all pages without scrolling\n" +
+    "• Improvements: Consistent cards, loading and empty states, and more readable colors in light mode\n" +
+    "• Improvements: Screen reader names in the sidebar, including the narrow icon bar\n" +
+    "• Bug fixes: Updates show the publisher again instead of a web address\n" +
+    "• Bug fixes: Settings can also be found by the name of a selection box"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.1",
+    "• Updates: Ein einzelnes verfügbares Update wird jetzt zuverlässig erkannt\n" +
+    "• Updates: Ein nötiger Neustart zählt bei Administrator-Installationen nicht mehr als Fehler\n" +
+    "• Updates: Erneute Versuche laufen geordnet innerhalb des Updatevorgangs\n" +
+    "• Dashboard: „Alles in Ordnung“ erscheint erst nach einer erfolgreichen Update-Prüfung\n" +
+    "• Live-Werte: GPU-Auslastung und Temperaturen frieren bei kurzen Intervallen nicht mehr ein\n" +
+    "• Live-Werte: Fehler bei der Sensormessung nach dem PC-Check behoben\n" +
+    "• Bereinigung: Delivery Optimization verwendet den richtigen Ordner; Windows.old lässt sich auch auf deutschem Windows bereinigen\n" +
+    "• Autostart: Im Task-Manager deaktivierte Programme werden richtig angezeigt und lassen sich wieder aktivieren\n" +
+    "• Deinstallation: MSI-Programme öffnen die Deinstallation statt der Reparatur\n" +
+    "• Sicherheit: Virenschutz anderer Hersteller wird bei deaktiviertem Defender erkannt\n" +
+    "• Bugfixes: Abstürze durch gleichzeitig geöffnete Dialoge wurden behoben",
+    "• Updates: A single available update is now detected reliably\n" +
+    "• Updates: A required restart no longer counts as an error for administrator installations\n" +
+    "• Updates: Retries now run in order within the update process\n" +
+    "• Dashboard: “Everything looks good” only appears after a successful update check\n" +
+    "• Live values: GPU usage and temperatures no longer freeze at short intervals\n" +
+    "• Live values: Fixed an error in sensor readings after the PC check\n" +
+    "• Cleanup: Delivery Optimization uses the correct folder; Windows.old can also be cleaned up on German Windows\n" +
+    "• Startup: Programs disabled in Task Manager are shown correctly and can be enabled again\n" +
+    "• Uninstall: MSI programs open the uninstaller instead of the repair dialog\n" +
+    "• Security: Third-party antivirus software is detected when Defender is disabled\n" +
+    "• Bug fixes: Crashes caused by dialogs opening at the same time were fixed"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.5-beta.4",
     "• Sicherheit: Systembefehle und geschützte Bereinigungen prüfen jetzt zuverlässig Timeout, Abbruch und Rückgabecode\n" +
     "• Sicherheit: Firewall, Defender und Windows-Aktivierung werden genauer und unabhängig voneinander bewertet\n" +
     "• Zuverlässigkeit: WinGet-Fehler werden auch dann erkannt, wenn keine technische Fehlermeldung ausgegeben wird\n" +
@@ -755,23 +911,22 @@ namespace WinVora
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Content = panel
             };
+            panel.Margin = new Thickness(0, 0, 0, 28);
             scrollViewer.Resources["ScrollBarSize"] = 16d;
             scrollViewer.Resources["ScrollBarVerticalThumbMinWidth"] = 10d;
 
-            var contentHost = new Grid { Padding = new Thickness(28, 18, 18, 28) };
+            var contentHost = new Grid { Padding = new Thickness(28, 18, 18, 0) };
             contentHost.Children.Add(scrollViewer);
             Grid.SetRow(contentHost, 1);
-
-            var divider = MakeTitleBarDivider();
-            Grid.SetRow(divider, 0);
 
             var titleLabel = MakeTitleBarLabel(Localization.T("Changelog.WindowTitle"));
             Grid.SetRow(titleLabel, 0);
 
             root.Children.Add(contentHost);
-            root.Children.Add(divider);
             root.Children.Add(titleLabel);
 
+            AmbientBackground.Attach(root);
+            InteractionEffects.Attach(root, () => FullMotion);
             changelogWindow.Content = root;
             StyleDarkWindow(changelogWindow, _settings.ChangelogWindowWidth, _settings.ChangelogWindowHeight);
             WindowActivationService.PlaceWindow(this, changelogWindow,
@@ -790,7 +945,7 @@ namespace WinVora
             var card = new Border
             {
                 Visibility = _visibleChangelogCardCount <= 4 ? Visibility.Visible : Visibility.Collapsed,
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
                 Padding = new Thickness(20),
                 Background = isCurrent
                     ? (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"]
@@ -824,7 +979,7 @@ namespace WinVora
                 };
                 badges.Children.Add(new Border
                 {
-                    CornerRadius = new CornerRadius(7),
+                    CornerRadius = new CornerRadius(UiMetrics.BadgeRadius),
                     Padding = new Thickness(9, 4, 9, 4),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay30"],
                     Child = new TextBlock
@@ -839,7 +994,7 @@ namespace WinVora
                 {
                     badges.Children.Add(new Border
                     {
-                        CornerRadius = new CornerRadius(7),
+                        CornerRadius = new CornerRadius(UiMetrics.BadgeRadius),
                         Padding = new Thickness(9, 4, 9, 4),
                         Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"],
                         Child = new TextBlock

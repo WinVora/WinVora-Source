@@ -23,6 +23,10 @@ namespace WinVora
         private static readonly SemaphoreSlim RefreshGate = new(1, 1);
         private static readonly object CacheLock = new();
         private static HardwareTelemetrySnapshot? _cached;
+        // Eigener Zeitstempel für echte Sensormessungen. CPU-/RAM-Ticks dürfen
+        // das Alter übernommener Sensorwerte nicht verjüngen, sonst frieren
+        // GPU-Auslastung und Temperaturen bei kurzen Intervallen ein.
+        private static DateTime? _sensorsReadUtc;
         private static readonly TimeSpan NormalSensorCacheLifetime = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan SlowSystemSensorCacheLifetime = TimeSpan.FromSeconds(5);
         private static bool _slowSensorMode;
@@ -68,7 +72,7 @@ namespace WinVora
                 TimeSpan lifetime = _slowSensorMode
                     ? SlowSystemSensorCacheLifetime
                     : NormalSensorCacheLifetime;
-                bool fresh = _cached != null && DateTime.UtcNow - _cached.CapturedUtc < lifetime;
+                bool fresh = _cached != null && AreSensorsFresh(_sensorsReadUtc, DateTime.UtcNow, lifetime);
                 // Auch ein Sensor-Tick darf einen ausreichend frischen Wert
                 // wiederverwenden. Auf langsameren PCs wird die native
                 // Hardwarebibliothek dadurch höchstens alle fünf Sekunden
@@ -77,6 +81,7 @@ namespace WinVora
                     sensors = _cached!.Sensors.Clone();
             }
 
+            DateTime? sensorsReadUtc = null;
             cancellationToken.ThrowIfCancellationRequested();
             // CPU/RAM sind sofort verfügbar. Die deutlich schwerere native
             // Sensorbibliothek wird erst bei einem echten Sensor-Tick geladen.
@@ -86,6 +91,7 @@ namespace WinVora
             {
                 var sensorTimer = Stopwatch.StartNew();
                 sensors = HardwareMonitorService.GetReadings(extendedSensors);
+                sensorsReadUtc = DateTime.UtcNow;
                 sensorTimer.Stop();
                 if (sensorTimer.ElapsedMilliseconds >= 500 && !_slowSensorMode)
                 {
@@ -99,12 +105,24 @@ namespace WinVora
                     Logger.Log("Sensorhardware reagiert wieder schnell; normales Sensorintervall wird verwendet.");
                 }
             }
+            if (sensors == null)
+            {
+                // Reiner CPU-/RAM-Tick mit abgelaufenen Sensorwerten: die
+                // letzten bekannten Werte behalten, aber nicht als frisch werten.
+                lock (CacheLock) sensors = _cached?.Sensors.Clone();
+            }
             sensors ??= new HardwareReadings();
             cancellationToken.ThrowIfCancellationRequested();
 
             var snapshot = new HardwareTelemetrySnapshot(
                 cpu, ram, ramUsedGb, ramTotalGb, sensors.Clone(), DateTime.UtcNow);
-            lock (CacheLock) _cached = snapshot;
+            lock (CacheLock)
+            {
+                _cached = snapshot;
+                if (sensorsReadUtc.HasValue) _sensorsReadUtc = sensorsReadUtc;
+            }
+            TelemetryHistory.Shared.Record(Environment.TickCount64, cpu, ram,
+                sensors.GpuLoadPercent, sensors.CpuTemperature, sensors.GpuTemperature);
             timer.Stop();
             if (timer.ElapsedMilliseconds >= 250)
             {
@@ -115,6 +133,14 @@ namespace WinVora
                     $"verwaltet: {GC.GetTotalMemory(false) / 1024d / 1024d:0.0} MB)");
             }
             return Clone(snapshot);
+        }
+
+        internal static bool AreSensorsFresh(DateTime? readUtc, DateTime nowUtc, TimeSpan lifetime)
+        {
+            if (!readUtc.HasValue) return false;
+            TimeSpan age = nowUtc - readUtc.Value;
+            // Ein negatives Alter entsteht, wenn die Systemuhr zurückgestellt wurde.
+            return age >= TimeSpan.Zero && age < lifetime;
         }
 
         public static HardwareTelemetrySnapshot GetSnapshot(
@@ -131,6 +157,7 @@ namespace WinVora
             lock (CacheLock)
             {
                 _cached = null;
+                _sensorsReadUtc = null;
                 _slowSensorMode = false;
             }
             HardwareMonitorService.Shutdown();

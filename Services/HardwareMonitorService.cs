@@ -43,30 +43,43 @@ namespace WinVora
         private static readonly HashSet<string> FailedHardwareUpdates =
             new(StringComparer.OrdinalIgnoreCase);
 
-        private static Computer GetComputer()
+        // Ohne PawnIO liest die Bibliothek weder Temperatur noch Takt oder Leistung des Prozessors.
+        public static bool IsSensorDriverInstalled
         {
-            if (_computer == null)
+            get
             {
-                lock (Lock)
+                try { return LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled; }
+                catch (Exception ex)
                 {
-                    _computer ??= new Computer
-                    {
-                        IsCpuEnabled = true,
-                        IsGpuEnabled = true,
-                        IsMemoryEnabled = false,
-                        IsMotherboardEnabled = false,
-                        IsControllerEnabled = false,
-                        IsNetworkEnabled = false,
-                        IsStorageEnabled = false,
-                        IsPowerMonitorEnabled = false
-                    };
-
-                    if (!_computer.Hardware.Any())
-                        _computer.Open();
+                    Logger.LogErrorOnce("Sensortreiber prüfen", ex);
+                    return false;
                 }
             }
+        }
 
-            return _computer;
+        private static Computer GetComputer()
+        {
+            // Immer im Lock prüfen: Die Live-Instanz wird für den PC-Check
+            // zwischendurch geschlossen und darf dann nicht mehr benutzt werden.
+            lock (Lock)
+            {
+                _computer ??= new Computer
+                {
+                    IsCpuEnabled = true,
+                    IsGpuEnabled = true,
+                    IsMemoryEnabled = false,
+                    IsMotherboardEnabled = false,
+                    IsControllerEnabled = false,
+                    IsNetworkEnabled = false,
+                    IsStorageEnabled = false,
+                    IsPowerMonitorEnabled = false
+                };
+
+                if (_computer.Hardware.Count == 0)
+                    _computer.Open();
+
+                return _computer;
+            }
         }
 
         // Öffnet LibreHardwareMonitor frühzeitig im Hintergrund (kann beim
@@ -98,6 +111,14 @@ namespace WinVora
                         ReadComputer(GetComputer(), result);
                         return result;
                     }
+
+                    // Nie zwei Instanzen gleichzeitig öffnen: Computer.Close()
+                    // räumt gemeinsam genutzten Zustand der Bibliothek ab. Eine
+                    // noch offene Live-Instanz würde danach bei jedem CPU-Update
+                    // eine NullReferenceException auslösen. GetComputer() öffnet
+                    // sie beim nächsten Live-Abruf neu.
+                    try { _computer?.Close(); }
+                    finally { _computer = null; }
 
                     // Laufwerke, Mainboard und Lüfter braucht nur der PC-Check.
                     // Diese teure Hardwareliste bleibt deshalb nicht während der

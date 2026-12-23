@@ -5,6 +5,7 @@ namespace WinVora
     internal static class NotificationService
     {
         private static bool _notificationsUnavailable;
+        private static bool _registered;
 
         public static bool ShowUpdateSummary(
             int successful,
@@ -13,19 +14,27 @@ namespace WinVora
             int restartRequired,
             int unverified)
         {
-            if (_notificationsUnavailable) return false;
-
             bool en = Localization.CurrentLanguage == "en";
             string body = en
                 ? $"Successful: {successful} · Failed: {failed} · Not confirmed: {unverified} · Cancelled: {cancelled} · Restart required: {restartRequired}"
                 : $"Erfolgreich: {successful} · Fehlgeschlagen: {failed} · Nicht bestätigt: {unverified} · Abgebrochen: {cancelled} · Neustart erforderlich: {restartRequired}";
 
+            return Show(en ? "WinVora updates completed" : "WinVora-Updates abgeschlossen", body);
+        }
+
+        public static bool Show(string title, string body)
+        {
+            if (_notificationsUnavailable) return false;
             try
             {
                 var manager = Microsoft.Windows.AppNotifications.AppNotificationManager.Default;
-                manager.Register();
+                if (!_registered)
+                {
+                    manager.Register();
+                    _registered = true;
+                }
                 var notification = new Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder()
-                    .AddText(en ? "WinVora updates completed" : "WinVora-Updates abgeschlossen")
+                    .AddText(title)
                     .AddText(body)
                     .BuildNotification();
                 manager.Show(notification);

@@ -54,6 +54,8 @@ namespace WinVora
             {
                 card.ClearValue(ToolkitControls.SettingsCard.HeaderProperty);
                 card.ClearValue(ToolkitControls.SettingsCard.DescriptionProperty);
+                // Ohne "Vertical" bliebe links Platz für die fehlende Überschrift frei.
+                card.ContentAlignment = ToolkitControls.ContentAlignment.Vertical;
                 card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             }
 
@@ -188,6 +190,7 @@ namespace WinVora
                 {
                     var telemetry = HardwareTelemetryService.GetSnapshot(refreshSensors: true);
                     return (Hardware: telemetry.Sensors,
+                        Drives: DriveHealthService.Read(),
                         BatteryHealth: ExtendedPcCheckService.ReadBatteryHealthPercent(),
                         NetworkErrors: ExtendedPcCheckService.ReadNetworkErrorCount());
                 });
@@ -207,6 +210,7 @@ namespace WinVora
                 if (details.Hardware.CpuPowerWatts is double cpuPower && cpuPower > 0.5) cpuParts.Add($"{(en ? "Power" : "Leistung")}: {cpuPower:0.0} W");
                 if (cpuParts.Count > 0)
                     SysCpuDetails.Text += $"\n{string.Join("  •  ", cpuParts)}";
+                ShowSensorHint(details.Hardware);
 
                 var activeFans = details.Hardware.Fans.Where(f => f.Rpm > 0).ToList();
                 if (activeFans.Count > 0)
@@ -224,15 +228,15 @@ namespace WinVora
                 }
                 else SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Live sensors" : "Live-Sensoren", en ? "Not available" : "Nicht verfügbar"));
 
-                foreach (var storage in details.Hardware.Storage)
+                foreach (DriveHealth drive in details.Drives)
+                    SysDrivesPanel.Children.Add(CreateDriveHealthCard(drive));
+                if (details.Drives.Count == 0)
+                    SysDrivesPanel.Children.Add(MakeSystemInfoRow(Localization.T("Drive.None"), Localization.T("Drive.NotAvailable")));
+                else
                 {
-                    var parts = new List<string>();
-                    if (storage.Temperature is double temp) parts.Add($"{(en ? "Temperature" : "Temperatur")}: {temp:0} °C");
-                    if (storage.RemainingLife is double life) parts.Add($"{(en ? "Remaining life" : "Verbleibende Lebensdauer")}: {life:0} %");
-                    if (parts.Count > 0) SysDrivesPanel.Children.Add(MakeSystemInfoRow(storage.Name, string.Join("  •  ", parts)));
+                    _driveHealth = details.Drives;
+                    ShowDriveWarning();
                 }
-                if (details.Hardware.Storage.Count == 0)
-                    SysDrivesPanel.Children.Add(MakeSystemInfoRow(en ? "SMART sensors" : "SMART-Sensoren", en ? "Not available" : "Nicht verfügbar"));
 
                 if (details.NetworkErrors is long errors)
                     SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "Packet errors since startup" : "Paketfehler seit dem Start", errors.ToString("N0")));
@@ -256,7 +260,7 @@ namespace WinVora
                     SysDrivesPanel.Children.Remove(driveLoading);
                     SysNetworkPanel.Children.Remove(networkLoading);
                     SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Live sensors" : "Live-Sensoren", en ? "Not available" : "Nicht verfügbar"));
-                    SysDrivesPanel.Children.Add(MakeSystemInfoRow(en ? "SMART sensors" : "SMART-Sensoren", en ? "Not available" : "Nicht verfügbar"));
+                    SysDrivesPanel.Children.Add(MakeSystemInfoRow(Localization.T("Drive.None"), Localization.T("Drive.NotAvailable")));
                     SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "Network diagnostics" : "Netzwerkdiagnose", en ? "Not available" : "Nicht verfügbar"));
                 }
             }
@@ -293,7 +297,9 @@ namespace WinVora
                 ? brush.Color
                 : Microsoft.UI.Colors.Gray;
 
-        private async void SecurityCard_Tapped(object sender, TappedRoutedEventArgs e)
+        private void SecurityCard_Tapped(object sender, TappedRoutedEventArgs e) => ShowSecurityDetails();
+
+        private async void ShowSecurityDetails()
         {
             bool en = Localization.CurrentLanguage == "en";
             string explanation = _securityHealthState switch
@@ -312,42 +318,26 @@ namespace WinVora
                     TextWrapping = TextWrapping.Wrap
                 },
                 CloseButtonText = en ? "Close" : "Schließen"
-            }.ShowAsync();
+            }.ShowThemedAsync();
         }
 
         // Gemeinsame Karte für Verlauf und weitere dynamische Inhalte.
         private Border MakeInfoCard(
             string header,
             string description,
-            string? content = null,
-            SolidColorBrush? statusBorder = null)
+            string? content = null)
         {
             var item = new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 MinHeight = 105,
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
                 Padding = new Thickness(22),
-                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
-                BorderBrush = statusBorder ?? (SolidColorBrush)RootGrid.Resources["AppOverlay28"],
-                BorderThickness = new Thickness(1)
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
+                BackgroundTransition = new BrushTransition { Duration = TimeSpan.FromMilliseconds(UiMetrics.MotionDurationMs) }
             };
-
-            var originalBorder = item.BorderBrush;
-            item.PointerEntered += (_, __) =>
-            {
-                item.Background = (SolidColorBrush)RootGrid.Resources["AppOverlay28"];
-                if (statusBorder == null)
-                    item.BorderBrush = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"];
-            };
-            item.PointerExited += (_, __) =>
-            {
-                item.Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"];
-                item.BorderBrush = originalBorder;
-            };
-
-            item.Shadow = new ThemeShadow();
-            item.Translation = new System.Numerics.Vector3(0, 0, 12);
+            item.PointerEntered += (_, __) => item.Background = (SolidColorBrush)RootGrid.Resources["AppCardHoverBrush"];
+            item.PointerExited += (_, __) => item.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
 
             var panel = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
             panel.Children.Add(new TextBlock
@@ -468,14 +458,12 @@ namespace WinVora
 
         private int _hardwareTickCounter;
         private int _liveUsageTickActive;
-        private readonly Queue<double> _cpuHistory = new();
-        private readonly Queue<double> _ramHistory = new();
-        private readonly Queue<double> _gpuHistory = new();
-        private const int HistoryMaxPoints = 30;
 
         private void StartLiveUsageTimer()
         {
             _liveUsageTimer?.Stop();
+            // Im Infobereich sieht niemand die Werte, also auch nicht messen.
+            if (_hiddenInTray) return;
             _hardwareTickCounter = 0;
             _liveUsageTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(_settings.LiveUpdateIntervalSeconds) };
             _liveUsageTimer.Tick += LiveUsageTimer_Tick;
@@ -489,7 +477,8 @@ namespace WinVora
             // jeder 3. Tick) wird für diesen allerersten Aufruf bewusst
             // übersprungen, sonst würde GPU trotzdem erst nach 2-3 Intervallen
             // erscheinen.
-            _ = RunLiveUsageTickAsync(forceHardwareRead: true);
+            _ = ObserveBackgroundTaskAsync(
+                RunLiveUsageTickAsync(forceHardwareRead: true), "Erste Live-Hardwarewerte laden");
         }
 
         private async void LiveUsageTimer_Tick(object? sender, object e)
@@ -524,12 +513,12 @@ namespace WinVora
 
             SysRamUsageBar.Value = ram;
             SysRamUsageText.Text = $"{ram}%";
+            UpdateSensorRestartButton();
 
             HealthCpuText.Text = $"{cpu}%";
             HealthRamText.Text = $"{ram}%";
 
-            UpdateHistoryChart(CpuHistoryLine, CpuHistoryCanvas, _cpuHistory, cpu, CpuHistoryCurrentText);
-            UpdateHistoryChart(RamHistoryLine, RamHistoryCanvas, _ramHistory, ram, RamHistoryCurrentText);
+            UpdateHistoryCharts();
 
             if (ramTotalGb > 0)
             {
@@ -552,9 +541,6 @@ namespace WinVora
                 HealthGpuText.Text = readings.GpuLoadPercent != null
                     ? $"{readings.GpuLoadPercent:0}%"
                     : "N/A";
-
-                if (readings.GpuLoadPercent != null)
-                    UpdateHistoryChart(GpuHistoryLine, GpuHistoryCanvas, _gpuHistory, readings.GpuLoadPercent.Value, GpuHistoryCurrentText);
 
                 string tempText;
                 if (readings.CpuTemperature != null && readings.GpuTemperature != null)
@@ -585,12 +571,7 @@ namespace WinVora
         private async Task PopulateDashboardWidgetsAsync()
         {
             // Speicherplatz - erstes Laufwerk aus dem bereits geladenen Snapshot
-            var firstDrive = _cachedSnapshot?.Drives?.FirstOrDefault();
-            DashDiskText.Text = firstDrive != null
-                ? Localization.CurrentLanguage == "en"
-                    ? $"{firstDrive.FreeSpace} free of {firstDrive.TotalSize}"
-                    : $"{firstDrive.FreeSpace} frei von {firstDrive.TotalSize}"
-                : Localization.T("Dash.NotAvailable");
+            UpdateDashboardDisk();
 
             // Zuletzt bereinigt
             DashLastCleanupText.Text = FormatLastCleanup(_settings.LastCleanupUtc);
@@ -642,77 +623,33 @@ namespace WinVora
             }
         }
 
-        // Aktualisiert ein minimalistisches Verlaufsdiagramm (wie ein kleines
-        // Windows-Widget): fügt den neuen Wert hinzu, verwirft alte Werte über
-        // dem Limit, und zeichnet die Punkte als einfache Linie neu.
-        //
-        // BUGFIX: Vorher wurde immer fest auf 0-100% skaliert - bei normaler
-        // Auslastung (z.B. 5-20%) sah die Linie dadurch fast wie eine flache
-        // Gerade am unteren Rand aus, man konnte Schwankungen kaum erkennen.
-        // Jetzt wird adaptiv auf den tatsächlichen Min/Max-Bereich der
-        // sichtbaren Werte skaliert (mit etwas Puffer oben/unten), damit auch
-        // kleine Ausschläge gut sichtbar sind.
-        private void UpdateHistoryChart(Polyline line, Canvas canvas, Queue<double> history, double newValue, TextBlock? currentValueText = null)
-        {
-            history.Enqueue(Math.Clamp(newValue, 0, 100));
-            while (history.Count > HistoryMaxPoints)
-                history.Dequeue();
-
-            if (currentValueText != null)
-                currentValueText.Text = $"{newValue:0}%";
-
-            if (history.Count < 2 || canvas.ActualWidth <= 0) return;
-
-            var values = history.ToArray();
-            double stepX = canvas.ActualWidth / (HistoryMaxPoints - 1);
-            double height = canvas.ActualHeight > 0 ? canvas.ActualHeight : 90;
-
-            double min = values.Min();
-            double max = values.Max();
-
-            // Mindestens 10 Prozentpunkte Spannweite, sonst wirkt eine fast
-            // konstante Auslastung (z.B. immer genau 4%) optisch zu nervös.
-            double range = Math.Max(max - min, 10);
-            double padding = range * 0.15;
-            double scaleMin = Math.Max(0, min - padding);
-            double scaleMax = Math.Min(100, max + padding);
-            double scaleRange = Math.Max(scaleMax - scaleMin, 1);
-
-            var points = new PointCollection();
-
-            // Falls noch nicht genug Werte gesammelt wurden, rechts ausgerichtet
-            // zeichnen (neueste Werte immer am rechten Rand).
-            int offset = HistoryMaxPoints - values.Length;
-
-            for (int i = 0; i < values.Length; i++)
-            {
-                double x = (offset + i) * stepX;
-                double normalized = (values[i] - scaleMin) / scaleRange;
-                double y = height - (normalized * height);
-                points.Add(new Windows.Foundation.Point(x, y));
-            }
-
-            line.Points = points;
-        }
-
-
         // Wird nach dem initialen Laden UND jedes Mal aufgerufen, wenn sich
         // die Winget-Paketliste ändert (Refresh auf der Apps-Seite).
         private void UpdateDashboardStatusSummary()
         {
             bool en = Localization.CurrentLanguage == "en";
-            int updateCount = _cachedPackages?.Count ?? 0;
-            DashUpdatesCountText.Text = updateCount == 0 ? (en ? "None" : "Keine") : updateCount.ToString();
+            // Ohne erfolgreiche Prüfung darf hier nicht "Keine Updates" stehen.
+            int? knownUpdateCount = GetVisibleUpdateCount();
+            bool updatesUnknown = knownUpdateCount == null;
+            int updateCount = knownUpdateCount ?? 0;
+            string unknownUpdatesText = _isLoadingWinget
+                ? (en ? "Checking updates" : "Updates werden geprüft")
+                : (en ? "Updates not checked" : "Updates nicht geprüft");
+            DashUpdatesCountText.Text = updatesUnknown
+                ? "–"
+                : updateCount == 0 ? (en ? "None" : "Keine") : updateCount.ToString();
 
             bool securityOk = _securityHealthState == SecurityHealthState.Active;
             bool securityUnknown = _securityHealthState == SecurityHealthState.Unknown;
 
             var green = new SolidColorBrush(GetHealthyStatusColor());
             var yellow = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"];
-            DashUpdatesStatusDot.Fill = updateCount == 0 ? green : yellow;
             var gray = (SolidColorBrush)RootGrid.Resources["AppNeutralStatusBrush"];
+            DashUpdatesStatusDot.Fill = updatesUnknown ? gray : updateCount == 0 ? green : yellow;
             DashSecurityStatusDot.Fill = securityOk ? green : securityUnknown ? gray : yellow;
-            DashUpdatesStatusText.Text = updateCount == 0
+            DashUpdatesStatusText.Text = updatesUnknown
+                ? unknownUpdatesText
+                : updateCount == 0
                 ? (en ? "No updates" : "Keine Updates")
                 : (en ? $"{updateCount} update(s)" : $"{updateCount} Update(s)");
             DashSecurityStatusText.Text = securityOk
@@ -721,36 +658,85 @@ namespace WinVora
                     ? (en ? "Security not verifiable" : "Sicherheit nicht prüfbar")
                     : (en ? "Check security" : "Sicherheit prüfen");
             DashSystemStatusText.Text = en ? "System monitoring running" : "Systemüberwachung läuft";
-            bool everythingOk = updateCount == 0 && securityOk;
-            DashOverallBadgeText.Text = everythingOk
-                ? (en ? "Everything looks good" : "Alles in Ordnung")
-                : updateCount == 0 && securityUnknown
-                    ? (en ? "Security not verifiable" : "Sicherheit nicht prüfbar")
-                : updateCount > 0 && !securityOk
-                    ? (en ? "Updates and security need attention" : "Updates und Sicherheit prüfen")
-                    : updateCount > 0
-                        ? (en ? "Updates available" : "Updates verfügbar")
-                        : (en ? "Check security" : "Sicherheit prüfen");
-            DashOverallBadgeText.Foreground = everythingOk
-                ? green
-                : updateCount == 0 && securityUnknown ? gray : yellow;
 
-            if (updateCount == 0 && securityOk)
+            var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
+            bool lowSpace = drive != null && DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes);
+            DashboardStatus status = DashboardStatusEvaluator.Evaluate(
+                knownUpdateCount, _isLoadingWinget, _securityHealthState, lowSpace);
+            DashOverallBadgeText.Text = Localization.F(status.TitleKey, updateCount);
+            DashStatusIcon.Glyph = status.Level switch
             {
-                DashOverallStatusText.Text = en
-                    ? "No updates · Security active · System monitoring running"
-                    : "Keine Updates · Sicherheit aktiv · Systemüberwachung läuft";
-            }
-            else if (updateCount > 0)
+                DashboardStatusLevel.Good => "\uE73E",
+                DashboardStatusLevel.Warning => status.NextStep == DashboardNextStep.ShowUpdates ? "\uE896" : "\uE7BA",
+                _ => "\uE946"
+            };
+            DashStatusIcon.Foreground = status.Level switch
             {
-                DashOverallStatusText.Text = en
-                    ? $"{updateCount} update(s) available · {(securityOk ? "Security active" : "Check security")}"
-                    : $"{updateCount} Update(s) verfügbar · {(securityOk ? "Sicherheit aktiv" : "Sicherheit prüfen")}";
-            }
-            else
+                DashboardStatusLevel.Good => green,
+                DashboardStatusLevel.Warning => yellow,
+                _ => gray
+            };
+
+            // Die Überschrift nennt schon den wichtigsten Punkt, hier stehen die übrigen.
+            var details = new List<string>();
+            if (status.NextStep != DashboardNextStep.ShowUpdates && status.NextStep != DashboardNextStep.CheckUpdates &&
+                status.TitleKey != "Dash.CheckingUpdatesStatus")
+                details.Add(updatesUnknown
+                    ? unknownUpdatesText
+                    : updateCount == 0
+                        ? Localization.T("Dash.DetailNoUpdates")
+                        : Localization.F(updateCount == 1 ? "Dash.TitleOneUpdate" : "Dash.TitleUpdates", updateCount));
+            if (status.NextStep != DashboardNextStep.ShowSecurity)
+                details.Add(Localization.T(securityOk ? "Dash.DetailSecurityActive" : "Dash.TitleSecurityUnknown"));
+            if (drive != null) details.Add(Localization.F("Dash.DetailFree", drive.FreeSpace));
+            DashOverallStatusText.Text = string.Join("  ·  ", details);
+
+            _dashboardNextStep = status.NextStep;
+            DashStatusActionButton.Visibility = status.NextStep == DashboardNextStep.None ? Visibility.Collapsed : Visibility.Visible;
+            DashStatusActionButton.Content = status.NextStep switch
             {
-                DashOverallStatusText.Text = Localization.T("Dash.PleaseCheck");
+                DashboardNextStep.ShowUpdates => Localization.T("Dash.ActionUpdates"),
+                DashboardNextStep.CheckUpdates => Localization.T("Dash.ActionCheck"),
+                DashboardNextStep.ShowSecurity => Localization.T("Dash.ActionSecurity"),
+                DashboardNextStep.FreeSpace => Localization.T("Dash.ActionSpace"),
+                _ => null
+            };
+        }
+
+        private DashboardNextStep _dashboardNextStep;
+
+        private void DashStatusAction_Click(object sender, RoutedEventArgs e)
+        {
+            switch (_dashboardNextStep)
+            {
+                // Die Updates-Seite prüft beim Öffnen selbst, wenn noch kein Ergebnis vorliegt.
+                case DashboardNextStep.ShowUpdates:
+                case DashboardNextStep.CheckUpdates:
+                    Updates_Click(sender, e);
+                    break;
+                case DashboardNextStep.ShowSecurity:
+                    ShowSecurityDetails();
+                    break;
+                case DashboardNextStep.FreeSpace:
+                    Cleaner_Click(sender, e);
+                    break;
             }
+        }
+
+        private void UpdateDashboardDisk()
+        {
+            var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
+            DashDiskText.Text = drive != null
+                ? Localization.F("Dash.DiskFreeOf", drive.FreeSpace, drive.TotalSize)
+                : Localization.T("Dash.NotAvailable");
+            bool hasSize = drive is { TotalBytes: > 0 };
+            DashDiskBar.Visibility = DashDiskUsedText.Visibility = hasSize ? Visibility.Visible : Visibility.Collapsed;
+            if (!hasSize) return;
+            double used = DashboardStatusEvaluator.UsedPercent(drive!.FreeBytes, drive.TotalBytes);
+            DashDiskBar.Value = used;
+            DashDiskBar.Foreground = (SolidColorBrush)RootGrid.Resources[
+                DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes) ? "AppWarningBrush" : "AppAccentBrush"];
+            DashDiskUsedText.Text = Localization.F("Dash.DiskUsed", used);
         }
 
         private void DashUpdates_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)

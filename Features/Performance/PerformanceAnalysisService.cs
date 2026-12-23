@@ -17,7 +17,9 @@ namespace WinVora
         string ActionText,
         string TargetPage,
         string Glyph,
-        AutostartEntry? StartupEntry = null);
+        AutostartEntry? StartupEntry = null,
+        IReadOnlyList<HardwareErrorGroup>? HardwareErrors = null,
+        IReadOnlyList<DeviceProblem>? Devices = null);
 
     internal sealed record PerformanceAnalysisResult(
         IReadOnlyList<PerformanceFinding> Findings,

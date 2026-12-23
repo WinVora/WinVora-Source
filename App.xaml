@@ -9,6 +9,117 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
+                <!-- Glasmaterial der Bedienebene: Seitenleiste, Kopfzeilen, Suche, Dialoge,
+                     Menüs und Hinweise. Inhaltskarten bleiben bewusst ruhig. Stufe und
+                     Deckkraft setzt GlassMaterial, die Farbtöne sind die der App. Muss nach den
+                     WinUI-Vorgaben stehen, sonst gelten für Dialoge und Menüs deren Werte. -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Default">
+                            <SolidColorBrush x:Key="WinVoraClearBrush" Color="Transparent"/>
+                            <AcrylicBrush x:Key="WinVoraGlassBrush" TintColor="#1C1B20" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#1C1B20"/>
+                            <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="#18FFFFFF"/>
+                            <SolidColorBrush x:Key="WinVoraGlassEdgeBrush" Color="#12FFFFFF"/>
+                            <Thickness x:Key="WinVoraEdgeThickness">0</Thickness>
+                            <LinearGradientBrush x:Key="WinVoraGlassCapsuleBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#26FFFFFF"/>
+                                <GradientStop Offset="1" Color="#14FFFFFF"/>
+                            </LinearGradientBrush>
+                            <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#386C5CE7"/>
+                                <GradientStop Offset="1" Color="#246C5CE7"/>
+                            </LinearGradientBrush>
+                            <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
+                            <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#00000000"/>
+                                <GradientStop Offset="0.45" Color="#66000000"/>
+                                <GradientStop Offset="1" Color="#00000000"/>
+                            </LinearGradientBrush>
+                            <AcrylicBrush x:Key="InfoBarErrorSeverityBackgroundBrush" TintColor="#442726" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#442726"/>
+                            <AcrylicBrush x:Key="InfoBarWarningSeverityBackgroundBrush" TintColor="#433519" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#433519"/>
+                            <AcrylicBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" TintColor="#393D1B" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#393D1B"/>
+                            <AcrylicBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" TintColor="#222128" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#222128"/>
+                            <SolidColorBrush x:Key="ProgressBarBackground" Color="#22FFFFFF"/>
+                            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#590C0C0F"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#7CFFFFFF"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#8B7CF6"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#14808080"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#246C5CE7"/>
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="Transparent"/>
+                            <StaticResource x:Key="ContentDialogBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="WinVoraClearBrush"/>
+                            <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="WinVoraClearBrush"/>
+                            <StaticResource x:Key="ContentDialogBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="InfoBarBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="WinVoraClearBrush" Color="Transparent"/>
+                            <AcrylicBrush x:Key="WinVoraGlassBrush" TintColor="#F9F8FB" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#F9F8FB"/>
+                            <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="#8CFFFFFF"/>
+                            <SolidColorBrush x:Key="WinVoraGlassEdgeBrush" Color="#30B4B2BE"/>
+                            <Thickness x:Key="WinVoraEdgeThickness">0</Thickness>
+                            <LinearGradientBrush x:Key="WinVoraGlassCapsuleBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#0E000000"/>
+                                <GradientStop Offset="1" Color="#18000000"/>
+                            </LinearGradientBrush>
+                            <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#386C5CE7"/>
+                                <GradientStop Offset="1" Color="#246C5CE7"/>
+                            </LinearGradientBrush>
+                            <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
+                            <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#00FFFFFF"/>
+                                <GradientStop Offset="0.45" Color="#66FFFFFF"/>
+                                <GradientStop Offset="1" Color="#00FFFFFF"/>
+                            </LinearGradientBrush>
+                            <AcrylicBrush x:Key="InfoBarErrorSeverityBackgroundBrush" TintColor="#FDE7E9" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#FDE7E9"/>
+                            <AcrylicBrush x:Key="InfoBarWarningSeverityBackgroundBrush" TintColor="#FFF4CE" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#FFF4CE"/>
+                            <AcrylicBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" TintColor="#DFF6DD" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#DFF6DD"/>
+                            <AcrylicBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" TintColor="#F3F2F8" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#F3F2F8"/>
+                            <SolidColorBrush x:Key="ProgressBarBackground" Color="#1E000000"/>
+                            <!-- Auf weißen Karten wären die weißen Vorgaben von WinUI nicht zu erkennen. -->
+                            <SolidColorBrush x:Key="ButtonBackground" Color="#10000000"/>
+                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#1A000000"/>
+                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#24000000"/>
+                            <SolidColorBrush x:Key="ComboBoxBackground" Color="#10000000"/>
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1A000000"/>
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#24000000"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#84000000"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#8B7CF6"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#14808080"/>
+                            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#246C5CE7"/>
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="Transparent"/>
+                            <StaticResource x:Key="ContentDialogBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="WinVoraClearBrush"/>
+                            <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="WinVoraClearBrush"/>
+                            <StaticResource x:Key="ContentDialogBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="WinVoraGlassBrush"/>
+                            <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                            <StaticResource x:Key="InfoBarBorderBrush" ResourceKey="WinVoraGlassEdgeBrush"/>
+                        </ResourceDictionary>
+                        <!-- Hoher Kontrast: keine Tönung, nur Systemfarben. -->
+                        <ResourceDictionary x:Key="HighContrast">
+                            <SolidColorBrush x:Key="WinVoraClearBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassCapsuleBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassPillBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraScrollFadeBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraGlassEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <!-- Ohne Farbflächen braucht es dort eine echte Linie. -->
+                            <Thickness x:Key="WinVoraEdgeThickness">1</Thickness>
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Einheitlicher WinVora-Akzent. Explizite AccentButtonStyle-Verweise
@@ -17,10 +128,28 @@
             <SolidColorBrush x:Key="WinVoraPurpleHoverBrush" Color="#7D6FF0"/>
             <SolidColorBrush x:Key="WinVoraPurplePressedBrush" Color="#5848CD"/>
             <SolidColorBrush x:Key="WinVoraPurpleDisabledBrush" Color="#596C5CE7"/>
-            <SolidColorBrush x:Key="WinVoraSecondaryButtonBrush" Color="#302B50"/>
-            <SolidColorBrush x:Key="WinVoraToggleOffBrush" Color="#383838"/>
+            <SolidColorBrush x:Key="WinVoraSecondaryButtonBrush" Color="#333239"/>
+            <SolidColorBrush x:Key="WinVoraToggleOffBrush" Color="#47464D"/>
             <SolidColorBrush x:Key="WinVoraTransparentBrush" Color="Transparent"/>
             <FontFamily x:Key="WinVoraFontFamily">Segoe UI</FontFamily>
+
+            <!-- Alle Standardelemente leiten ihre Akzentfarbe hiervon ab, auch in
+                 Dialogen, Auswahlknöpfen und Fortschrittsanzeigen. -->
+            <Color x:Key="SystemAccentColor">#6C5CE7</Color>
+            <Color x:Key="SystemAccentColorLight1">#7D6FF0</Color>
+            <Color x:Key="SystemAccentColorLight2">#8B7CF6</Color>
+            <Color x:Key="SystemAccentColorLight3">#A99EFA</Color>
+            <Color x:Key="SystemAccentColorDark1">#6354DC</Color>
+            <Color x:Key="SystemAccentColorDark2">#5848CD</Color>
+            <Color x:Key="SystemAccentColorDark3">#4336A8</Color>
+            <!-- Rundungen wie in UiMetrics: Fenstermaterial 24, Karten 18, Bedienelemente 12,
+                 Knöpfe als Kapsel. Menüs 16, damit ihre Einträge mit 4 Abstand 12 haben. -->
+            <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="ListViewItemCornerRadius">12</CornerRadius>
+            <x:Double x:Key="ProgressBarMinHeight">6</x:Double>
+            <x:Double x:Key="ProgressBarTrackHeight">6</x:Double>
+            <CornerRadius x:Key="ProgressBarCornerRadius">3</CornerRadius>
+            <CornerRadius x:Key="ProgressBarTrackCornerRadius">3</CornerRadius>
             <x:Double x:Key="ScrollBarSize">16</x:Double>
             <x:Double x:Key="ScrollBarVerticalThumbMinWidth">10</x:Double>
             <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#8B7CF6"/>
@@ -35,35 +164,139 @@
             </Style>
             <Style TargetType="Button">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="CornerRadius" Value="18"/>
                 <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="Padding" Value="12,7"/>
             </Style>
             <Style TargetType="TextBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="CornerRadius" Value="12"/>
                 <Setter Property="MinHeight" Value="40"/>
+                <Setter Property="Padding" Value="12,10,8,8"/>
             </Style>
             <Style TargetType="PasswordBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="CornerRadius" Value="12"/>
                 <Setter Property="MinHeight" Value="40"/>
             </Style>
             <Style TargetType="ComboBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="CornerRadius" Value="12"/>
                 <Setter Property="MinHeight" Value="40"/>
             </Style>
             <Style TargetType="ToggleSwitch">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
             </Style>
-            <Style TargetType="CheckBox">
+            <!-- Die Vorlage von WinUI zeichnet das Häkchen als animiertes Symbol. In langen
+                 Listen kostet das dauerhaft Rechenzeit, deshalb steht hier ein festes. -->
+            <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
+                <Setter Property="CornerRadius" Value="6"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="CheckBox">
+                            <Grid Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CombinedStates">
+                                            <VisualState x:Name="UncheckedNormal"/>
+                                            <VisualState x:Name="UncheckedPointerOver"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedPointerOver}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPointerOver}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="UncheckedPressed"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedPressed}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPressed}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="UncheckedDisabled"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedDisabled}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedDisabled}"/>
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource CheckBoxForegroundUncheckedDisabled}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="CheckedNormal"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillChecked}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeChecked}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundChecked}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="CheckedPointerOver"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPointerOver}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPointerOver}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPointerOver}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="CheckedPressed"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPressed}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPressed}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPressed}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="CheckedDisabled"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedDisabled}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedDisabled}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedDisabled}"/>
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource CheckBoxForegroundCheckedDisabled}"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="IndeterminateNormal"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminate}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminate}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminate}"/>
+                                                <Setter Target="Mark.Glyph" Value="&#xE738;"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="IndeterminatePointerOver"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePointerOver}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePointerOver}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePointerOver}"/>
+                                                <Setter Target="Mark.Glyph" Value="&#xE738;"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="IndeterminatePressed"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePressed}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePressed}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePressed}"/>
+                                                <Setter Target="Mark.Glyph" Value="&#xE738;"/>
+                                            </VisualState.Setters></VisualState>
+                                            <VisualState x:Name="IndeterminateDisabled"><VisualState.Setters>
+                                                <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminateDisabled}"/>
+                                                <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminateDisabled}"/>
+                                                <Setter Target="Mark.Opacity" Value="1"/>
+                                                <Setter Target="Mark.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminateDisabled}"/>
+                                                <Setter Target="Mark.Glyph" Value="&#xE738;"/>
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource CheckBoxForegroundIndeterminateDisabled}"/>
+                                            </VisualState.Setters></VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Box" Width="20" Height="20" VerticalAlignment="Center"
+                                        CornerRadius="{TemplateBinding CornerRadius}" BorderThickness="1"
+                                        Background="{ThemeResource CheckBoxCheckBackgroundFillUnchecked}"
+                                        BorderBrush="{ThemeResource CheckBoxCheckBackgroundStrokeUnchecked}">
+                                    <Border.BackgroundTransition>
+                                        <BrushTransition Duration="0:0:0.12"/>
+                                    </Border.BackgroundTransition>
+                                    <FontIcon x:Name="Mark" Glyph="&#xE73E;" FontSize="12" Opacity="0"
+                                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              AutomationProperties.AccessibilityView="Raw"/>
+                                </Border>
+                                <ContentPresenter x:Name="Label" Grid.Column="1" Margin="{TemplateBinding Padding}"
+                                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style x:Key="WinVoraPageTitleStyle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="FontSize" Value="34"/>
+                <Setter Property="FontSize" Value="30"/>
                 <Setter Property="FontWeight" Value="Bold"/>
             </Style>
             <Style x:Key="WinVoraSectionTitleStyle" TargetType="TextBlock">
@@ -93,9 +326,19 @@
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#6C5CE7"/>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#7D6FF0"/>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#5848CD"/>
-            <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#383838"/>
-            <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#424242"/>
-            <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#303030"/>
+            <!-- Auf Violett immer Weiß, wie bei „Alle abwählen“ und den Hauptknöpfen. -->
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="White"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="White"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="White"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="White"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" Color="White"/>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" Color="White"/>
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="White"/>
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="White"/>
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="White"/>
+            <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#47464D"/>
+            <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#53525A"/>
+            <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#3C3B42"/>
             <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#6C5CE7"/>
             <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#7D6FF0"/>
             <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#5848CD"/>
@@ -122,8 +365,55 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="CornerRadius" Value="18"/>
+                <Setter Property="MinHeight" Value="36"/>
+                <Setter Property="Padding" Value="16,7"/>
                 <Setter Property="UseLayoutRounding" Value="True"/>
+            </Style>
+            <Style x:Key="WinVoraAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="CornerRadius" Value="18"/>
+                <Setter Property="MinHeight" Value="36"/>
+                <Setter Property="Padding" Value="16,7"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+
+            <!-- Glasflächen. Die Lichtkante zeichnet SoftEdge, eine Linie gibt es nur im
+                 hohen Kontrast. Innere Radien sind außen minus Abstand. -->
+            <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+            <Style x:Key="WinVoraGlassPanelStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassPanelBrush}"/>
+                <Setter Property="BorderBrush" Value="{ThemeResource WinVoraGlassEdgeBrush}"/>
+                <Setter Property="BorderThickness" Value="{ThemeResource WinVoraEdgeThickness}"/>
+                <Setter Property="BackgroundSizing" Value="OuterBorderEdge"/>
+                <Setter Property="CornerRadius" Value="24"/>
+                <Setter Property="local:SoftEdge.Kind" Value="Glass"/>
+            </Style>
+            <Style x:Key="WinVoraGlassBarStyle" TargetType="Border" BasedOn="{StaticResource WinVoraGlassPanelStyle}">
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassBrush}"/>
+            </Style>
+            <Style x:Key="WinVoraGlassStatusStyle" TargetType="Border" BasedOn="{StaticResource WinVoraGlassPanelStyle}">
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassStatusBrush}"/>
+                <Setter Property="CornerRadius" Value="18"/>
+            </Style>
+            <Style x:Key="WinVoraGlassPillStyle" TargetType="Border" BasedOn="{StaticResource WinVoraGlassPanelStyle}">
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassPillBrush}"/>
+                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="local:SoftEdge.Kind" Value="Card"/>
+            </Style>
+            <Style x:Key="WinVoraToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource WinVoraButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassCapsuleBrush}"/>
+                <Setter Property="CornerRadius" Value="20"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="Padding" Value="16,7"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+            <Style x:Key="WinVoraToolbarAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource WinVoraAccentButtonStyle}">
+                <Setter Property="CornerRadius" Value="20"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="Padding" Value="16,7"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

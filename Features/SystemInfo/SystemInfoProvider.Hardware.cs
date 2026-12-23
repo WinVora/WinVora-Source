@@ -111,7 +111,9 @@ namespace WinVora
                     {
                         Name = d.Name,
                         TotalSize = $"{d.TotalSize / 1024d / 1024 / 1024:0.0} GB",
-                        FreeSpace = $"{d.TotalFreeSpace / 1024d / 1024 / 1024:0.0} GB"
+                        FreeSpace = $"{d.TotalFreeSpace / 1024d / 1024 / 1024:0.0} GB",
+                        TotalBytes = d.TotalSize,
+                        FreeBytes = d.TotalFreeSpace
                     }).ToArray();
             });
         }

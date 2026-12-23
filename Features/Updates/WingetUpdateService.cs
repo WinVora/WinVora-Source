@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.ComponentModel;
 using System.Globalization;
@@ -13,6 +14,10 @@ namespace WinVora
     {
         private static readonly TimeSpan UpgradeTimeout = TimeSpan.FromMinutes(45);
         private readonly Stopwatch _downloadWatch = new();
+
+        // Pakete aus dem PC-Umzug werden neu installiert statt aktualisiert.
+        // Der Wert ist die geprüfte winget-Quelle.
+        public Dictionary<string, string> InstallSources { get; } = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Regex ProgressWithPercentRegex = new(
             @"(\d{1,3})\s*%.*?([\d.,]+\s?[KMGT]?B)\s*/\s*([\d.,]+\s?[KMGT]?B)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -64,16 +69,12 @@ namespace WinVora
                 if (!string.IsNullOrWhiteSpace(diagnostic.Details))
                     combinedOutput += "\n" + diagnostic.Details;
                 bool restartRequired = WingetErrorTranslator.ContainsRestartRequired(combinedOutput) ||
-                                       process.ExitCode is 3010 or 1641;
+                                       WingetErrorTranslator.IsRestartRequiredCode(process.ExitCode);
                 WingetUpdateStatus status = cancellationToken.IsCancellationRequested
                     ? WingetUpdateStatus.Cancelled
                     : diagnostic.HiddenExitCode.HasValue
                         ? WingetUpdateStatus.Failed
-                    : restartRequired
-                        ? WingetUpdateStatus.RestartRequired
-                        : process.ExitCode == 0
-                            ? WingetUpdateStatus.Successful
-                            : WingetUpdateStatus.Failed;
+                    : WingetErrorTranslator.GetStatus(process.ExitCode, restartRequired);
 
                 if (process.ExitCode != 0)
                 {
@@ -175,14 +176,12 @@ namespace WinVora
                     null));
                 await process.WaitForExitAsync(operationToken);
 
-                WingetUpdateStatus status = process.ExitCode == 0
-                    ? WingetUpdateStatus.Successful
-                    : WingetUpdateStatus.Failed;
+                WingetUpdateStatus status = WingetErrorTranslator.GetStatus(process.ExitCode, restartRequired: false);
                 return new WingetUpdateResult(
                     status,
                     process.ExitCode,
                     WingetErrorTranslator.GetFriendlyMessage(process.ExitCode, string.Empty, status),
-                    process.ExitCode is 3010 or 1641);
+                    WingetErrorTranslator.IsRestartRequiredCode(process.ExitCode));
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
@@ -226,7 +225,7 @@ namespace WinVora
             }
         }
 
-        private static ProcessStartInfo CreateStartInfo(string packageId)
+        private ProcessStartInfo CreateStartInfo(string packageId)
         {
             var startInfo = new ProcessStartInfo
             {
@@ -243,17 +242,19 @@ namespace WinVora
             return startInfo;
         }
 
-        private static void AddUpgradeArguments(ProcessStartInfo startInfo, string packageId, bool force)
+        private void AddUpgradeArguments(ProcessStartInfo startInfo, string packageId, bool force)
         {
-            startInfo.ArgumentList.Add("upgrade");
-            startInfo.ArgumentList.Add("--id");
-            startInfo.ArgumentList.Add(packageId);
-            startInfo.ArgumentList.Add("--exact");
-            startInfo.ArgumentList.Add("--interactive");
-            startInfo.ArgumentList.Add("--accept-package-agreements");
-            startInfo.ArgumentList.Add("--accept-source-agreements");
-            if (force)
-                startInfo.ArgumentList.Add("--force");
+            foreach (string argument in BuildArguments(packageId, InstallSources.GetValueOrDefault(packageId), force))
+                startInfo.ArgumentList.Add(argument);
+        }
+
+        internal static IReadOnlyList<string> BuildArguments(string packageId, string? installSource, bool force)
+        {
+            var arguments = new List<string> { installSource == null ? "upgrade" : "install", "--id", packageId, "--exact" };
+            if (installSource != null) arguments.AddRange(new[] { "--source", installSource, "--no-upgrade" });
+            arguments.AddRange(new[] { "--interactive", "--accept-package-agreements", "--accept-source-agreements" });
+            if (force) arguments.Add("--force");
+            return arguments;
         }
 
         private async Task ReadOutputAsync(

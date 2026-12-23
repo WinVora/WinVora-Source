@@ -102,7 +102,7 @@ namespace WinVora
                 CloseButtonText = en ? "Cancel" : "Abbrechen",
                 DefaultButton = ContentDialogButton.Close
             };
-            if (await preview.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await preview.ShowThemedAsync() != ContentDialogResult.Primary) return;
 
             bool zipSaved = await ReportExportService.SaveSupportZipAsync(
                 owner ?? this,

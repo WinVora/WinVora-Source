@@ -13,14 +13,20 @@ namespace WinVora
 {
     public sealed partial class MainWindow
     {
-        private async void StartUpdate_Click(object sender, RoutedEventArgs e)
+        private async void StartUpdate_Click(object sender, RoutedEventArgs e) => await RunUpdatesAsync();
+
+        // Mit einer Liste werden Programme aus dem PC-Umzug neu installiert. Die
+        // Auswahl ist dann schon bestätigt.
+        private async Task RunUpdatesAsync(IReadOnlyList<TransferProgram>? install = null)
         {
             if (_isUpdatingWinget || _isLoadingWinget) return;
 
             bool completedNormally = false;
             try
             {
-                await StartUpdateCoreAsync();
+                foreach (TransferProgram program in install ?? Array.Empty<TransferProgram>())
+                    _wingetUpdateService.InstallSources[program.Id] = program.Source;
+                await StartUpdateCoreAsync(install);
                 completedNormally = true;
             }
             catch (OperationCanceledException)
@@ -41,6 +47,7 @@ namespace WinVora
             finally
             {
                 _updateOperations.CompleteInstall();
+                _wingetUpdateService.InstallSources.Clear();
                 try
                 {
                     RefreshButton.IsEnabled = true;
@@ -61,10 +68,12 @@ namespace WinVora
             }
         }
 
-        private async Task StartUpdateCoreAsync()
+        private async Task StartUpdateCoreAsync(IReadOnlyList<TransferProgram>? install)
         {
             if (!_updateOperations.TryBeginInstall()) return;
-            var selected = _wingetRows.Where(r => _viewState.IsUpdateSelected(r.Package.Id)).Select(r => r.Package).ToList();
+            var selected = install != null
+                ? install.Select(program => new WingetPackage { Id = program.Id, Name = program.Name, Source = program.Source }).ToList()
+                : _wingetRows.Where(r => _viewState.IsUpdateSelected(r.Package.Id)).Select(r => r.Package).ToList();
 
             if (selected.Count == 0)
             {
@@ -87,7 +96,7 @@ namespace WinVora
                         : $"Der Akkustand liegt bei {battery.ChargePercent} %. Schließe den PC vor der Updateinstallation an das Stromnetz an.",
                     en ? "Continue anyway" : "Trotzdem fortfahren",
                     en ? "Cancel" : "Abbrechen");
-                if (await batteryWarning.ShowAsync() != ContentDialogResult.Primary)
+                if (await batteryWarning.ShowThemedAsync() != ContentDialogResult.Primary)
                 {
                     UpdateWingetSelectionButton();
                     return;
@@ -109,9 +118,10 @@ namespace WinVora
                 en ? "Cancel" : "Abbrechen");
 
             var confirmationFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
-            var confirmationResult = await confirmation.ShowAsync();
+            var confirmationResult = install != null ? ContentDialogResult.Primary : await confirmation.ShowThemedAsync();
             confirmationFocus?.Focus(FocusState.Programmatic);
-            if (confirmationResult != ContentDialogResult.Primary)
+            if (confirmationResult != ContentDialogResult.Primary ||
+                (selected.Count > 1 && !await OfferRestorePointAsync()))
             {
                 UpdateWingetSelectionButton();
                 return;
@@ -170,9 +180,9 @@ namespace WinVora
                 SetWingetCardStatus(pkg.Id, en ? "Installing" : "Wird installiert", "AppWarningBrush");
                 SetWingetCardProgress(pkg.Id, null, visible: true);
                 SetWingetCardProgressColor(pkg.Id, "AppAccentBrush");
-                SetGlobalStatus(Localization.CurrentLanguage == "en"
-                    ? $"Updating {pkg.Name}..."
-                    : $"{pkg.Name} wird aktualisiert...");
+                SetGlobalStatus(install != null
+                    ? (en ? $"Installing {pkg.Name}..." : $"{pkg.Name} wird installiert...")
+                    : (en ? $"Updating {pkg.Name}..." : $"{pkg.Name} wird aktualisiert..."));
                 UpdateProgressText.Text = en
                     ? $"Installing {pkg.Name} ({i + 1}/{selected.Count})..."
                     : $"Installiere {pkg.Name} ({i + 1}/{selected.Count})...";
@@ -183,7 +193,7 @@ namespace WinVora
                 if (_updateOperations.Token.IsCancellationRequested)
                     break;
 
-                Logger.Log($"Programm-Update gestartet: {pkg.Name} [{pkg.Id}] {pkg.Version} -> {pkg.Available}");
+                Logger.Log($"{(install != null ? "Installation" : "Programm-Update")} gestartet: {pkg.Name} [{pkg.Id}] {pkg.Version} -> {pkg.Available}");
                 bool pendingRestartBefore = RestartDetectionService.IsRestartPending();
                 var result = await UpgradeWithElevationAsync(
                     pkg.Id,
@@ -263,9 +273,13 @@ namespace WinVora
             LogUpdateSession(results, selected.Count - results.Count, en);
             UpdateProgressText.Text = cancelled
                 ? (en ? "Update process cancelled." : "Updatevorgang abgebrochen.")
-                : failedCount == 0
-                    ? (en ? "All selected updates were installed." : "Alle ausgewählten Updates wurden installiert.")
-                    : (en ? $"Finished with {failedCount} error(s)." : $"Mit {failedCount} Fehler(n) beendet.");
+                : failedCount > 0
+                    ? (en ? $"Finished with {failedCount} error(s)." : $"Mit {failedCount} Fehler(n) beendet.")
+                    : cancelledCount > 0 || unverifiedCount > 0
+                        ? (en ? "Finished. Not every update was installed or confirmed." : "Beendet. Nicht jedes Update wurde installiert oder bestätigt.")
+                        : install != null
+                            ? (en ? "All selected programs were installed." : "Alle ausgewählten Programme wurden installiert.")
+                            : (en ? "All selected updates were installed." : "Alle ausgewählten Updates wurden installiert.");
             CurrentPackageStatusText.Text = "";
             string overallProgressBrush = cancelled
                 ? "AppNeutralStatusBrush"
@@ -280,8 +294,8 @@ namespace WinVora
             if (successCount > 0)
             {
                 LogActivity("\uE895",
-                    $"{successCount} Programm(e) aktualisiert",
-                    $"{successCount} program(s) updated");
+                    install != null ? $"{successCount} Programm(e) installiert" : $"{successCount} Programm(e) aktualisiert",
+                    install != null ? $"{successCount} program(s) installed" : $"{successCount} program(s) updated");
             }
 
             if (_settings.NotifyUpdateCompletion || (restartCount > 0 && _settings.NotifyRestartRequired))
@@ -383,7 +397,7 @@ namespace WinVora
 
                     bool unchangedSuccessfulPackageRemains = results.Any(item =>
                         item.Result.Status is WingetUpdateStatus.Successful or WingetUpdateStatus.RestartRequired &&
-                        WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.Packages));
+                        WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.AllPackages));
                     if (!unchangedSuccessfulPackageRemains)
                         break;
 
@@ -394,6 +408,7 @@ namespace WinVora
                     return results;
 
                 _cachedPackages = discovery.Packages;
+                _incomparablePackages = discovery.IncomparablePackages;
                 _wingetColumns = discovery.Columns;
 
                 for (int index = 0; index < results.Count; index++)
@@ -402,7 +417,7 @@ namespace WinVora
                     if (item.Result.Status is not (WingetUpdateStatus.Successful or WingetUpdateStatus.RestartRequired))
                         continue;
 
-                    if (!WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.Packages))
+                    if (!WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.AllPackages))
                         continue;
 
                     results[index] = (item.Package, item.Result with
@@ -475,7 +490,7 @@ namespace WinVora
                 ExitCode = result.ExitCode
             });
 
-            while (_settings.ActivityLog.Count > 20)
+            while (_settings.ActivityLog.Count > 100)
                 _settings.ActivityLog.RemoveAt(_settings.ActivityLog.Count - 1);
             _settings.Save();
         }
@@ -520,6 +535,10 @@ namespace WinVora
             bool en = Localization.CurrentLanguage == "en";
             var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
             ContentDialog? dialog = null;
+            // Ein erneuter Versuch startet erst, wenn dieser Dialog geschlossen ist.
+            // So bleibt er Teil des laufenden Updatevorgangs und kann sich nicht mit
+            // dem anschließenden Neuladen der Liste überschneiden.
+            List<(WingetPackage Package, WingetUpdateResult Result)>? itemsToRetry = null;
             int successful = results.Count(item => item.Result.Status == WingetUpdateStatus.Successful);
             int failed = results.Count(item => item.Result.Status == WingetUpdateStatus.Failed);
             int cancelled = results.Count(item => item.Result.Status == WingetUpdateStatus.Cancelled) + notStartedCount;
@@ -549,7 +568,7 @@ namespace WinVora
             if (cancelled > 0) AddSummary(en ? $"{cancelled} cancelled" : $"{cancelled} abgebrochen", "AppNeutralStatusBrush");
             panel.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                 Padding = new Thickness(12, 10, 12, 10),
                 Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
                 Child = summaryLine
@@ -592,16 +611,18 @@ namespace WinVora
                 };
                 Windows.UI.Color statusColor = item.Result.Status switch
                 {
-                    WingetUpdateStatus.Successful => Windows.UI.Color.FromArgb(0xFF, 0x4C, 0xD9, 0x73),
-                    WingetUpdateStatus.RestartRequired => Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xC1, 0x4D),
-                    WingetUpdateStatus.Cancelled => Windows.UI.Color.FromArgb(0xFF, 0xB0, 0xB0, 0xB0),
-                    WingetUpdateStatus.Unverified => Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xC1, 0x4D),
-                    _ => Windows.UI.Color.FromArgb(0xFF, 0xFF, 0x6B, 0x6B)
+                    WingetUpdateStatus.Successful => GetStatusColor("AppSuccessBrush"),
+                    WingetUpdateStatus.RestartRequired => GetStatusColor("AppWarningBrush"),
+                    WingetUpdateStatus.Cancelled => GetStatusColor("AppNeutralStatusBrush"),
+                    WingetUpdateStatus.Unverified => GetStatusColor("AppWarningBrush"),
+                    _ => GetStatusColor("AppErrorBrush")
                 };
                 var resultContent = new StackPanel { Spacing = 8 };
                 resultContent.Children.Add(new TextBlock
                 {
-                    Text = $"{symbol}  {item.Package.Name}  ·  {item.Package.Version} → {item.Package.Available}\n{item.Result.Message}",
+                    Text = $"{symbol}  {item.Package.Name}" +
+                           (item.Package.Available.Length > 0 ? $"  ·  {item.Package.Version} → {item.Package.Available}" : "") +
+                           $"\n{item.Result.Message}",
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"]
                 });
@@ -623,12 +644,11 @@ namespace WinVora
                         Content = en ? "Retry this update" : "Dieses Update erneut versuchen",
                         HorizontalAlignment = HorizontalAlignment.Left
                     };
-                    retryButton.Click += async (_, __) =>
+                    retryButton.Click += (_, __) =>
                     {
                         retryButton.IsEnabled = false;
+                        itemsToRetry = new() { item };
                         dialog?.Hide();
-                        var retryResults = await RetryUpdatesAsync(new[] { item }, en, CancellationToken.None);
-                        await ShowUpdateSummaryAsync(retryResults, 0);
                     };
                     resultContent.Children.Add(retryButton);
                     var rollbackButton = new Button
@@ -659,8 +679,9 @@ namespace WinVora
                         try
                         {
                             var discovery = await WingetDiscoveryService.GetUpgradesAsync(CancellationToken.None);
-                            bool unchanged = WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.Packages);
+                            bool unchanged = WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.AllPackages);
                             _cachedPackages = discovery.Packages;
+                            _incomparablePackages = discovery.IncomparablePackages;
                             _wingetColumns = discovery.Columns;
                             verifyButton.Content = unchanged
                                 ? (en ? "Still not confirmed" : "Weiterhin nicht bestätigt")
@@ -679,9 +700,7 @@ namespace WinVora
 
                 panel.Children.Add(new Border
                 {
-                    CornerRadius = new CornerRadius(10),
-                    BorderThickness = new Thickness(3, 0, 0, 0),
-                    BorderBrush = new SolidColorBrush(statusColor),
+                    CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
                     Padding = new Thickness(12, 10, 12, 10),
                     Child = resultContent
@@ -751,14 +770,17 @@ namespace WinVora
                     : null,
                 en ? "Close" : "Schließen");
             var previousFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
-            var choice = await dialog.ShowAsync();
+            var choice = await dialog.ShowThemedAsync();
             previousFocus?.Focus(FocusState.Programmatic);
             if (choice == ContentDialogResult.Primary)
+                itemsToRetry = results.Where(item => item.Result.Status == WingetUpdateStatus.Failed).ToList();
+            if (itemsToRetry is { Count: > 0 })
             {
+                CancellationToken operationToken = _updateOperations.Token;
                 var retryResults = await RetryUpdatesAsync(
-                    results.Where(item => item.Result.Status == WingetUpdateStatus.Failed),
+                    itemsToRetry,
                     en,
-                    CancellationToken.None);
+                    operationToken.IsCancellationRequested ? CancellationToken.None : operationToken);
                 await ShowUpdateSummaryAsync(retryResults, 0);
             }
         }
@@ -864,10 +886,11 @@ namespace WinVora
         private void RenderWingetPackagesPreservingState(List<WingetPackage> packages)
         {
             double scrollOffset = MainContentScrollViewer.VerticalOffset;
-            var selections = _wingetRows.ToDictionary(
-                row => row.Package.Id,
-                row => row.Toggle.IsChecked == true,
-                StringComparer.OrdinalIgnoreCase);
+            // WinGet kann dieselbe Paket-ID mehrfach liefern, wenn ein Programm in
+            // mehreren Versionen parallel installiert ist.
+            var selections = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in _wingetRows)
+                selections[row.Package.Id] = row.Toggle.IsChecked == true;
             RenderWingetPackages(packages);
             foreach (var row in _wingetRows)
                 if (selections.TryGetValue(row.Package.Id, out bool selected))
@@ -998,7 +1021,7 @@ namespace WinVora
                     : (english ? "Close and install" : "Schließen und installieren"),
                 english ? "Cancel" : "Abbrechen");
             var previousFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
-            var result = await confirmation.ShowAsync();
+            var result = await confirmation.ShowThemedAsync();
             previousFocus?.Focus(FocusState.Programmatic);
             return result == ContentDialogResult.Primary;
         }
