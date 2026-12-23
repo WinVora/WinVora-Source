@@ -20,7 +20,7 @@ namespace WinVora
             PcStateDifference? pc, DateTime nowUtc, int logLimit = 100)
         {
             DateTime from = nowUtc - PcStateHistory.Week;
-            var culture = CultureInfo.GetCultureInfo(Localization.CurrentLanguage == "en" ? "en-US" : "de-DE");
+            var culture = CultureInfo.GetCultureInfo(Localization.CultureName);
             var recent = log.Where(entry => entry.TimestampUtc >= from && entry.TimestampUtc <= nowUtc)
                 .OrderByDescending(entry => entry.TimestampUtc).ToList();
             var updates = recent.Where(entry => !string.IsNullOrWhiteSpace(entry.PackageId)).ToList();
@@ -87,7 +87,7 @@ namespace WinVora
 
         public static string Intro(WeeklyReport report)
         {
-            var culture = CultureInfo.GetCultureInfo(Localization.CurrentLanguage == "en" ? "en-US" : "de-DE");
+            var culture = CultureInfo.GetCultureInfo(Localization.CultureName);
             return Localization.F("Week.Intro", report.FromUtc.ToLocalTime().ToString("d", culture), report.ToUtc.ToLocalTime().ToString("d", culture));
         }
 

@@ -24,15 +24,15 @@ namespace WinVora
 {
     public sealed partial class MainWindow
     {
-        private void LogActivity(string iconGlyph, string textDe, string textEn, string result = "Successful",
+        private void LogActivity(string iconGlyph, LocalizedText text, string result = "Successful",
             string? category = null, long? freedBytes = null)
         {
             _settings.ActivityLog.Insert(0, new ActivityLogEntry
             {
                 TimestampUtc = DateTime.UtcNow,
                 IconGlyph = iconGlyph,
-                TextDe = textDe,
-                TextEn = textEn,
+                TextDe = text.De,
+                TextEn = text.En,
                 Result = result,
                 Category = category,
                 FreedBytes = freedBytes

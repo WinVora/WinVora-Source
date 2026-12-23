@@ -115,8 +115,8 @@ namespace WinVora
 
                 DashTempText.Text = tempText;
                 LblDashTemp.Text = readings.CpuTemperature != null || readings.GpuTemperature != null
-                    ? (Localization.CurrentLanguage == "en" ? "Temperature" : "Temperatur")
-                    : (Localization.CurrentLanguage == "en" ? "Windows version" : "Windows-Version");
+                    ? Localization.T("SystemInfo.Temperature")
+                    : Localization.T("SystemInfo.WindowsVersion");
                 DashTempText.Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"];
             }
         }

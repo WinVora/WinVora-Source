@@ -255,10 +255,8 @@ namespace WinVora
 
             if (size == "N/A" && !string.IsNullOrWhiteSpace(registryDetails.Size))
                 size = registryDetails.Size;
-
-            bool en = Localization.CurrentLanguage == "en";
-            return (publisher == "N/A" ? (en ? "Unknown" : "Unbekannt") : publisher,
-                    size == "N/A" ? (en ? "Unknown" : "Unbekannt") : size);
+            return (publisher == "N/A" ? Localization.T("Common.Unknown") : publisher,
+                    size == "N/A" ? Localization.T("Common.Unknown") : size);
         }
     }
 }

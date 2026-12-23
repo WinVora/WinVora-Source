@@ -71,7 +71,7 @@ namespace WinVora
                             var program = new InstalledProgram
                             {
                                 DisplayName = displayName,
-                                Publisher = subKey.Get("Publisher") as string ?? "Unbekannt",
+                                Publisher = subKey.Get("Publisher") as string ?? Localization.T("Common.Unknown"),
                                 Version = subKey.Get("DisplayVersion") as string ?? "",
                                 UninstallString = uninstallString,
                                 QuietUninstallString = subKey.Get("QuietUninstallString") as string ?? "",
@@ -234,13 +234,13 @@ namespace WinVora
                 if (!TryStartUninstaller(program, out Process? process, out string error))
                     return (false, error);
                 if (process == null)
-                    return (false, "Der Deinstaller konnte nicht gestartet werden.");
+                    return (false, Localization.T("Uninstall.UninstallerCouldNotBeStarted"));
                 process.Dispose();
-                return (true, "Deinstallation gestartet - folge ggf. dem Assistenten in einem neuen Fenster.");
+                return (true, Localization.T("Uninstall.UninstallStartedFollowWizardIn"));
             }
             catch (Exception ex)
             {
-                return (false, $"Fehler: {ex.Message}");
+                return (false, Localization.F("Uninstall.Error", ex.Message));
             }
         }
 
@@ -260,13 +260,13 @@ namespace WinVora
                     bool meaningfulWait = watch.Elapsed >= TimeSpan.FromSeconds(2);
                     return (true,
                         meaningfulWait
-                            ? "Der Hersteller-Deinstaller wurde geschlossen."
-                            : "Der Deinstaller wurde gestartet und hat die Steuerung an einen weiteren Prozess übergeben.",
+                            ? Localization.T("Uninstall.PublisherUninstallerWasClosed")
+                            : Localization.T("Uninstall.UninstallerWasStartedAndHanded"),
                         meaningfulWait);
                 }
                 catch (OperationCanceledException)
                 {
-                    return (true, "Die Überwachung wurde beendet; der Hersteller-Deinstaller kann weiterlaufen.", false);
+                    return (true, Localization.T("Uninstall.MonitoringHasEndedPublisherUninstaller"), false);
                 }
             }
         }
@@ -285,7 +285,7 @@ namespace WinVora
                     : program.UninstallString;
                 if (string.IsNullOrWhiteSpace(command))
                 {
-                    error = "Für dieses Programm ist kein Deinstaller hinterlegt.";
+                    error = Localization.T("Uninstall.NoUninstallerIsRegisteredFor");
                     return false;
                 }
 
@@ -296,7 +296,7 @@ namespace WinVora
                 // asInvoker läuft dieser Zweig wieder normal ohne Erhöhung.
                 if (program.IsPerUserInstall && IsCurrentProcessElevated())
                 {
-                    error = "Dieser benutzerspezifische Deinstaller wird aus Sicherheitsgründen nicht mit Administratorrechten gestartet. Öffne ihn vorerst über Windows > Installierte Apps.";
+                    error = Localization.T("Uninstall.ForSecurityReasonsThisPer");
                     Logger.Log($"Erhöhter Start eines HKCU-Deinstallers blockiert: {program.DisplayName}");
                     return false;
                 }
@@ -304,7 +304,7 @@ namespace WinVora
                 string expandedCommand = Environment.ExpandEnvironmentVariables(command.Trim());
                 if (!TrySplitCommand(expandedCommand, out string executable, out string arguments))
                 {
-                    error = "Der hinterlegte Deinstallationsbefehl hat ein unsicheres oder nicht unterstütztes Format.";
+                    error = Localization.T("Uninstall.RegisteredUninstallCommandHasUnsafe");
                     Logger.Log($"Unsicherer Deinstallationsbefehl blockiert: {program.DisplayName}");
                     return false;
                 }
@@ -315,7 +315,7 @@ namespace WinVora
                 if (!extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
                     !extension.Equals(".com", StringComparison.OrdinalIgnoreCase))
                 {
-                    error = "Skriptbasierte Deinstallationsbefehle werden aus Sicherheitsgründen nicht automatisch gestartet.";
+                    error = Localization.T("Uninstall.ForSecurityReasonsScriptBased");
                     Logger.Log($"Skriptbasierter Deinstallationsbefehl blockiert: {program.DisplayName} ({extension})");
                     return false;
                 }
@@ -329,12 +329,12 @@ namespace WinVora
 
                 process = SystemAccess.Process.Start(startInfo);
                 if (process != null) return true;
-                error = "Der Deinstaller konnte nicht gestartet werden.";
+                error = Localization.T("Uninstall.UninstallerCouldNotBeStarted");
                 return false;
             }
             catch (Exception ex)
             {
-                error = $"Fehler: {ex.Message}";
+                error = Localization.F("Uninstall.Error", ex.Message);
                 return false;
             }
         }

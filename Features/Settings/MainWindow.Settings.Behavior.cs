@@ -19,7 +19,6 @@ namespace WinVora
     {
         private (Border Card, StackPanel Content) CreateBehaviorSettings()
         {
-            bool en = Localization.CurrentLanguage == "en";
             var behaviorCard = MakeSettingsCard(Localization.T("Settings.Behavior"), out var behaviorContent);
 
             // Startseite
@@ -29,7 +28,7 @@ namespace WinVora
             {
                 ("Übersicht", "Dashboard"),
                 ("System", "Systeminfo"),
-                ("Updates", Localization.CurrentLanguage == "en" ? "Program Updates" : "Programm-Updates"),
+                ("Updates", Localization.T("Settings.ProgramUpdates")),
                 ("Storage", "Dateien"),
             };
             foreach (var opt in startupOptions)
@@ -136,7 +135,7 @@ namespace WinVora
 
             var completionNotificationToggle = new ToggleSwitch
             {
-                Header = en ? "Notification after updates" : "Benachrichtigung nach Updates",
+                Header = Localization.T("Common.NotificationAfterUpdates"),
                 IsOn = _settings.NotifyUpdateCompletion,
                 OnContent = Localization.T("Settings.On"),
                 OffContent = Localization.T("Settings.Off")
@@ -150,7 +149,7 @@ namespace WinVora
 
             var restartNotificationToggle = new ToggleSwitch
             {
-                Header = en ? "Restart notifications" : "Neustart-Benachrichtigungen",
+                Header = Localization.T("Common.RestartNotifications"),
                 IsOn = _settings.NotifyRestartRequired,
                 OnContent = Localization.T("Settings.On"),
                 OffContent = Localization.T("Settings.Off")
@@ -180,14 +179,13 @@ namespace WinVora
 
         private (Border Card, StackPanel Content) CreateSecuritySettings()
         {
-            bool en = Localization.CurrentLanguage == "en";
-            var securityCard = MakeSettingsCard(en ? "Security" : "Sicherheit", out var securityContent);
+            var securityCard = MakeSettingsCard(Localization.T("Common.Security"), out var securityContent);
             foreach (var protection in new[]
             {
-                (Header: en ? "Protect Downloads" : "Downloads besonders schützen", Get: (Func<bool>)(() => _settings.ConfirmDownloadsCleanup), Set: (Action<bool>)(value => _settings.ConfirmDownloadsCleanup = value)),
-                (Header: en ? "Protect Recycle Bin" : "Papierkorb besonders schützen", Get: (Func<bool>)(() => _settings.ConfirmRecycleBinCleanup), Set: (Action<bool>)(value => _settings.ConfirmRecycleBinCleanup = value)),
-                (Header: en ? "Protect browser data" : "Browserdaten besonders schützen", Get: (Func<bool>)(() => _settings.ConfirmBrowserCleanup), Set: (Action<bool>)(value => _settings.ConfirmBrowserCleanup = value)),
-                (Header: en ? "Offer leftover scan after uninstall" : "Nach Deinstallation nach Resten suchen", Get: (Func<bool>)(() => _settings.OfferUninstallLeftoverScan), Set: (Action<bool>)(value => _settings.OfferUninstallLeftoverScan = value))
+                (Header: Localization.T("Common.ProtectDownloads"), Get: (Func<bool>)(() => _settings.ConfirmDownloadsCleanup), Set: (Action<bool>)(value => _settings.ConfirmDownloadsCleanup = value)),
+                (Header: Localization.T("Common.ProtectRecycleBin"), Get: (Func<bool>)(() => _settings.ConfirmRecycleBinCleanup), Set: (Action<bool>)(value => _settings.ConfirmRecycleBinCleanup = value)),
+                (Header: Localization.T("Common.ProtectBrowserData"), Get: (Func<bool>)(() => _settings.ConfirmBrowserCleanup), Set: (Action<bool>)(value => _settings.ConfirmBrowserCleanup = value)),
+                (Header: Localization.T("Common.OfferLeftoverScanAfterUninstall"), Get: (Func<bool>)(() => _settings.OfferUninstallLeftoverScan), Set: (Action<bool>)(value => _settings.OfferUninstallLeftoverScan = value))
             })
             {
                 var toggle = new ToggleSwitch
@@ -205,7 +203,7 @@ namespace WinVora
                 securityContent.Children.Add(toggle);
             }
 
-            var growthThreshold = new ComboBox { Header = en ? "Folder growth warning" : "Warnung bei Ordnerwachstum", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var growthThreshold = new ComboBox { Header = Localization.T("Common.FolderGrowthWarning"), HorizontalAlignment = HorizontalAlignment.Stretch };
             foreach (var option in new[] { 500L * 1024 * 1024, 1024L * 1024 * 1024, 5L * 1024 * 1024 * 1024 })
                 growthThreshold.Items.Add(new ComboBoxItem { Content = StorageService.FormatBytes(option), Tag = option });
             growthThreshold.SelectedIndex = _settings.StorageGrowthWarningBytes >= 5L * 1024 * 1024 * 1024 ? 2 : _settings.StorageGrowthWarningBytes >= 1024L * 1024 * 1024 ? 1 : 0;
@@ -222,15 +220,14 @@ namespace WinVora
 
         private Border CreateIgnoredUpdatesSettings()
         {
-            bool en = Localization.CurrentLanguage == "en";
             var ignoredUpdatesCard = MakeSettingsCard(
-                en ? "Permanently ignored updates" : "Dauerhaft ignorierte Updates",
+                Localization.T("Common.PermanentlyIgnoredUpdates"),
                 out var ignoredUpdatesContent);
             if (_settings.IgnoredUpdateIds.Count == 0)
             {
                 ignoredUpdatesContent.Children.Add(new TextBlock
                 {
-                    Text = en ? "No programs are permanently ignored." : "Es werden keine Programme dauerhaft ignoriert.",
+                    Text = Localization.T("Settings.NoProgramsArePermanentlyIgnored"),
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
                 });
@@ -252,7 +249,7 @@ namespace WinVora
                         VerticalAlignment = VerticalAlignment.Center,
                         TextWrapping = TextWrapping.Wrap
                     });
-                    var restore = new Button { Content = en ? "Allow updates" : "Updates wieder erlauben" };
+                    var restore = new Button { Content = Localization.T("Settings.AllowUpdates") };
                     restore.Click += (_, __) =>
                     {
                         _settings.IgnoredUpdateIds.RemoveAll(id => id.Equals(ignoredId, StringComparison.OrdinalIgnoreCase));

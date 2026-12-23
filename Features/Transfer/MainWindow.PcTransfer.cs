@@ -84,7 +84,7 @@ namespace WinVora
                 data = data with { Settings = PcTransferFile.ExportSettings(_settings) };
             if (!await ReportExportService.SaveAsync(this, $"WinVora-Umzug-{DateTime.Now:yyyyMMdd}", "JSON", ".json", PcTransferFile.Write(data)))
                 return;
-            LogActivity("\uE8DE", "Umzugsdatei erstellt", "Transfer file created");
+            LogActivity("\uE8DE", Localization.Both("Transfer.TransferFileCreated"));
             ShowInfo(Localization.T("Transfer.Saved"), InfoBarSeverity.Success);
         }
 

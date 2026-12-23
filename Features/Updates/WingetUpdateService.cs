@@ -98,9 +98,7 @@ namespace WinVora
                 return new WingetUpdateResult(
                     WingetUpdateStatus.Failed,
                     -1,
-                    Localization.CurrentLanguage == "en"
-                        ? $"The installer did not finish within {UpgradeTimeout.TotalMinutes:0} minutes and was stopped."
-                        : $"Der Installer wurde nicht innerhalb von {UpgradeTimeout.TotalMinutes:0} Minuten fertig und wurde beendet.",
+                    Localization.F("Updates.InstallerDidNotFinishWithin", UpgradeTimeout.TotalMinutes),
                     false);
             }
             catch (OperationCanceledException)
@@ -108,7 +106,7 @@ namespace WinVora
                 return new WingetUpdateResult(
                     WingetUpdateStatus.Cancelled,
                     -1,
-                    Localization.CurrentLanguage == "en" ? "Installer was cancelled." : "Installer wurde abgebrochen.",
+                    Localization.T("Updates.InstallerWasCancelledSentence"),
                     false);
             }
             catch (Exception ex)
@@ -119,7 +117,7 @@ namespace WinVora
                     cancelled ? WingetUpdateStatus.Cancelled : WingetUpdateStatus.Failed,
                     -1,
                     cancelled
-                        ? (Localization.CurrentLanguage == "en" ? "Installer was cancelled." : "Installer wurde abgebrochen.")
+                        ? Localization.T("Updates.InstallerWasCancelledSentence")
                         : ex.Message,
                     false);
             }
@@ -138,9 +136,7 @@ namespace WinVora
             {
                 progress.Report(new WingetUpdateProgress(
                     WingetUpdatePhase.Installing,
-                    Localization.CurrentLanguage == "en"
-                        ? "Waiting for administrator approval"
-                        : "Warte auf Administratorbestätigung",
+                    Localization.T("Updates.WaitingForAdministratorApproval"),
                     null));
 
                 var startInfo = new ProcessStartInfo
@@ -170,9 +166,7 @@ namespace WinVora
 
                 progress.Report(new WingetUpdateProgress(
                     WingetUpdatePhase.Installing,
-                    Localization.CurrentLanguage == "en"
-                        ? "Installer is running as administrator"
-                        : "Installer läuft als Administrator",
+                    Localization.T("Updates.InstallerIsRunningAsAdministrator"),
                     null));
                 await process.WaitForExitAsync(operationToken);
 
@@ -188,9 +182,7 @@ namespace WinVora
                 return new WingetUpdateResult(
                     WingetUpdateStatus.Cancelled,
                     ex.NativeErrorCode,
-                    Localization.CurrentLanguage == "en"
-                        ? "Administrator approval was cancelled."
-                        : "Die Administratorbestätigung wurde abgebrochen.",
+                    Localization.T("Updates.AdministratorApprovalWasCancelled"),
                     false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCancellation.IsCancellationRequested)
@@ -199,9 +191,7 @@ namespace WinVora
                 return new WingetUpdateResult(
                     WingetUpdateStatus.Failed,
                     -1,
-                    Localization.CurrentLanguage == "en"
-                        ? $"The administrator installer did not finish within {UpgradeTimeout.TotalMinutes:0} minutes and was stopped."
-                        : $"Der Administrator-Installer wurde nicht innerhalb von {UpgradeTimeout.TotalMinutes:0} Minuten fertig und wurde beendet.",
+                    Localization.F("Updates.AdministratorInstallerDidNotFinish", UpgradeTimeout.TotalMinutes),
                     false);
             }
             catch (OperationCanceledException)
@@ -209,9 +199,7 @@ namespace WinVora
                 return new WingetUpdateResult(
                     WingetUpdateStatus.Cancelled,
                     -1,
-                    Localization.CurrentLanguage == "en"
-                        ? "Installer was cancelled."
-                        : "Installer wurde abgebrochen.",
+                    Localization.T("Updates.InstallerWasCancelledSentence"),
                     false);
             }
             catch (Exception ex)

@@ -99,13 +99,9 @@ namespace WinVora
             SysDirectX.Text = s.DirectXVersion;
 
             SysCpuName.Text = s.CpuName;
-            SysCpuDetails.Text = Localization.CurrentLanguage == "en"
-                ? $"{s.CpuCores} Cores / {s.CpuThreads} Threads / {s.CpuClock}"
-                : $"{s.CpuCores} Kerne / {s.CpuThreads} Threads / {s.CpuClock}";
+            SysCpuDetails.Text = Localization.F("SystemInfo.CoresThreads", s.CpuCores, s.CpuThreads, s.CpuClock);
 
-            SysRamDetails.Text = Localization.CurrentLanguage == "en"
-                ? $"{s.RamTotal} installed, {s.RamUsed} used, {s.RamFree} free"
-                : $"{s.RamTotal} installiert, {s.RamUsed} belegt, {s.RamFree} frei";
+            SysRamDetails.Text = Localization.F("SystemInfo.InstalledUsedFree", s.RamTotal, s.RamUsed, s.RamFree);
 
             SysMainboard.Text = s.Mainboard;
             SysBios.Text = s.BiosVersion;
@@ -117,44 +113,40 @@ namespace WinVora
             SysFirewall.Text = s.FirewallStatus;
             SysBitLocker.Text = s.BitLockerStatus;
 
-            bool en = Localization.CurrentLanguage == "en";
-
             SysGpuPanel.Children.Clear();
             if (s.Gpus.Length == 0)
             {
-                SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "No GPU detected" : "Keine GPU erkannt", ""));
+                SysGpuPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.NoGPUDetected"), ""));
             }
             foreach (var gpu in s.Gpus)
             {
-                SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Graphics Card" : "Grafikkarte", gpu));
+                SysGpuPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.GraphicsCard"), gpu));
             }
 
             SysDrivesPanel.Children.Clear();
             foreach (var drive in s.Drives)
             {
                 SysDrivesPanel.Children.Add(MakeSystemInfoRow(drive.Name, drive.TotalSize,
-                    en ? $"{drive.FreeSpace} free" : $"{drive.FreeSpace} frei"));
+                    Localization.F("SystemInfo.Free", drive.FreeSpace)));
             }
 
             SysNetworkPanel.Children.Clear();
             if (s.NetworkAdapters.Length == 0)
             {
-                SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "No active network adapter found" : "Kein aktiver Netzwerkadapter gefunden", ""));
+                SysNetworkPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.NoActiveNetworkAdapterFound"), ""));
             }
             foreach (var net in s.NetworkAdapters)
             {
                 SysNetworkPanel.Children.Add(MakeSystemInfoRow(
                     net.Name,
                     $"IPv4: {net.IPv4}  •  MAC: {net.MacAddress}",
-                    en ? $"Gateway: {net.Gateway}\nDNS: {net.Dns}" : $"Gateway: {net.Gateway}\nDNS: {net.Dns}"));
+                    Localization.F("SystemInfo.GatewayDNS", net.Gateway, net.Dns)));
             }
 
             SysBattery.Text = s.BatteryStatus;
             _ = RefreshExtendedSystemInfoDetailsAsync();
             if (_currentPageKey == "System")
-                PageSubtitle.Text = Localization.CurrentLanguage == "en"
-                    ? $"Last checked: {DateTime.Now:G}"
-                    : $"Zuletzt geprüft: {DateTime.Now:G}";
+                PageSubtitle.Text = Localization.F("SystemInfo.LastChecked", DateTime.Now);
             // Nur ein ausdrücklich deaktivierter Schutz löst eine Warnung aus.
             // WMI liefert Defender/Firewall auf manchen PCs als "Unbekannt"
             // oder "Nicht verfügbar"; das ist kein Beleg für ein
@@ -170,17 +162,16 @@ namespace WinVora
         private async Task RefreshExtendedSystemInfoDetailsAsync()
         {
             int generation = ++_extendedSystemInfoGeneration;
-            bool initialEnglish = Localization.CurrentLanguage == "en";
-            string loading = initialEnglish ? "Loading live sensor data..." : "Live-Sensordaten werden geladen...";
+            string loading = Localization.T("SystemInfo.LoadingLiveSensorData");
             string cpuBase = SysCpuDetails.Text;
             string boardBase = SysMainboard.Text;
             string batteryBase = SysBattery.Text;
             SysCpuDetails.Text = $"{cpuBase}\n{loading}";
             SysMainboard.Text = $"{boardBase}\n{loading}";
             SysBattery.Text = $"{batteryBase}  •  {loading}";
-            var gpuLoading = MakeSystemInfoRow(initialEnglish ? "Live sensors" : "Live-Sensoren", loading);
-            var driveLoading = MakeSystemInfoRow(initialEnglish ? "Drive sensors" : "Laufwerkssensoren", loading);
-            var networkLoading = MakeSystemInfoRow(initialEnglish ? "Network diagnostics" : "Netzwerkdiagnose", loading);
+            var gpuLoading = MakeSystemInfoRow(Localization.T("SystemInfo.LiveSensors"), loading);
+            var driveLoading = MakeSystemInfoRow(Localization.T("SystemInfo.DriveSensors"), loading);
+            var networkLoading = MakeSystemInfoRow(Localization.T("SystemInfo.NetworkDiagnostics"), loading);
             SysGpuPanel.Children.Add(gpuLoading);
             SysDrivesPanel.Children.Add(driveLoading);
             SysNetworkPanel.Children.Add(networkLoading);
@@ -195,7 +186,6 @@ namespace WinVora
                         NetworkErrors: ExtendedPcCheckService.ReadNetworkErrorCount());
                 });
                 if (_currentPageKey != "System" || generation != _extendedSystemInfoGeneration) return;
-                bool en = Localization.CurrentLanguage == "en";
 
                 SysCpuDetails.Text = cpuBase;
                 SysMainboard.Text = boardBase;
@@ -205,28 +195,28 @@ namespace WinVora
                 SysNetworkPanel.Children.Remove(networkLoading);
 
                 var cpuParts = new List<string>();
-                if (details.Hardware.CpuClockMhz is double clock) cpuParts.Add($"{(en ? "Live clock" : "Live-Takt")}: {clock:0} MHz");
-                if (details.Hardware.CpuTemperature is double cpuTemp) cpuParts.Add($"{(en ? "Temperature" : "Temperatur")}: {cpuTemp:0} °C");
-                if (details.Hardware.CpuPowerWatts is double cpuPower && cpuPower > 0.5) cpuParts.Add($"{(en ? "Power" : "Leistung")}: {cpuPower:0.0} W");
+                if (details.Hardware.CpuClockMhz is double clock) cpuParts.Add($"{Localization.T("SystemInfo.LiveClock")}: {clock:0} MHz");
+                if (details.Hardware.CpuTemperature is double cpuTemp) cpuParts.Add($"{Localization.T("SystemInfo.Temperature")}: {cpuTemp:0} °C");
+                if (details.Hardware.CpuPowerWatts is double cpuPower && cpuPower > 0.5) cpuParts.Add($"{Localization.T("SystemInfo.Power")}: {cpuPower:0.0} W");
                 if (cpuParts.Count > 0)
                     SysCpuDetails.Text += $"\n{string.Join("  •  ", cpuParts)}";
                 ShowSensorHint(details.Hardware);
 
                 var activeFans = details.Hardware.Fans.Where(f => f.Rpm > 0).ToList();
                 if (activeFans.Count > 0)
-                    SysMainboard.Text += $"\n{(en ? "Fans" : "Lüfter")}: {string.Join("  •  ", activeFans.Select(f => $"{f.Name}: {f.Rpm:0} RPM"))}";
-                else SysMainboard.Text += $"\n{(en ? "Fan sensors: Not available" : "Lüftersensoren: Nicht verfügbar")}";
+                    SysMainboard.Text += $"\n{Localization.T("SystemInfo.Fans")}: {string.Join("  •  ", activeFans.Select(f => $"{f.Name}: {f.Rpm:0} RPM"))}";
+                else SysMainboard.Text += $"\n{Localization.T("SystemInfo.FanSensorsNotAvailable")}";
 
                 if (details.Hardware.GpuLoadPercent is double gpuLoad ||
                     details.Hardware.GpuTemperature is double || details.Hardware.GpuPowerWatts is double)
                 {
                     var gpuParts = new List<string>();
-                    if (details.Hardware.GpuLoadPercent is double load) gpuParts.Add($"{(en ? "Usage" : "Auslastung")}: {load:0} %");
-                    if (details.Hardware.GpuTemperature is double temp) gpuParts.Add($"{(en ? "Temperature" : "Temperatur")}: {temp:0} °C");
-                    if (details.Hardware.GpuPowerWatts is double power && power > 0.5) gpuParts.Add($"{(en ? "Power" : "Leistung")}: {power:0.0} W");
-                    SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Live sensors" : "Live-Sensoren", string.Join("  •  ", gpuParts)));
+                    if (details.Hardware.GpuLoadPercent is double load) gpuParts.Add($"{Localization.T("SystemInfo.Usage")}: {load:0} %");
+                    if (details.Hardware.GpuTemperature is double temp) gpuParts.Add($"{Localization.T("SystemInfo.Temperature")}: {temp:0} °C");
+                    if (details.Hardware.GpuPowerWatts is double power && power > 0.5) gpuParts.Add($"{Localization.T("SystemInfo.Power")}: {power:0.0} W");
+                    SysGpuPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.LiveSensors"), string.Join("  •  ", gpuParts)));
                 }
-                else SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Live sensors" : "Live-Sensoren", en ? "Not available" : "Nicht verfügbar"));
+                else SysGpuPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.LiveSensors"), Localization.T("Common.NotAvailable")));
 
                 foreach (DriveHealth drive in details.Drives)
                     SysDrivesPanel.Children.Add(CreateDriveHealthCard(drive));
@@ -239,44 +229,42 @@ namespace WinVora
                 }
 
                 if (details.NetworkErrors is long errors)
-                    SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "Packet errors since startup" : "Paketfehler seit dem Start", errors.ToString("N0")));
-                else SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "Packet errors" : "Paketfehler", en ? "Not available" : "Nicht verfügbar"));
+                    SysNetworkPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.PacketErrorsSinceStartup"), errors.ToString("N0")));
+                else SysNetworkPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.PacketErrors"), Localization.T("Common.NotAvailable")));
 
                 if (details.BatteryHealth is double health)
-                    SysBattery.Text += $"  •  {(en ? "Health" : "Gesundheit")}: {health:0} %";
-                else if (!batteryBase.Contains(en ? "No battery" : "Kein Akku", StringComparison.OrdinalIgnoreCase))
-                    SysBattery.Text += $"  •  {(en ? "Health: Not available" : "Gesundheit: Nicht verfügbar")}";
+                    SysBattery.Text += $"  •  {Localization.T("SystemInfo.Health")}: {health:0} %";
+                else if (!batteryBase.Contains(Localization.T("SystemInfo.NoBattery"), StringComparison.OrdinalIgnoreCase))
+                    SysBattery.Text += $"  •  {Localization.T("SystemInfo.HealthNotAvailable")}";
             }
             catch (Exception ex)
             {
                 Logger.LogErrorOnce("Erweiterte Systeminfos darstellen", ex);
                 if (_currentPageKey == "System" && generation == _extendedSystemInfoGeneration)
                 {
-                    bool en = Localization.CurrentLanguage == "en";
                     SysCpuDetails.Text = cpuBase;
-                    SysMainboard.Text = $"{boardBase}\n{(en ? "Fan sensors: Not available" : "Lüftersensoren: Nicht verfügbar")}";
+                    SysMainboard.Text = $"{boardBase}\n{Localization.T("SystemInfo.FanSensorsNotAvailable")}";
                     SysBattery.Text = batteryBase;
                     SysGpuPanel.Children.Remove(gpuLoading);
                     SysDrivesPanel.Children.Remove(driveLoading);
                     SysNetworkPanel.Children.Remove(networkLoading);
-                    SysGpuPanel.Children.Add(MakeSystemInfoRow(en ? "Live sensors" : "Live-Sensoren", en ? "Not available" : "Nicht verfügbar"));
+                    SysGpuPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.LiveSensors"), Localization.T("Common.NotAvailable")));
                     SysDrivesPanel.Children.Add(MakeSystemInfoRow(Localization.T("Drive.None"), Localization.T("Drive.NotAvailable")));
-                    SysNetworkPanel.Children.Add(MakeSystemInfoRow(en ? "Network diagnostics" : "Netzwerkdiagnose", en ? "Not available" : "Nicht verfügbar"));
+                    SysNetworkPanel.Children.Add(MakeSystemInfoRow(Localization.T("SystemInfo.NetworkDiagnostics"), Localization.T("Common.NotAvailable")));
                 }
             }
         }
 
         private void ApplyDashboardSecurityStatus(string antivirusStatus, string firewallStatus)
         {
-            bool en = Localization.CurrentLanguage == "en";
             _lastAntivirusStatus = antivirusStatus;
             _lastFirewallStatus = firewallStatus;
             _securityHealthState = SecurityStatusEvaluator.Evaluate(antivirusStatus, firewallStatus);
             HealthSecurityText.Text = _securityHealthState switch
             {
-                SecurityHealthState.Active => en ? "Active" : "Aktiv",
-                SecurityHealthState.Problem => en ? "Check" : "Prüfen",
-                _ => en ? "Not verifiable" : "Nicht prüfbar"
+                SecurityHealthState.Active => Localization.T("SystemInfo.Active"),
+                SecurityHealthState.Problem => Localization.T("SystemInfo.Check"),
+                _ => Localization.T("SystemInfo.NotVerifiable")
             };
             HealthSecurityText.Foreground = new SolidColorBrush(_securityHealthState switch
             {
@@ -301,23 +289,22 @@ namespace WinVora
 
         private async void ShowSecurityDetails()
         {
-            bool en = Localization.CurrentLanguage == "en";
             string explanation = _securityHealthState switch
             {
-                SecurityHealthState.Active => en ? "No security problem was detected." : "Es wurde kein Sicherheitsproblem erkannt.",
-                SecurityHealthState.Problem => en ? "At least one protection component reports a problem." : "Mindestens eine Schutzkomponente meldet ein Problem.",
-                _ => en ? "At least one value could not be checked reliably without additional permissions." : "Mindestens ein Wert konnte ohne zusätzliche Rechte nicht zuverlässig geprüft werden."
+                SecurityHealthState.Active => Localization.T("SystemInfo.NoSecurityProblemWasDetected"),
+                SecurityHealthState.Problem => Localization.T("SystemInfo.AtLeastOneProtectionComponent"),
+                _ => Localization.T("SystemInfo.AtLeastOneValueCould")
             };
             await new ContentDialog
             {
                 XamlRoot = RootGrid.XamlRoot,
-                Title = en ? "Security details" : "Sicherheitsdetails",
+                Title = Localization.T("SystemInfo.SecurityDetails"),
                 Content = new TextBlock
                 {
-                    Text = $"{explanation}\n\n{(en ? "Antivirus" : "Virenschutz")}: {_lastAntivirusStatus}\n{(en ? "Firewall" : "Firewall")}: {_lastFirewallStatus}",
+                    Text = $"{explanation}\n\n{Localization.T("SystemInfo.Antivirus")}: {_lastAntivirusStatus}\n{("Firewall")}: {_lastFirewallStatus}",
                     TextWrapping = TextWrapping.Wrap
                 },
-                CloseButtonText = en ? "Close" : "Schließen"
+                CloseButtonText = Localization.T("Common.Close")
             }.ShowThemedAsync();
         }
 

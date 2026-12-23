@@ -33,9 +33,7 @@ namespace WinVora
                     return new WingetUpdateResult(
                         WingetUpdateStatus.Cancelled,
                         1223,
-                        english
-                            ? "Installation as administrator was not started."
-                            : "Die Installation als Administrator wurde nicht gestartet.",
+                        Localization.In(english, "Updates.InstallationAsAdministratorWasNot"),
                         false);
                 }
 
@@ -79,9 +77,7 @@ namespace WinVora
                 return result with
                 {
                     Status = WingetUpdateStatus.Cancelled,
-                    Message = english
-                        ? "Installation as administrator was not started."
-                        : "Die Installation als Administrator wurde nicht gestartet."
+                    Message = Localization.In(english, "Updates.InstallationAsAdministratorWasNot")
                 };
             }
 
@@ -117,23 +113,17 @@ namespace WinVora
             var confirmation = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
                 needsElevation
-                    ? (english ? "Administrator permission required" : "Administratorrechte erforderlich")
-                    : (english ? "App must be closed" : "App muss geschlossen werden"),
-                english
-                    ? closesApplication
-                        ? needsElevation
-                            ? $"WinVora will close {packageName} for this update. Administrator permission is also required. Unsaved input in {packageName} may be lost. Windows will ask for confirmation after you continue."
-                            : $"WinVora will close {packageName} for this update. Unsaved input may be lost."
-                        : $"{packageName} can only be updated with administrator permission. Windows will ask for confirmation after you continue."
-                    : closesApplication
-                        ? needsElevation
-                            ? $"WinVora schließt {packageName} für dieses Update. Zusätzlich sind Administratorrechte erforderlich. Nicht gespeicherte Eingaben in {packageName} können verloren gehen. Anschließend bittet Windows um eine Bestätigung."
-                            : $"WinVora schließt {packageName} für dieses Update. Nicht gespeicherte Eingaben können verloren gehen."
-                        : $"{packageName} kann nur mit Administratorrechten aktualisiert werden. Nach dem Fortfahren bittet Windows um eine Bestätigung.",
+                    ? Localization.In(english, "Updates.AdministratorPermissionRequired")
+                    : Localization.In(english, "Updates.AppMustBeClosed"),
+                closesApplication
+                    ? needsElevation
+                        ? Localization.In(english, "Updates.WinVoraWillCloseForThis", packageName)
+                        : Localization.In(english, "Updates.WinVoraWillCloseForThisUpdate", packageName)
+                    : Localization.In(english, "Updates.CanOnlyBeUpdatedWith", packageName),
                 needsElevation
-                    ? (english ? "Install as administrator" : "Als Administrator installieren")
-                    : (english ? "Close and install" : "Schließen und installieren"),
-                english ? "Cancel" : "Abbrechen");
+                    ? Localization.In(english, "Updates.InstallAsAdministrator")
+                    : Localization.In(english, "Updates.CloseAndInstall"),
+                Localization.In(english, "Common.Cancel"));
             var previousFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
             var result = await confirmation.ShowThemedAsync();
             previousFocus?.Focus(FocusState.Programmatic);
@@ -151,11 +141,9 @@ namespace WinVora
             Logger.Log($"Administratorrechte für Programm-Update erforderlich: {packageName} [{packageId}].");
             SetWingetCardStatus(
                 packageId,
-                english ? "Administrator approval" : "Administratorbestätigung",
+                Localization.In(english, "Updates.AdministratorApproval"),
                 "AppWarningBrush");
-            SetGlobalStatus(english
-                ? $"{packageName} needs administrator approval..."
-                : $"{packageName} benötigt eine Administratorbestätigung...");
+            SetGlobalStatus(Localization.In(english, "Updates.NeedsAdministratorApproval", packageName));
 
             return await _wingetUpdateService.UpgradeElevatedAsync(
                 packageId,

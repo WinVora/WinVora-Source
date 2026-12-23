@@ -25,9 +25,7 @@ namespace WinVora
                 RenderPcChanges();
                 if (result.Summary.StorageGrowth.Count > 0)
                 {
-                    ShowInfo(Localization.CurrentLanguage == "en"
-                        ? $"Storage hog detected: {result.Summary.StorageGrowth[0].Name} grew by {StorageService.FormatBytes(result.Summary.StorageGrowth[0].GrowthBytes)}."
-                        : $"Speicherfresser erkannt: {result.Summary.StorageGrowth[0].Name} ist um {StorageService.FormatBytes(result.Summary.StorageGrowth[0].GrowthBytes)} gewachsen.",
+                    ShowInfo(Localization.F("PcChanges.StorageHogDetectedGrewBy", result.Summary.StorageGrowth[0].Name, StorageService.FormatBytes(result.Summary.StorageGrowth[0].GrowthBytes)),
                         InfoBarSeverity.Warning);
                 }
             }
@@ -38,9 +36,7 @@ namespace WinVora
             catch (Exception ex)
             {
                 Logger.LogError("PC-Veränderungen laden", ex);
-                DashChangesText.Text = Localization.CurrentLanguage == "en"
-                    ? "Changes could not be checked"
-                    : "Veränderungen konnten nicht geprüft werden";
+                DashChangesText.Text = Localization.T("PcChanges.ChangesCouldNotBeChecked");
             }
         }
 
@@ -53,66 +49,62 @@ namespace WinVora
             var summary = _pcChangeSummary;
             if (summary == null || !summary.HasBaseline)
             {
-                DashChangesText.Text = en ? "Baseline saved for the next comparison" : "Vergleichspunkt für den nächsten Start gespeichert";
-                ChangesComparedAtText.Text = en ? "The next start will show changes." : "Beim nächsten Start zeigt WinVora die Veränderungen an.";
-                ChangesStatusBadge.Text = en ? "Baseline created" : "Vergleichspunkt erstellt";
-                StorageGrowthBadge.Text = en ? "From next check" : "Ab nächster Prüfung";
-                var baselineState = MakeEmptyState("\uE9D2", en ? "Baseline created" : "Vergleichspunkt erstellt",
-                    en ? "No earlier state was available." : "Es war noch kein früherer Stand vorhanden.");
+                DashChangesText.Text = Localization.T("PcChanges.BaselineSavedForNextComparison");
+                ChangesComparedAtText.Text = Localization.T("PcChanges.NextStartWillShowChanges");
+                ChangesStatusBadge.Text = Localization.T("PcChanges.BaselineCreated");
+                StorageGrowthBadge.Text = Localization.T("PcChanges.FromNextCheck");
+                var baselineState = MakeEmptyState("\uE9D2", Localization.T("PcChanges.BaselineCreated"),
+                    Localization.T("PcChanges.NoEarlierStateWasAvailable"));
                 Grid.SetColumnSpan(baselineState, 3);
                 ChangesSummaryPanel.Children.Add(baselineState);
-                StorageGrowthPanel.Children.Add(MakeEmptyState("\uEDA2", en ? "No comparison yet" : "Noch kein Vergleich",
-                    en ? "Storage growth will be visible after the next check." : "Speicherwachstum wird nach der nächsten Prüfung sichtbar."));
+                StorageGrowthPanel.Children.Add(MakeEmptyState("\uEDA2", Localization.T("PcChanges.NoComparisonYet"),
+                    Localization.T("PcChanges.StorageGrowthWillBeVisible")));
                 return;
             }
 
             DateTime previousLocal = summary.PreviousUtc.GetValueOrDefault().ToLocalTime();
-            ChangesComparedAtText.Text = en
-                ? $"Compared with {previousLocal:g}"
-                : $"Verglichen mit {previousLocal:g}";
+            ChangesComparedAtText.Text = Localization.F("PcChanges.ComparedWith", previousLocal);
             var parts = new List<string>();
-            if (summary.InstalledPrograms > 0) parts.Add(en ? $"{summary.InstalledPrograms} installed" : $"{summary.InstalledPrograms} installiert");
-            if (summary.RemovedPrograms > 0) parts.Add(en ? $"{summary.RemovedPrograms} removed" : $"{summary.RemovedPrograms} entfernt");
-            if (summary.UpdatedPrograms > 0) parts.Add(en ? $"{summary.UpdatedPrograms} updated" : $"{summary.UpdatedPrograms} aktualisiert");
-            if (summary.AddedStartupEntries > 0) parts.Add(en ? $"{summary.AddedStartupEntries} new startup items" : $"{summary.AddedStartupEntries} neue Autostarts");
-            if (summary.FreeSpaceDifferenceBytes < -100 * 1024 * 1024) parts.Add(en
-                ? $"{StorageService.FormatBytes(-summary.FreeSpaceDifferenceBytes)} less free"
-                : $"{StorageService.FormatBytes(-summary.FreeSpaceDifferenceBytes)} weniger frei");
-            DashChangesText.Text = parts.Count == 0 ? (en ? "No notable changes" : "Keine auffälligen Veränderungen") : string.Join(" · ", parts);
+            if (summary.InstalledPrograms > 0) parts.Add(Localization.F("PcChanges.Installed", summary.InstalledPrograms));
+            if (summary.RemovedPrograms > 0) parts.Add(Localization.F("PcChanges.Removed", summary.RemovedPrograms));
+            if (summary.UpdatedPrograms > 0) parts.Add(Localization.F("PcChanges.Updated", summary.UpdatedPrograms));
+            if (summary.AddedStartupEntries > 0) parts.Add(Localization.F("PcChanges.NewStartupItems", summary.AddedStartupEntries));
+            if (summary.FreeSpaceDifferenceBytes < -100 * 1024 * 1024) parts.Add(Localization.F("PcChanges.LessFree", StorageService.FormatBytes(-summary.FreeSpaceDifferenceBytes)));
+            DashChangesText.Text = parts.Count == 0 ? Localization.T("PcChanges.NoNotableChanges") : string.Join(" · ", parts);
             int totalChanges = summary.InstalledPrograms + summary.RemovedPrograms + summary.UpdatedPrograms +
                                summary.AddedStartupEntries + summary.RemovedStartupEntries;
             bool alreadySeen = _settings.LastSeenPcChangesUtc >= summary.CurrentUtc;
             ChangesStatusBadge.Text = totalChanges == 0
-                ? (en ? "No changes" : "Keine Änderungen")
+                ? Localization.T("PcChanges.NoChanges")
                 : alreadySeen
-                    ? (en ? "Seen" : "Gesehen")
-                    : (en ? $"{totalChanges} changes" : $"{totalChanges} Änderungen");
+                    ? Localization.T("PcChanges.Seen")
+                    : Localization.F("PcChanges.Changes", totalChanges);
             if (alreadySeen && summary.HasChanges)
-                DashChangesText.Text = en ? "Changes reviewed" : "Änderungen angesehen";
+                DashChangesText.Text = Localization.T("PcChanges.ChangesReviewed");
 
-            AddChangeMetric(en ? "Installed" : "Installiert", summary.InstalledPrograms, "\uE710", 0, 0, "AppSuccessBrush");
-            AddChangeMetric(en ? "Removed" : "Entfernt", summary.RemovedPrograms, "\uE74D", 0, 1, "AppErrorBrush");
-            AddChangeMetric(en ? "Updated" : "Aktualisiert", summary.UpdatedPrograms, "\uE895", 0, 2, "AppAccentBrushLight");
-            AddChangeMetric(en ? "New startup items" : "Neue Autostarts", summary.AddedStartupEntries, "\uE768", 1, 0, "AppWarningBrush");
-            AddChangeMetric(en ? "Removed startup items" : "Entfernte Autostarts", summary.RemovedStartupEntries, "\uE711", 1, 1, "AppNeutralStatusBrush");
+            AddChangeMetric(Localization.T("Common.Installed"), summary.InstalledPrograms, "\uE710", 0, 0, "AppSuccessBrush");
+            AddChangeMetric(Localization.T("PcChanges.RemovedLabel"), summary.RemovedPrograms, "\uE74D", 0, 1, "AppErrorBrush");
+            AddChangeMetric(Localization.T("PcChanges.UpdatedLabel"), summary.UpdatedPrograms, "\uE895", 0, 2, "AppAccentBrushLight");
+            AddChangeMetric(Localization.T("PcChanges.NewStartupItemsLabel"), summary.AddedStartupEntries, "\uE768", 1, 0, "AppWarningBrush");
+            AddChangeMetric(Localization.T("PcChanges.RemovedStartupItems"), summary.RemovedStartupEntries, "\uE711", 1, 1, "AppNeutralStatusBrush");
             string storageDifference = summary.FreeSpaceDifferenceBytes switch
             {
                 < 0 => $"−{StorageService.FormatBytes(-summary.FreeSpaceDifferenceBytes)}",
                 > 0 => $"+{StorageService.FormatBytes(summary.FreeSpaceDifferenceBytes)}",
                 _ => "0 B"
             };
-            AddChangeMetric(en ? "Free space" : "Freier Speicher", storageDifference, "\uEDA2", 1, 2,
+            AddChangeMetric(Localization.T("PcChanges.FreeSpace"), storageDifference, "\uEDA2", 1, 2,
                 summary.FreeSpaceDifferenceBytes < 0 ? "AppWarningBrush" : "AppSuccessBrush");
 
             if (summary.StorageGrowth.Count == 0)
             {
-                StorageGrowthBadge.Text = en ? "No alert" : "Keine Warnung";
-                StorageGrowthPanel.Children.Add(MakeEmptyState("\uEDA2", en ? "No storage hog detected" : "Kein Speicherfresser erkannt",
-                    en ? "No watched folder grew by more than 1 GB." : "Keiner der überwachten Ordner ist um mehr als 1 GB gewachsen."));
+                StorageGrowthBadge.Text = Localization.T("PcChanges.NoAlert");
+                StorageGrowthPanel.Children.Add(MakeEmptyState("\uEDA2", Localization.T("PcChanges.NoStorageHogDetected"),
+                    Localization.T("PcChanges.NoWatchedFolderGrewBy")));
             }
             else
             {
-                StorageGrowthBadge.Text = en ? $"{summary.StorageGrowth.Count} alerts" : $"{summary.StorageGrowth.Count} Warnungen";
+                StorageGrowthBadge.Text = Localization.F("PcChanges.Alerts", summary.StorageGrowth.Count);
                 foreach (var growth in summary.StorageGrowth)
                 {
                     StorageGrowthPanel.Children.Add(PcChangesUiBuilder.CreateStorageWarning(
@@ -123,7 +115,7 @@ namespace WinVora
                     {
                         var result = ExplorerService.OpenFolder(path);
                         if (result == ExplorerOpenResult.Missing)
-                            ShowInfo(en ? "The folder no longer exists." : "Der Ordner ist nicht mehr vorhanden.", InfoBarSeverity.Warning);
+                            ShowInfo(Localization.T("PcChanges.FolderNoLongerExists"), InfoBarSeverity.Warning);
                     }));
                 }
             }
@@ -131,7 +123,7 @@ namespace WinVora
             {
                 var markSeen = new Button
                 {
-                    Content = en ? "Mark changes as seen" : "Änderungen als gesehen markieren",
+                    Content = Localization.T("PcChanges.MarkChangesAsSeen"),
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Margin = new Thickness(0, 8, 0, 0)
                 };
@@ -141,7 +133,7 @@ namespace WinVora
                     _settings.LastSeenPcChangesUtc = summary.CurrentUtc;
                     _settings.Save();
                     RenderPcChanges();
-                    ShowUndoInfo(en ? "Changes marked as seen." : "Änderungen als gesehen markiert.", () =>
+                    ShowUndoInfo(Localization.T("PcChanges.ChangesMarkedAsSeen"), () =>
                     {
                         _settings.LastSeenPcChangesUtc = previousSeen;
                         _settings.Save();

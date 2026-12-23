@@ -13,7 +13,6 @@ namespace WinVora
     {
         private static void FillOS(SystemInfoSnapshot s)
         {
-            bool en = Localization.CurrentLanguage == "en";
             Safe(() =>
             {
                 using var searcher = CreateWmiSearcher("SELECT * FROM Win32_OperatingSystem");
@@ -35,7 +34,7 @@ namespace WinVora
                         s.Uptime = $"{up.Days}d {up.Hours}h {up.Minutes}m";
                     }
 
-                    s.ActivationStatus = IsActivated() ? (en ? "Activated" : "Aktiviert") : (en ? "Not activated" : "Nicht aktiviert");
+                    s.ActivationStatus = IsActivated() ? Localization.T("SystemInfo.Activated") : Localization.T("SystemInfo.NotActivated");
                     break;
                 }
             });

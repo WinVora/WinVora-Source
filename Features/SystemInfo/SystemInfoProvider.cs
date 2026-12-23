@@ -35,8 +35,8 @@ namespace WinVora
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 bool en = Localization.CurrentLanguage == "en";
-                string antivirus = en ? "Unknown" : "Unbekannt";
-                string firewall = en ? "Unknown" : "Unbekannt";
+                string antivirus = Localization.T("Common.Unknown");
+                string firewall = Localization.T("Common.Unknown");
 
                 try
                 {

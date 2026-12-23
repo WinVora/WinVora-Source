@@ -32,7 +32,7 @@ namespace WinVora
             // Sidebar-Navigation
             LblNavDashboard.Text = Localization.T("Nav.Dashboard");
             LblNavSystem.Text = Localization.T("Nav.System");
-            LblNavUpdates.Text = Localization.CurrentLanguage == "en" ? "Updates" : "Updates";
+            LblNavUpdates.Text = "Updates";
             LblNavFiles.Text = Localization.T("Nav.Files");
             LblNavUninstall.Text = Localization.T("Nav.Uninstall");
             LblNavHistory.Text = Localization.T("Nav.History");
@@ -48,6 +48,7 @@ namespace WinVora
             LblNavGroupPrograms.Text = Localization.T("Nav.GroupPrograms");
             LblNavGroupPc.Text = Localization.T("Nav.GroupPc");
             UpdateNavigationAccessibility();
+            ApplyToolbarDescriptions();
             foreach (TextBlock label in _cardOpenLabels) label.Text = Localization.T("Dash.OpenCard");
             string pageHint = GetPageHint(_currentPageKey);
             if (pageHint.Length > 0) PageSubtitle.Text = pageHint;
@@ -164,9 +165,7 @@ namespace WinVora
             CancelUpdateButton.Content = Localization.T("Common.Cancel");
             UpdateUpdateChannelUi();
             ToolTipService.SetToolTip(UpdateChannelButton,
-                Localization.CurrentLanguage == "en"
-                    ? "Change the update channel in Settings"
-                    : "Updatekanal in den Einstellungen ändern");
+                Localization.T("App.ChangeUpdateChannelInSettings"));
 
             // Storage: Action-Bar
             StorageRefreshButton.Content = new FontIcon { Glyph = "\uE72C" };
@@ -185,12 +184,12 @@ namespace WinVora
             PcTransferImportItem.Text = Localization.T("Transfer.ImportButton");
             ToolTipService.SetToolTip(UninstallRefreshButton, Localization.T("Common.Refresh"));
             ToolTipService.SetToolTip(WingetSelectAllButton,
-                Localization.CurrentLanguage == "en" ? "Select or deselect all visible updates" : "Alle sichtbaren Updates aus- oder abwählen");
+                Localization.T("App.SelectOrDeselectAllVisible"));
             UpdateWingetSelectAllAppearance();
             ToolTipService.SetToolTip(StorageSelectAllButton,
-                Localization.CurrentLanguage == "en" ? "Select all cleanup categories" : "Alle Bereinigungskategorien auswählen");
+                Localization.T("App.SelectAllCleanupCategories"));
             ToolTipService.SetToolTip(StorageDeleteSelectedButton,
-                Localization.CurrentLanguage == "en" ? "Delete selected files" : "Ausgewählte Dateien löschen");
+                Localization.T("App.DeleteSelectedFiles"));
 
             HistoryAllButton.Content = Localization.T("History.All");
             HistorySuccessButton.Content = Localization.T("History.Successful");
@@ -210,16 +209,14 @@ namespace WinVora
             ChangesHeadingText.Text = Localization.T("Changes.Title");
             StorageGrowthHeadingText.Text = Localization.T("Changes.StorageGrowth");
             StorageGrowthDescriptionText.Text = Localization.T("Changes.StorageGrowthDescription");
-
-            bool english = Localization.CurrentLanguage == "en";
-            ToolTipService.SetToolTip(StatCardCpu, english ? "Current CPU usage in percent" : "Aktuelle CPU-Auslastung in Prozent");
-            ToolTipService.SetToolTip(StatCardRam, english ? "Current RAM usage, used / total" : "Aktuelle RAM-Auslastung, genutzt / gesamt");
-            ToolTipService.SetToolTip(StatCardGpu, english ? "Current GPU usage, if supported by the hardware" : "Aktuelle GPU-Auslastung, falls von der Hardware unterstützt");
-            ToolTipService.SetToolTip(StatCardSecurity, english ? "Status of Windows Defender and Firewall" : "Status von Windows Defender und Firewall");
-            ToolTipService.SetToolTip(StatCardUpdates, english ? "Open program updates" : "Programm-Updates öffnen");
-            ToolTipService.SetToolTip(DashCardDisk, english ? "Open file cleanup" : "Dateibereinigung öffnen");
-            ToolTipService.SetToolTip(DashCardPrograms, english ? "Open installed programs" : "Installierte Programme öffnen");
-            ToolTipService.SetToolTip(DashCardCleanup, english ? "Open file cleanup" : "Dateibereinigung öffnen");
+            ToolTipService.SetToolTip(StatCardCpu, Localization.T("App.CurrentCPUUsageInPercent"));
+            ToolTipService.SetToolTip(StatCardRam, Localization.T("App.CurrentRAMUsageUsedTotal"));
+            ToolTipService.SetToolTip(StatCardGpu, Localization.T("App.CurrentGPUUsageIfSupported"));
+            ToolTipService.SetToolTip(StatCardSecurity, Localization.T("App.StatusOfWindowsDefenderAnd"));
+            ToolTipService.SetToolTip(StatCardUpdates, Localization.T("App.OpenProgramUpdates"));
+            ToolTipService.SetToolTip(DashCardDisk, Localization.T("App.OpenFileCleanup"));
+            ToolTipService.SetToolTip(DashCardPrograms, Localization.T("App.OpenInstalledPrograms"));
+            ToolTipService.SetToolTip(DashCardCleanup, Localization.T("App.OpenFileCleanup"));
 
             // Große Seiten-Überschrift neu setzen, falls schon eine Seite aktiv ist
             if (!string.IsNullOrEmpty(_currentPageKey))
@@ -287,7 +284,8 @@ namespace WinVora
                 _ = LoadStorage();
             }
 
-            if (_installedPrograms.Count > 0)
+            // Ist die Seite gerade nicht offen, baut das nächste Öffnen sie neu auf.
+            if (_currentPageKey == "Uninstall")
             {
                 _ = LoadInstalledPrograms();
             }

@@ -27,6 +27,8 @@ namespace WinVora
                 ["Automation.LastRun"] = ("Zuletzt gelaufen: {0}", "Last run: {0}"),
                 ["Automation.NeverRun"] = ("Bisher noch nicht gelaufen", "Has not run yet"),
                 ["Automation.ResultTitle"] = ("WinVora-Automatik", "WinVora automation"),
+
+                ["Automation.Automation"] = ("Automatik: {0}", "Automation: {1}"),
             };
     }
 }

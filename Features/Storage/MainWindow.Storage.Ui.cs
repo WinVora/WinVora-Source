@@ -14,14 +14,13 @@ namespace WinVora
 
         private ToolkitControls.SettingsCard MakeStorageCard(StorageCategory category)
         {
-            bool en = Localization.CurrentLanguage == "en";
             var toggle = new CheckBox
             {
                 IsChecked = _viewState.IsStorageSelected(category.Key),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle,
-                en ? $"Select {category.Name}" : $"{category.Name} auswählen");
+                Localization.F("Common.Select", category.Name));
 
             var actionsPanel = new StackPanel
             {
@@ -32,8 +31,8 @@ namespace WinVora
             bool advanced = category.RequiresAdmin || category.Key is "prefetch" or "old_install_files" or "minidump" or "crash_dumps";
             var cautionBadge = CommonUiBuilder.CreateStatusBadge(
                 advanced
-                    ? (Localization.CurrentLanguage == "en" ? "Use caution" : "Mit Vorsicht")
-                    : (Localization.CurrentLanguage == "en" ? "Safe cleanup" : "Unbedenklich"),
+                    ? Localization.T("Storage.UseCaution")
+                    : Localization.T("Storage.SafeCleanup"),
                 advanced,
                 RootGrid.Resources);
             if (!advanced && cautionBadge.Child is TextBlock safeText)
@@ -43,16 +42,12 @@ namespace WinVora
                 cautionBadge.Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"];
             }
             ToolTipService.SetToolTip(cautionBadge, advanced
-                ? (Localization.CurrentLanguage == "en"
-                    ? "Optional cleanup of Windows, diagnostic, or startup data. Review it before deleting."
-                    : "Optionale Bereinigung von Windows-, Diagnose- oder Startdaten. Vor dem Löschen kurz prüfen.")
-                : (Localization.CurrentLanguage == "en"
-                    ? "Normally removes only temporary or automatically recreated files."
-                    : "Entfernt normalerweise nur temporäre oder automatisch neu erstellte Dateien."));
+                ? Localization.T("Storage.OptionalCleanupOfWindowsDiagnostic")
+                : Localization.T("Storage.NormallyRemovesOnlyTemporaryOr"));
             var sizePanel = new StackPanel { Spacing = 1, MinWidth = 105 };
             sizePanel.Children.Add(new TextBlock
             {
-                Text = en ? "Expected gain" : "Speichergewinn",
+                Text = Localization.T("Storage.ExpectedGain"),
                 FontSize = 11,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
             });
@@ -64,8 +59,8 @@ namespace WinVora
             });
             var detailsButton = new Button
             {
-                Content = en ? "Details" : "Details",
-                Height = 34,
+                Content = "Details",
+                MinHeight = 34,
                 Padding = new Thickness(10, 4, 10, 4)
             };
             detailsButton.Flyout = new Flyout
@@ -83,9 +78,9 @@ namespace WinVora
             actionsPanel.Children.Add(detailsButton);
 
             var descriptionSuffix = category.RequiresAdmin
-                ? (Localization.CurrentLanguage == "en" ? "  •  Administrator rights required" : "  •  Administratorrechte erforderlich")
+                ? Localization.T("Storage.AdministratorRightsRequired")
                 : advanced
-                    ? (Localization.CurrentLanguage == "en" ? "  •  Review before deleting" : "  •  Vor dem Löschen prüfen")
+                    ? Localization.T("Storage.ReviewBeforeDeleting")
                     : "";
 
             var card = new ToolkitControls.SettingsCard
@@ -148,14 +143,8 @@ namespace WinVora
 
             if (runningBrowsers.Count == 0) return "";
 
-            if (Localization.CurrentLanguage == "en")
-                return $"\n\nNote: {string.Join(" and ", runningBrowsers)} is currently running - " +
-                       "some cache files are in use and will be skipped. " +
-                       "Close the browser first for a complete cleanup.";
-
-            return $"\n\nHinweis: {string.Join(" und ", runningBrowsers)} läuft gerade - " +
-                   "einige Cache-Dateien sind dadurch in Benutzung und werden übersprungen. " +
-                   "Für eine vollständige Bereinigung den Browser vorher schließen.";
+            string names = string.Join(Localization.T("Storage.And"), runningBrowsers);
+            return Localization.F("Storage.NoteIsCurrentlyRunningSome", names);
         }
 
         private bool RequiresProtectedCleanupConfirmation(IEnumerable<StorageCategory> categories)
@@ -175,22 +164,17 @@ namespace WinVora
         {
             var keys = categories.Select(category => category.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var warnings = new List<string>();
-            bool english = Localization.CurrentLanguage == "en";
             if (keys.Contains("old_install_files") || keys.Contains("upgrade_logs"))
-                warnings.Add(english
-                    ? "Windows rollback files will be permanently removed; returning to the previous Windows version may no longer be possible"
-                    : "Windows-Rollback-Dateien werden endgültig entfernt; die Rückkehr zur vorherigen Windows-Version ist danach möglicherweise nicht mehr möglich");
+                warnings.Add(Localization.T("Storage.WindowsRollbackFilesWillBe"));
             if (_settings.ConfirmDownloadsCleanup && keys.Contains("downloads"))
-                warnings.Add(english ? "Downloads may contain personal files" : "Downloads können persönliche Dateien enthalten");
+                warnings.Add(Localization.T("Storage.DownloadsMayContainPersonalFiles"));
             if (_settings.ConfirmRecycleBinCleanup && keys.Contains("recycle_bin"))
-                warnings.Add(english ? "Recycle Bin files will be permanently deleted" : "Dateien im Papierkorb werden endgültig gelöscht");
+                warnings.Add(Localization.T("Storage.RecycleBinFilesWillBe"));
             if (_settings.ConfirmBrowserCleanup && (keys.Contains("browser_cache") || keys.Contains("inet_cache")))
-                warnings.Add(english
-                    ? "Browser data may affect sign-ins or offline content"
-                    : "Browserdaten können Anmeldungen oder Offline-Inhalte beeinflussen");
+                warnings.Add(Localization.T("Storage.BrowserDataMayAffectSign"));
             return warnings.Count == 0
                 ? ""
-                : (english ? "\n\nProtected cleanup: " : "\n\nBesonders geschützt: ") + string.Join("; ", warnings) + ".";
+                : Localization.T("Storage.ProtectedCleanup") + string.Join("; ", warnings) + ".";
         }
     }
 }

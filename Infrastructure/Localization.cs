@@ -4,6 +4,8 @@ namespace WinVora
 {
     // Zentrale deutsch/englische Übersetzungen für die sichtbare Oberfläche.
     // Technische Protokolle bleiben davon unabhängig, weil sie nicht Teil der UI sind.
+    internal readonly record struct LocalizedText(string De, string En);
+
     public static partial class Localization
     {
         // Wird beim Start bzw. bei jedem Sprachwechsel gesetzt.
@@ -192,6 +194,10 @@ namespace WinVora
          .Concat(GetAutomationStrings()).Concat(GetFileStrings()).Concat(GetMonitoringStrings()).Concat(GetTransferStrings()).Concat(GetSearchStrings())
          .Concat(GetProblemStrings()).Concat(GetSensorStrings()).Concat(GetSettingsFileStrings()).Concat(GetDiskUsageStrings())
                 .Concat(GetLeftoverStrings()).Concat(GetNetworkStrings()).Concat(GetIntroductionStrings()).Concat(GetUndoStrings())
+         .Concat(GetAppTexts()).Concat(GetCommonTexts()).Concat(GetChangelogTexts()).Concat(GetCommandsTexts())
+         .Concat(GetDiagnosticsTexts()).Concat(GetHistoryTexts()).Concat(GetPcChangesTexts()).Concat(GetRestorePointTexts())
+         .Concat(GetSettingsTexts()).Concat(GetStorageTexts()).Concat(GetSystemInfoTexts()).Concat(GetUninstallTexts())
+
          .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
 
         private static readonly HashSet<string> MissingKeys = new(StringComparer.Ordinal);
@@ -214,6 +220,29 @@ namespace WinVora
 
         public static string F(string key, params object?[] arguments) =>
             string.Format(System.Globalization.CultureInfo.CurrentCulture, T(key), arguments);
+
+        // Für Berichte und Meldungen, deren Sprache der Aufrufer vorgibt.
+        internal static string In(bool english, string key, params object?[] arguments)
+        {
+            LocalizedText text = Both(key, arguments);
+            return english ? text.En : text.De;
+        }
+
+        // Für Verlaufseinträge, die nach einem Sprachwechsel mitwechseln sollen.
+        internal static LocalizedText Both(string key, params object?[] arguments)
+        {
+            if (!Strings.TryGetValue(key, out var value))
+            {
+                string missing = T(key);
+                return new LocalizedText(missing, missing);
+            }
+            string Fill(string text) => arguments.Length == 0
+                ? text
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture, text, arguments);
+            return new LocalizedText(Fill(value.De), Fill(value.En));
+        }
+
+        internal static string CultureName => CurrentLanguage == "en" ? "en-US" : "de-DE";
 
         internal static IReadOnlyDictionary<string, (string De, string En)> All => Strings;
 

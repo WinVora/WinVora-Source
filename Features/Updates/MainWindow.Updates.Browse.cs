@@ -71,10 +71,9 @@ namespace WinVora
             WingetSelectAllIndicator.Opacity = 1;
             WingetSelectAllIcon.Text = visibleSelection.Partial ? "−" : "✓";
             WingetSelectAllIcon.Visibility = visibleSelected > 0 ? Visibility.Visible : Visibility.Collapsed;
-            bool en = Localization.CurrentLanguage == "en";
             StartUpdateButton.Content = count == 1
-                ? (en ? "Install 1 update" : "1 Update installieren")
-                : (en ? $"Install {count} updates" : $"{count} Updates installieren");
+                ? Localization.T("Updates.Install1Update")
+                : Localization.F("Updates.InstallUpdates", count);
             StartUpdateButton.IsEnabled = count > 0 && !_isLoadingWinget && !_isUpdatingWinget;
         }
 
@@ -104,14 +103,11 @@ namespace WinVora
                     ? Visibility.Visible
                     : Visibility.Collapsed;
                 ListGroup.Refresh(ContentArea);
-            bool en = Localization.CurrentLanguage == "en";
             PageSubtitle.Text = string.IsNullOrEmpty(query)
                 ? (_wingetRows.Count == 1
-                    ? (en ? "1 app has an update" : "1 App hat ein Update")
-                    : (en ? $"{_wingetRows.Count} apps have updates" : $"{_wingetRows.Count} Apps haben Updates"))
-                : (en
-                    ? $"Showing {visibleCount} of {_wingetRows.Count} updates"
-                    : $"{visibleCount} von {_wingetRows.Count} Updates angezeigt");
+                    ? Localization.T("Updates.1AppHasUpdate")
+                    : Localization.F("Updates.AppsHaveUpdates", _wingetRows.Count))
+                : Localization.F("Updates.ShowingOfUpdates", visibleCount, _wingetRows.Count);
         }
 
         private async void Refresh_Click(object sender, RoutedEventArgs e)
@@ -133,11 +129,11 @@ namespace WinVora
             }
 
             if (!_updateOperations.TryBeginDiscovery()) return;
-            SetGlobalStatus(Localization.CurrentLanguage == "en" ? "Checking program updates..." : "Programm-Updates werden geprüft...");
+            SetGlobalStatus(Localization.T("Updates.CheckingProgramUpdates"));
             ContentArea.Children.Clear();
             ContentArea.Children.Add(new TextBlock
             {
-                Text = Localization.CurrentLanguage == "en" ? "Checking available updates..." : "Verfügbare Updates werden geprüft...",
+                Text = Localization.T("Updates.CheckingAvailableUpdates"),
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
                 Margin = new Thickness(4, 16, 0, 8)
             });
@@ -173,9 +169,7 @@ namespace WinVora
             catch (TimeoutException ex)
             {
                 hadError = true;
-                errorMessage = Localization.CurrentLanguage == "en"
-                    ? "WinGet did not respond within 75 seconds. The process was stopped; check the configured package sources and try again."
-                    : "WinGet hat innerhalb von 75 Sekunden nicht geantwortet. Der Prozess wurde beendet; prüfe die eingerichteten Paketquellen und versuche es erneut.";
+                errorMessage = Localization.T("Updates.WinGetDidNotRespondWithin");
                 Logger.LogError("WinGet-Abfrage (Timeout)", ex);
             }
             catch (Exception ex)
@@ -196,22 +190,15 @@ namespace WinVora
 
             if (hadError)
             {
-                bool en = Localization.CurrentLanguage == "en";
 
                 if (wingetNotFound)
                 {
-                    PageSubtitle.Text = en ? "winget was not found" : "winget wurde nicht gefunden";
+                    PageSubtitle.Text = Localization.T("Updates.WingetWasNotFound");
                     HealthUpdatesText.Text = "N/A";
 
                     ContentArea.Children.Add(new TextBlock
                     {
-                        Text = en
-                            ? "winget is not installed or not available in PATH. " +
-                              "Install the \"App Installer\" (Windows Package Manager) from the Microsoft Store " +
-                              "and restart WinVora afterwards."
-                            : "winget ist nicht installiert oder nicht im PATH verfügbar. " +
-                              "Installiere den \"App Installer\" (Windows-Paketmanager) über den Microsoft Store " +
-                              "und starte WinVora danach neu.",
+                        Text = Localization.T("Updates.WingetIsNotInstalledOr"),
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"],
                         TextWrapping = TextWrapping.Wrap
                     });
@@ -220,7 +207,7 @@ namespace WinVora
                 {
                     var technicalDetails = new Expander
                     {
-                        Header = en ? "Technical details" : "Technische Details",
+                        Header = Localization.T("Updates.TechnicalDetails"),
                         IsExpanded = false,
                         Content = new StackPanel
                         {
@@ -229,13 +216,13 @@ namespace WinVora
                             {
                                 new TextBlock
                                 {
-                                    Text = errorMessage ?? (en ? "No additional details." : "Keine weiteren Details."),
+                                    Text = errorMessage ?? Localization.T("Updates.NoAdditionalDetails"),
                                     TextWrapping = TextWrapping.Wrap,
                                     Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
                                 },
                                 new Button
                                 {
-                                    Content = en ? "Copy details" : "Details kopieren",
+                                    Content = Localization.T("Updates.CopyDetails"),
                                     HorizontalAlignment = HorizontalAlignment.Left
                                 }
                             }
@@ -248,14 +235,14 @@ namespace WinVora
                             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
                             package.SetText(errorMessage ?? "");
                             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
-                            ShowInfo(en ? "Technical details copied." : "Technische Details kopiert.", InfoBarSeverity.Success);
+                            ShowInfo(Localization.T("Common.TechnicalDetailsCopied"), InfoBarSeverity.Success);
                         };
                     }
                     ContentArea.Children.Add(MakeEmptyState(
                         "\uE783",
-                        en ? "Updates could not be checked" : "Updates konnten nicht geprüft werden",
-                        en ? "Check your internet connection and try again." : "Prüfe deine Internetverbindung und versuche es erneut.",
-                        en ? "Try again" : "Erneut versuchen",
+                        Localization.T("Updates.UpdatesCouldNotBeChecked"),
+                        Localization.T("Updates.CheckYourInternetConnectionAnd"),
+                        Localization.T("Updates.TryAgain"),
                         async () => await LoadWinget(forceRefresh: true)));
                     ContentArea.Children.Add(technicalDetails);
                 }

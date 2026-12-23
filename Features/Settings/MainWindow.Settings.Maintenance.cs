@@ -19,7 +19,6 @@ namespace WinVora
     {
         private (Border Card, StackPanel Content) CreateMaintenanceSettings(Window settingsWindow, Grid root)
         {
-            bool en = Localization.CurrentLanguage == "en";
             var maintenanceCard = MakeSettingsCard(Localization.T("Settings.Maintenance"), out var maintenanceContent);
             maintenanceContent.Children.Add(CreateTransferSettings());
 
@@ -54,7 +53,7 @@ namespace WinVora
             {
                 Logger.Clear();
             };
-            maintenanceContent.Children.Add(MakeLabeledControl(en ? "Logs" : "Protokolle",
+            maintenanceContent.Children.Add(MakeLabeledControl(Localization.T("Settings.Logs"),
                 SettingsUiBuilder.CreateButtonRow(openLogButton, clearLogButton)));
 
             string backupDirectory = System.IO.Path.Combine(
@@ -69,23 +68,23 @@ namespace WinVora
                     {
                         var restoreBackup = new Button
                         {
-                            Content = $"{(en ? "Restore" : "Wiederherstellen")} · {File.GetLastWriteTime(backup):g}",
+                            Content = $"{Localization.T("Settings.Restore")} · {File.GetLastWriteTime(backup):g}",
                             Tag = backup
                         };
                         restoreBackup.Click += async (_, __) => await RestoreSettingsBackupAsync(backup);
                         maintenanceContent.Children.Add(MakeLabeledControl(
-                            en ? "Latest settings backup" : "Letzte Einstellungssicherung", restoreBackup));
+                            Localization.T("Settings.LatestSettingsBackup"), restoreBackup));
                     }
                 }
             }
 
             var diagnosticButton = new Button
             {
-                Content = en ? "Create report" : "Bericht erstellen"
+                Content = Localization.T("Settings.CreateReport")
             };
             diagnosticButton.Click += async (_, __) => await ExportDiagnosticReportAsync(settingsWindow);
             maintenanceContent.Children.Add(MakeLabeledControl(
-                en ? "Anonymized support report" : "Anonymisierter Supportbericht", diagnosticButton));
+                Localization.T("Settings.AnonymizedSupportReport"), diagnosticButton));
 
             var resetButton = new Button
             {
@@ -121,7 +120,6 @@ namespace WinVora
 
         private void AddSectionReset(Window settingsWindow, Grid root, StackPanel target, string sectionName, Action reset)
         {
-            bool en = Localization.CurrentLanguage == "en";
             var sectionReset = new Button
             {
                 Content = Localization.T("Settings.ResetSection"),
@@ -132,15 +130,15 @@ namespace WinVora
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sectionReset, Localization.F("Settings.ResetSectionName", sectionName));
-            ToolTipService.SetToolTip(sectionReset, en ? "Restore section defaults" : "Bereich zurücksetzen");
+            ToolTipService.SetToolTip(sectionReset, Localization.T("Settings.RestoreSectionDefaults"));
             sectionReset.Click += async (_, __) =>
             {
                 var confirmation = CommonUiBuilder.CreateConfirmation(
                     root.XamlRoot,
-                    en ? $"Reset {sectionName}?" : $"{sectionName} zurücksetzen?",
-                    en ? "Only the settings in this section will be restored." : "Nur die Einstellungen dieses Bereichs werden auf Standard gesetzt.",
-                    en ? "Reset" : "Zurücksetzen",
-                    en ? "Cancel" : "Abbrechen");
+                    Localization.F("Settings.Reset", sectionName),
+                    Localization.T("Settings.OnlySettingsInThisSection"),
+                    Localization.T("Settings.ResetSection"),
+                    Localization.T("Common.Cancel"));
                 if (await confirmation.ShowThemedAsync() != ContentDialogResult.Primary) return;
                 reset();
                 _settings.Validate();
@@ -148,7 +146,7 @@ namespace WinVora
                 ApplyConfiguredColorScheme(false);
                 StartLiveUsageTimer();
                 settingsWindow.Close();
-                ShowInfo(en ? $"{sectionName} was reset." : $"{sectionName} wurde zurückgesetzt.", InfoBarSeverity.Success);
+                ShowInfo(Localization.F("Settings.WasReset", sectionName), InfoBarSeverity.Success);
                 await Task.Delay(120);
                 DispatcherQueue.TryEnqueue(() => SettingsButton_Click(this, new RoutedEventArgs()));
             };
@@ -166,8 +164,7 @@ namespace WinVora
             StackPanel securityContent,
             StackPanel maintenanceContent)
         {
-            bool en = Localization.CurrentLanguage == "en";
-            AddSectionReset(settingsWindow, root, updateContent, en ? "Updates" : "Updates", () =>
+            AddSectionReset(settingsWindow, root, updateContent, "Updates", () =>
             {
                 _settings.NotifyUpdateCompletion = true;
                 _settings.NotifyRestartRequired = true;
@@ -176,14 +173,14 @@ namespace WinVora
                 _settings.ElevatedUpdateIds.Clear();
                 _settings.ShutdownUpdateIds.Clear();
             });
-            AddSectionReset(settingsWindow, root, cardContent, en ? "Appearance" : "Darstellung", () =>
+            AddSectionReset(settingsWindow, root, cardContent, Localization.T("Settings.Appearance"), () =>
             {
                 _settings.ColorScheme = "System";
                 _settings.UseMica = true;
                 _settings.GlassIntensity = GlassRules.SubtleIntensity;
                 _settings.AnimationMode = "Full";
             });
-            AddSectionReset(settingsWindow, root, behaviorContent, en ? "Behavior" : "Verhalten", () =>
+            AddSectionReset(settingsWindow, root, behaviorContent, Localization.T("Settings.Behavior"), () =>
             {
                 ApplyAutoStart(false);
                 _settings.AutoStartWithWindows = false;
@@ -203,7 +200,7 @@ namespace WinVora
                 _settings.AutomationCleanTemp = false;
                 ApplyAutomationSettings();
             });
-            AddSectionReset(settingsWindow, root, securityContent, en ? "Security" : "Sicherheit", () =>
+            AddSectionReset(settingsWindow, root, securityContent, Localization.T("Common.Security"), () =>
             {
                 _settings.ShowDeleteConfirmations = true;
                 _settings.ConfirmDownloadsCleanup = true;
@@ -213,7 +210,7 @@ namespace WinVora
                 _settings.OfferRestorePoint = false;
                 _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
             });
-            AddSectionReset(settingsWindow, root, maintenanceContent, en ? "Maintenance" : "Wartung", () =>
+            AddSectionReset(settingsWindow, root, maintenanceContent, Localization.T("Settings.Maintenance"), () =>
             {
                 _settings.SettingsWindowWidth = 560;
                 _settings.SettingsWindowHeight = 680;
@@ -241,11 +238,10 @@ namespace WinVora
             }
             string log = await Task.Run(() => Logger.ReadForDiagnostics());
             var report = DiagnosticReportBuilder.Build(snapshot, CurrentVersion, log);
-            bool en = Localization.CurrentLanguage == "en";
             var previewDialog = new ContentDialog
             {
                 XamlRoot = (owner.Content as FrameworkElement)?.XamlRoot ?? RootGrid.XamlRoot,
-                Title = en ? "Preview anonymized support report" : "Vorschau des anonymisierten Supportberichts",
+                Title = Localization.T("Settings.PreviewAnonymizedSupportReport"),
                 Content = new TextBox
                 {
                     Text = report,
@@ -255,23 +251,22 @@ namespace WinVora
                     MinWidth = 520,
                     MaxHeight = 420
                 },
-                PrimaryButtonText = en ? "Save" : "Speichern",
-                CloseButtonText = en ? "Cancel" : "Abbrechen",
+                PrimaryButtonText = Localization.T("Settings.Save"),
+                CloseButtonText = Localization.T("Common.Cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
             if (await previewDialog.ShowThemedAsync() != ContentDialogResult.Primary) return;
             bool saved = await ReportExportService.SaveSupportZipAsync(owner, $"WinVora-Supportbericht-{CurrentVersion}", report);
             if (saved)
-                ShowInfo(Localization.CurrentLanguage == "en" ? "Support report exported." : "Supportbericht wurde exportiert.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("Settings.SupportReportExported"), InfoBarSeverity.Success);
         }
 
         private async Task RestoreSettingsBackupAsync(string backupPath)
         {
-            bool en = Localization.CurrentLanguage == "en";
             if (!await ConfirmAsync(
-                en ? "Restore settings backup?" : "Einstellungssicherung wiederherstellen?",
+                Localization.T("Settings.RestoreSettingsBackup"),
                 $"{File.GetLastWriteTime(backupPath):G}",
-                en ? "Restore" : "Wiederherstellen",
+                Localization.T("Settings.Restore"),
                 respectDeleteConfirmationSetting: false,
                 dialogRoot: (_settingsWindow?.Content as FrameworkElement)?.XamlRoot)) return;
             try
@@ -286,7 +281,7 @@ namespace WinVora
                 StartLiveUsageTimer();
                 ApplyTraySettings();
                 ApplyAutomationSettings();
-                ShowInfo(en ? "Settings backup restored." : "Einstellungssicherung wurde wiederhergestellt.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("Settings.SettingsBackupRestored"), InfoBarSeverity.Success);
                 _settingsWindow?.Close();
             }
             catch (Exception ex)

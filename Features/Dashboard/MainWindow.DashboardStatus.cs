@@ -81,17 +81,16 @@ namespace WinVora
         // die Winget-Paketliste ändert (Refresh auf der Apps-Seite).
         private void UpdateDashboardStatusSummary()
         {
-            bool en = Localization.CurrentLanguage == "en";
             // Ohne erfolgreiche Prüfung darf hier nicht "Keine Updates" stehen.
             int? knownUpdateCount = GetVisibleUpdateCount();
             bool updatesUnknown = knownUpdateCount == null;
             int updateCount = knownUpdateCount ?? 0;
             string unknownUpdatesText = _isLoadingWinget
-                ? (en ? "Checking updates" : "Updates werden geprüft")
-                : (en ? "Updates not checked" : "Updates nicht geprüft");
+                ? Localization.T("Dashboard.CheckingUpdates")
+                : Localization.T("Dashboard.UpdatesNotChecked");
             DashUpdatesCountText.Text = updatesUnknown
                 ? "–"
-                : updateCount == 0 ? (en ? "None" : "Keine") : updateCount.ToString();
+                : updateCount == 0 ? Localization.T("Common.None") : updateCount.ToString();
 
             bool securityOk = _securityHealthState == SecurityHealthState.Active;
             bool securityUnknown = _securityHealthState == SecurityHealthState.Unknown;
@@ -104,14 +103,14 @@ namespace WinVora
             DashUpdatesStatusText.Text = updatesUnknown
                 ? unknownUpdatesText
                 : updateCount == 0
-                ? (en ? "No updates" : "Keine Updates")
-                : (en ? $"{updateCount} update(s)" : $"{updateCount} Update(s)");
+                ? Localization.T("Dashboard.NoUpdates")
+                : Localization.F("Dashboard.Update", updateCount);
             DashSecurityStatusText.Text = securityOk
-                ? (en ? "Security active" : "Sicherheit aktiv")
+                ? Localization.T("Dashboard.SecurityActive")
                 : securityUnknown
-                    ? (en ? "Security not verifiable" : "Sicherheit nicht prüfbar")
-                    : (en ? "Check security" : "Sicherheit prüfen");
-            DashSystemStatusText.Text = en ? "System monitoring running" : "Systemüberwachung läuft";
+                    ? Localization.T("Dashboard.SecurityNotVerifiable")
+                    : Localization.T("Dashboard.CheckSecurity");
+            DashSystemStatusText.Text = Localization.T("Dashboard.SystemMonitoringRunning");
 
             var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
             bool lowSpace = drive != null && DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes);

@@ -61,7 +61,7 @@ namespace WinVora
             changelogHeading.Children.Add(new TextBlock { Text = Localization.T("Changelog.WindowTitle"), FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             changelogHeading.Children.Add(new TextBlock
             {
-                Text = Localization.CurrentLanguage == "en" ? "What's new in WinVora" : "Das ist neu in WinVora",
+                Text = Localization.T("Changelog.WhatNewInWinVora"),
                 FontSize = 12,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             });
@@ -75,7 +75,7 @@ namespace WinVora
 
             var olderReleasesButton = new Button
             {
-                Content = Localization.CurrentLanguage == "en" ? "View older releases on GitHub" : "Ältere Versionen auf GitHub ansehen",
+                Content = Localization.T("Changelog.ViewOlderReleasesOnGitHub"),
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
             olderReleasesButton.Click += (_, __) => Process.Start(new ProcessStartInfo(
@@ -163,7 +163,7 @@ namespace WinVora
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay30"],
                     Child = new TextBlock
                     {
-                        Text = Localization.CurrentLanguage == "en" ? "Current" : "Aktuell",
+                        Text = Localization.T("Changelog.Current"),
                         FontSize = 11,
                         FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"]
@@ -243,9 +243,7 @@ namespace WinVora
             {
                 int additionalCount = bulletItems.Count - 5;
                 bulletItems = bulletItems.Take(5).ToList();
-                bulletItems.Add(Localization.CurrentLanguage == "en"
-                    ? $"{additionalCount} additional technical and quality improvements"
-                    : $"{additionalCount} weitere technische und qualitative Verbesserungen");
+                bulletItems.Add(Localization.F("Changelog.AdditionalTechnicalAndQualityImprovements", additionalCount));
             }
 
             content.Children.Add(bulletList);

@@ -103,7 +103,7 @@ namespace WinVora
             nameof(AppSettings.GlassIntensity) => Localization.T($"Settings.Glass.{GlassRules.FromIntensity((int)number)}"),
             nameof(AppSettings.LiveUpdateIntervalSeconds) =>
                 Localization.F(number == 1 ? "Settings.IntervalSecond" : "Settings.IntervalSeconds", number),
-            nameof(AppSettings.AutomationDay) => CultureInfo.GetCultureInfo(Localization.CurrentLanguage == "en" ? "en-US" : "de-DE")
+            nameof(AppSettings.AutomationDay) => CultureInfo.GetCultureInfo(Localization.CultureName)
                 .DateTimeFormat.GetDayName((DayOfWeek)Math.Clamp(number, 0, 6)),
             nameof(AppSettings.AutomationMinuteOfDay) => $"{number / 60:00}:{number % 60:00}",
             nameof(AppSettings.StorageGrowthWarningBytes) => StorageService.FormatBytes(number),

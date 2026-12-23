@@ -8,12 +8,12 @@ namespace WinVora
         {
             string value = item.ToLowerInvariant();
             if (value.StartsWith("bugfix") || value.Contains("fixed") || value.Contains("behoben") || value.Contains("fehler"))
-                return english ? "Bug fixes" : "Bugfixes";
+                return Localization.In(english, "Changelog.BugFixes");
             if (value.StartsWith("sicherheit") || value.StartsWith("safety") || value.Contains("warn") || value.Contains("neustart") || value.Contains("administrator"))
-                return english ? "Safety" : "Sicherheit";
+                return Localization.In(english, "Changelog.Safety");
             if (value.StartsWith("oberfläche") || value.StartsWith("interface") || value.Contains("design") || value.Contains("sidebar") || value.Contains("fenster"))
-                return english ? "Interface" : "Oberfläche";
-            return english ? "Improvements" : "Verbesserungen";
+                return Localization.In(english, "Changelog.Interface");
+            return Localization.In(english, "Changelog.Improvements");
         }
 
         public static string RemoveCategoryPrefix(string item)

@@ -72,6 +72,8 @@ namespace WinVora
                 ["Report.CheckPassed"] = ("Unauffällige Prüfungen", "Checks passed"),
                 ["Report.NoCheck"] = ("Seit dem Start von WinVora wurde kein PC-Check ausgeführt.", "No PC Check has been run since WinVora was started."),
                 ["Report.MenuItem"] = ("PC-Bericht als HTML-Datei", "PC report as HTML file"),
+
+                ["Transfer.TransferFileCreated"] = ("Umzugsdatei erstellt", "Transfer file created"),
             };
     }
 }

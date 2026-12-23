@@ -22,16 +22,12 @@ namespace WinVora
                 .Select(row => row.Program)
                 .ToList();
             if (selected.Count == 0) return;
-
-            bool en = Localization.CurrentLanguage == "en";
             var confirmation = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
-                en ? "Uninstall " + selected.Count + " programs?" : selected.Count + " Programme deinstallieren?",
-                en
-                    ? "WinVora starts every publisher uninstaller separately. Program data and settings may be removed. Review each uninstall wizard before continuing."
-                    : "WinVora startet jeden Hersteller-Deinstaller einzeln. Programmdaten und Einstellungen können entfernt werden. Prüfe jeden Assistenten vor dem Fortfahren.",
-                en ? "Start" : "Starten",
-                en ? "Cancel" : "Abbrechen");
+                Localization.F("Uninstall.UninstallPrograms", selected.Count),
+                Localization.T("Uninstall.WinVoraStartsEveryPublisherUninstaller"),
+                Localization.T("Uninstall.Start"),
+                Localization.T("Common.Cancel"));
             if (await confirmation.ShowThemedAsync() != ContentDialogResult.Primary) return;
             if (!await OfferRestorePointAsync()) return;
 
@@ -51,13 +47,11 @@ namespace WinVora
                 var itemDialog = new ContentDialog
                 {
                     XamlRoot = RootGrid.XamlRoot,
-                    Title = en ? "Next: " + program.DisplayName : "Als Nächstes: " + program.DisplayName,
-                    Content = en
-                        ? "Start this program's uninstaller, skip it, or stop the remaining queue."
-                        : "Starte den Deinstaller dieses Programms, überspringe es oder beende die restliche Warteschlange.",
-                    PrimaryButtonText = en ? "Uninstall" : "Deinstallieren",
-                    SecondaryButtonText = en ? "Skip" : "Überspringen",
-                    CloseButtonText = en ? "Stop queue" : "Warteschlange beenden",
+                    Title = Localization.F("Uninstall.Next", program.DisplayName),
+                    Content = Localization.T("Uninstall.StartThisProgramUninstallerSkip"),
+                    PrimaryButtonText = Localization.T("Uninstall.UninstallButton"),
+                    SecondaryButtonText = Localization.T("Uninstall.Skip"),
+                    CloseButtonText = Localization.T("Uninstall.StopQueue"),
                     DefaultButton = ContentDialogButton.Primary
                 };
                 var itemChoice = await itemDialog.ShowThemedAsync();
@@ -71,12 +65,8 @@ namespace WinVora
                 UninstallStatusRing.IsActive = true;
                 UninstallStatusRing.Visibility = Visibility.Visible;
                 UninstallStatusIcon.Visibility = Visibility.Collapsed;
-                UninstallStatusText.Text = en
-                    ? "Starting " + program.DisplayName + " (" + (index + 1) + "/" + selected.Count + ")"
-                    : "Starte " + program.DisplayName + " (" + (index + 1) + "/" + selected.Count + ")";
-                UninstallStatusDetailText.Text = en
-                    ? "Waiting for the publisher uninstaller."
-                    : "Warte auf den Hersteller-Deinstaller.";
+                UninstallStatusText.Text = Localization.F("Uninstall.Starting", program.DisplayName, index + 1, selected.Count);
+                UninstallStatusDetailText.Text = Localization.T("Uninstall.WaitingForPublisherUninstaller");
 
                 (bool success, string message) result;
                 try
@@ -86,41 +76,34 @@ namespace WinVora
                 catch (Exception ex)
                 {
                     Logger.LogError($"Deinstaller für '{program.DisplayName}' starten", ex);
-                    result = (false, en
-                        ? "The uninstaller could not be started. See the diagnostic log for details."
-                        : "Der Deinstaller konnte nicht gestartet werden. Details stehen im Diagnoseprotokoll.");
+                    result = (false, Localization.T("Uninstall.UninstallerCouldNotBeStartedSee"));
                 }
                 if (result.success) started++; else failed++;
                 if (!result.success)
                     Logger.Log($"Deinstallation '{program.DisplayName}' nicht gestartet: {result.message}");
                 LogActivity(
                     result.success ? "\uE74D" : "\uEA39",
-                    result.success ? "Deinstaller für " + program.DisplayName + " gestartet" : "Deinstallation von " + program.DisplayName + " fehlgeschlagen",
-                    result.success ? "Uninstaller for " + program.DisplayName + " started" : "Uninstalling " + program.DisplayName + " failed",
+                    result.success ? Localization.Both("Uninstall.UninstallerForStarted", program.DisplayName) : Localization.Both("Uninstall.UninstallingFailed", program.DisplayName),
                     result.success ? "Successful" : "Failed");
 
                 if (result.success && index < selected.Count - 1)
                 {
                     var nextDialog = CommonUiBuilder.CreateConfirmation(
                         RootGrid.XamlRoot,
-                        en ? "Continue with the next program?" : "Mit dem nächsten Programm fortfahren?",
-                        en
-                            ? "Finish the current uninstall wizard first. WinVora waits for your confirmation so multiple uninstallers do not run simultaneously."
-                            : "Schließe zuerst den aktuellen Deinstallationsassistenten ab. WinVora wartet auf deine Bestätigung, damit nicht mehrere Deinstaller gleichzeitig laufen.",
-                        en ? "Start next" : "Nächstes starten",
-                        en ? "Stop queue" : "Warteschlange beenden");
+                        Localization.T("Uninstall.ContinueWithNextProgram"),
+                        Localization.T("Uninstall.FinishCurrentUninstallWizardFirst"),
+                        Localization.T("Uninstall.StartNext"),
+                        Localization.T("Uninstall.StopQueue"));
                     if (await nextDialog.ShowThemedAsync() != ContentDialogResult.Primary) break;
                 }
                 else if (result.success)
                 {
                     var finishedDialog = CommonUiBuilder.CreateConfirmation(
                         RootGrid.XamlRoot,
-                        en ? "Finish the uninstall" : "Deinstallation abschließen",
-                        en
-                            ? "Complete and close the publisher uninstall wizard, then let WinVora verify the result."
-                            : "Schließe den Hersteller-Assistenten vollständig ab. Danach prüft WinVora das Ergebnis.",
-                        en ? "Verify" : "Prüfen",
-                        en ? "Skip verification" : "Prüfung überspringen");
+                        Localization.T("Uninstall.FinishUninstall"),
+                        Localization.T("Uninstall.CompleteAndClosePublisherUninstall"),
+                        Localization.T("Uninstall.Verify"),
+                        Localization.T("Uninstall.SkipVerification"));
                     if (await finishedDialog.ShowThemedAsync() != ContentDialogResult.Primary)
                         continue;
                 }
@@ -133,12 +116,8 @@ namespace WinVora
             UninstallStatusRing.Visibility = Visibility.Collapsed;
             UninstallStatusIcon.Visibility = Visibility.Visible;
             UninstallStatusIcon.Glyph = failed == 0 ? "\uE73E" : "\uEA39";
-            UninstallStatusText.Text = en
-                ? started + " started · " + confirmedRemoved + " removed · " + skipped + " skipped · " + failed + " failed"
-                : started + " gestartet · " + confirmedRemoved + " entfernt · " + skipped + " übersprungen · " + failed + " fehlgeschlagen";
-            UninstallStatusDetailText.Text = en
-                ? "The program list is being refreshed."
-                : "Die Programmliste wird aktualisiert.";
+            UninstallStatusText.Text = Localization.F("Uninstall.StartedRemovedSkippedFailed", started, confirmedRemoved, skipped, failed);
+            UninstallStatusDetailText.Text = Localization.T("Uninstall.ProgramListIsBeingRefreshed");
             _uninstallOperations.CompleteUninstall();
             await LoadInstalledPrograms();
             }
@@ -168,15 +147,10 @@ namespace WinVora
         private async Task UninstallProgramAsync(InstalledProgram program, Button sourceButton)
         {
             if (_isUninstalling) return;
-            bool confirmEnglish = Localization.CurrentLanguage == "en";
             bool confirmed = await ConfirmAsync(
-                confirmEnglish ? "Uninstall program?" : "Programm deinstallieren?",
-                confirmEnglish
-                    ? $"\"{program.DisplayName}\" will be uninstalled. Personal settings, saved games or program data may be lost. " +
-                      "Back up important data and continue only if you really want to remove the program."
-                    : $"\"{program.DisplayName}\" wird deinstalliert. Persönliche Einstellungen, Spielstände oder Programmdaten können dabei verloren gehen. " +
-                      "Sichere wichtige Daten und fahre nur fort, wenn du das Programm wirklich entfernen möchtest.",
-                confirmEnglish ? "Uninstall" : "Deinstallieren");
+                Localization.T("Uninstall.UninstallProgram"),
+                Localization.F("Uninstall.WillBeUninstalledPersonalSettings", program.DisplayName),
+                Localization.T("Uninstall.UninstallButton"));
 
             if (!confirmed) return;
             if (!await OfferRestorePointAsync()) return;
@@ -186,14 +160,12 @@ namespace WinVora
             {
             sourceButton.IsEnabled = false;
             UninstallRefreshButton.IsEnabled = false;
-
-            bool en = Localization.CurrentLanguage == "en";
             UninstallStatusPanel.Visibility = Visibility.Visible;
             UninstallStatusRing.IsActive = true;
             UninstallStatusRing.Visibility = Visibility.Visible;
             UninstallStatusIcon.Visibility = Visibility.Collapsed;
-            UninstallStatusText.Text = en ? $"Preparing {program.DisplayName}..." : $"{program.DisplayName} wird vorbereitet...";
-            UninstallStatusDetailText.Text = en ? "Waiting for the program's uninstaller." : "Der Deinstaller des Programms wird aufgerufen.";
+            UninstallStatusText.Text = Localization.F("Uninstall.Preparing", program.DisplayName);
+            UninstallStatusDetailText.Text = Localization.T("Uninstall.WaitingForProgramUninstaller");
 
             bool success;
             bool waitedForExit = false;
@@ -211,9 +183,7 @@ namespace WinVora
             {
                 Logger.LogError($"Deinstaller für '{program.DisplayName}' starten", ex);
                 success = false;
-                message = en
-                    ? "The uninstaller could not be started. See the diagnostic log for details."
-                    : "Der Deinstaller konnte nicht gestartet werden. Details stehen im Diagnoseprotokoll.";
+                message = Localization.T("Uninstall.UninstallerCouldNotBeStartedSee");
             }
             Logger.Log($"Deinstallation '{program.DisplayName}': {(success ? "gestartet" : "Fehler")} - {message}");
 
@@ -223,15 +193,14 @@ namespace WinVora
             UninstallStatusIcon.Glyph = success ? "\uE73E" : "\uEA39";
             UninstallStatusIcon.Foreground = (SolidColorBrush)RootGrid.Resources[success ? "AppSuccessBrush" : "AppErrorBrush"];
             UninstallStatusText.Text = success
-                ? (en ? "Uninstaller started" : "Deinstaller gestartet")
-                : (en ? "Uninstall could not be started" : "Deinstallation konnte nicht gestartet werden");
+                ? Localization.T("Uninstall.UninstallerStarted")
+                : Localization.T("Uninstall.UninstallCouldNotBeStarted");
             UninstallStatusDetailText.Text = message;
 
             if (success)
             {
                 LogActivity("\uE74D",
-                    $"Deinstaller für {program.DisplayName} gestartet",
-                    $"Uninstaller for {program.DisplayName} started");
+                    Localization.Both("Uninstall.UninstallerForStarted", program.DisplayName));
                 ScheduleDashboardRefresh();
 
                 bool verify = waitedForExit;
@@ -239,12 +208,10 @@ namespace WinVora
                 {
                     var finishedDialog = CommonUiBuilder.CreateConfirmation(
                         RootGrid.XamlRoot,
-                        en ? "Finish the uninstall" : "Deinstallation abschließen",
-                        en
-                            ? "Complete and close the publisher uninstall wizard. WinVora can then verify that the program was removed."
-                            : "Schließe den Hersteller-Deinstaller vollständig. Danach kann WinVora prüfen, ob das Programm entfernt wurde.",
-                        en ? "Verify now" : "Jetzt prüfen",
-                        en ? "Later" : "Später");
+                        Localization.T("Uninstall.FinishUninstall"),
+                        Localization.T("Uninstall.CompleteAndClosePublisherUninstallWizard"),
+                        Localization.T("Uninstall.VerifyNow"),
+                        Localization.T("Uninstall.Later"));
                     verify = await finishedDialog.ShowThemedAsync() == ContentDialogResult.Primary;
                 }
                 bool removed = false;
@@ -253,20 +220,18 @@ namespace WinVora
                     UninstallStatusRing.IsActive = true;
                     UninstallStatusRing.Visibility = Visibility.Visible;
                     UninstallStatusIcon.Visibility = Visibility.Collapsed;
-                    UninstallStatusText.Text = en ? "Verifying uninstall..." : "Deinstallation wird geprüft...";
-                    UninstallStatusDetailText.Text = en ? "Refreshing the installed program registry." : "Die Liste installierter Programme wird neu eingelesen.";
+                    UninstallStatusText.Text = Localization.T("Uninstall.VerifyingUninstall");
+                    UninstallStatusDetailText.Text = Localization.T("Uninstall.RefreshingInstalledProgramRegistry");
                     var countdown = new Progress<int>(seconds =>
                     {
-                        UninstallStatusDetailText.Text = en
-                            ? $"Refreshing the program registry · {seconds}s remaining"
-                            : $"Programmliste wird geprüft · noch {seconds} s";
+                        UninstallStatusDetailText.Text = Localization.F("Uninstall.RefreshingProgramRegistryRemaining", seconds);
                     });
                     removed = await IsProgramRemovedAsync(program, countdown);
                     _uninstallOperations.CompleteUninstall();
                     await LoadInstalledPrograms();
                     if (removed)
                     {
-                        ShowInfo(en ? $"{program.DisplayName} was removed." : $"{program.DisplayName} wurde entfernt.", InfoBarSeverity.Success);
+                        ShowInfo(Localization.F("Uninstall.WasRemoved", program.DisplayName), InfoBarSeverity.Success);
                         if (_settings.OfferUninstallLeftoverScan) await SearchLeftoversAsync(program, reportNothingFound: false);
                     }
                     else
@@ -283,8 +248,7 @@ namespace WinVora
             else
             {
                 LogActivity("\uEA39",
-                    $"Deinstallation von {program.DisplayName} konnte nicht gestartet werden",
-                    $"Could not start uninstalling {program.DisplayName}",
+                    Localization.Both("Uninstall.CouldNotStartUninstalling", program.DisplayName),
                     "Failed");
             }
 
@@ -310,12 +274,9 @@ namespace WinVora
 
         private void OfferUninstallRecheck(InstalledProgram program)
         {
-            bool en = Localization.CurrentLanguage == "en";
-            ShowInfo(en
-                ? "The program is still registered. Finish the uninstaller and check again."
-                : "Das Programm ist noch registriert. Schließe den Deinstaller und prüfe erneut.",
+            ShowInfo(Localization.T("Uninstall.ProgramIsStillRegisteredFinish"),
                 InfoBarSeverity.Warning);
-            var retry = new Button { Content = en ? "Check again" : "Erneut prüfen" };
+            var retry = new Button { Content = Localization.T("Common.CheckAgain") };
             retry.Click += async (_, __) =>
             {
                 retry.IsEnabled = false;
@@ -324,8 +285,8 @@ namespace WinVora
                 UninstallStatusRing.Visibility = Visibility.Visible;
                 var countdown = new Progress<int>(seconds =>
                 {
-                    UninstallStatusText.Text = en ? "Verifying uninstall..." : "Deinstallation wird geprüft...";
-                    UninstallStatusDetailText.Text = en ? $"{seconds}s remaining" : $"Noch {seconds} s";
+                    UninstallStatusText.Text = Localization.T("Uninstall.VerifyingUninstall");
+                    UninstallStatusDetailText.Text = Localization.F("Uninstall.Remaining", seconds);
                 });
                 bool removed = await IsProgramRemovedAsync(program, countdown);
                 await LoadInstalledPrograms();
@@ -333,7 +294,7 @@ namespace WinVora
                 {
                     AppInfoBar.IsOpen = false;
                     AppInfoBar.ActionButton = null;
-                    ShowInfo(en ? $"{program.DisplayName} was removed." : $"{program.DisplayName} wurde entfernt.", InfoBarSeverity.Success);
+                    ShowInfo(Localization.F("Uninstall.WasRemoved", program.DisplayName), InfoBarSeverity.Success);
                     if (_settings.OfferUninstallLeftoverScan) await SearchLeftoversAsync(program, reportNothingFound: false);
                 }
                 else

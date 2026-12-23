@@ -24,10 +24,10 @@ namespace WinVora
 
         public static string Format(SecurityComponentState state, bool english) => state switch
         {
-            SecurityComponentState.Active => english ? "Active" : "Aktiv",
-            SecurityComponentState.Partial => english ? "Partial/Inactive" : "Teilweise/Inaktiv",
-            SecurityComponentState.Disabled => english ? "Disabled" : "Deaktiviert",
-            _ => english ? "Unknown" : "Unbekannt"
+            SecurityComponentState.Active => Localization.In(english, "SystemInfo.Active"),
+            SecurityComponentState.Partial => Localization.In(english, "SystemInfo.PartialInactive"),
+            SecurityComponentState.Disabled => Localization.In(english, "SystemInfo.Disabled"),
+            _ => Localization.In(english, "Common.Unknown")
         };
 
         private static SecurityComponentState Parse(string value)

@@ -32,11 +32,10 @@ namespace WinVora
         private async void HistoryClearAll_Click(object sender, RoutedEventArgs e)
         {
             if (_settings.ActivityLog.Count == 0) return;
-            bool en = Localization.CurrentLanguage == "en";
             if (!await ConfirmAsync(
-                en ? "Clear complete history?" : "Gesamten Verlauf leeren?",
-                en ? $"All {_settings.ActivityLog.Count} entries will be permanently removed." : $"Alle {_settings.ActivityLog.Count} Einträge werden dauerhaft entfernt.",
-                en ? "Clear history" : "Verlauf leeren",
+                Localization.T("History.ClearCompleteHistory"),
+                Localization.F("History.AllEntriesWillBePermanently", _settings.ActivityLog.Count),
+                Localization.T("History.Clear"),
                 respectDeleteConfirmationSetting: false)) return;
             _settings.ActivityLog.Clear();
             _settings.Save();
@@ -71,9 +70,7 @@ namespace WinVora
             HistoryResetFiltersButton.Visibility =
                 _historyFilter != "All" || historyQuery.Length > 0 || fromDate.HasValue || toDate.HasValue
                     ? Visibility.Visible : Visibility.Collapsed;
-            PageSubtitle.Text = Localization.CurrentLanguage == "en"
-                ? $"{entries.Count} entries"
-                : $"{entries.Count} Einträge";
+            PageSubtitle.Text = Localization.F("History.Entries", entries.Count);
 
             DateTime? renderedDay = null;
             foreach (var entry in entries)
@@ -83,11 +80,11 @@ namespace WinVora
                 {
                     renderedDay = localTime.Date;
                     string dayTitle = localTime.Date == DateTime.Today
-                        ? (Localization.CurrentLanguage == "en" ? "Today" : "Heute")
+                        ? Localization.T("History.Today")
                         : localTime.Date == DateTime.Today.AddDays(-1)
-                            ? (Localization.CurrentLanguage == "en" ? "Yesterday" : "Gestern")
+                            ? Localization.T("History.Yesterday")
                             : localTime.ToString("D", System.Globalization.CultureInfo.GetCultureInfo(
-                                Localization.CurrentLanguage == "en" ? "en-US" : "de-DE"));
+                                Localization.CultureName));
                     HistoryListPanel.Children.Add(new TextBlock
                     {
                         Text = dayTitle,
@@ -124,12 +121,12 @@ namespace WinVora
                     header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     string statusText = normalizedResult switch
                     {
-                        "Successful" => Localization.CurrentLanguage == "en" ? "Successful" : "Erfolgreich",
-                        "RestartRequired" => Localization.CurrentLanguage == "en" ? "Restart required" : "Neustart erforderlich",
-                        "Cancelled" => Localization.CurrentLanguage == "en" ? "Cancelled" : "Abgebrochen",
-                        "Failed" => Localization.CurrentLanguage == "en" ? "Failed" : "Fehlgeschlagen",
+                        "Successful" => Localization.T("History.Successful"),
+                        "RestartRequired" => Localization.T("Common.RestartRequired"),
+                        "Cancelled" => Localization.T("History.Cancelled"),
+                        "Failed" => Localization.T("Common.Failed"),
                         "Unverified" => Localization.T("Update.IneffectiveBadge"),
-                        _ => Localization.CurrentLanguage == "en" ? "Information" : "Information"
+                        _ => "Information"
                     };
                     var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
                     meta.Children.Add(new Border
@@ -159,7 +156,7 @@ namespace WinVora
                 {
                     var copyDetails = new Button
                     {
-                        Content = Localization.CurrentLanguage == "en" ? "Copy technical details" : "Technische Details kopieren",
+                        Content = Localization.T("Common.CopyTechnicalDetails"),
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Padding = new Thickness(10, 5, 10, 5)
                     };
@@ -169,7 +166,7 @@ namespace WinVora
                         var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
                         data.SetText(technical);
                         Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
-                        ShowInfo(Localization.CurrentLanguage == "en" ? "Technical details copied." : "Technische Details kopiert.", InfoBarSeverity.Success);
+                        ShowInfo(Localization.T("Common.TechnicalDetailsCopied"), InfoBarSeverity.Success);
                         await Task.CompletedTask;
                     };
                     detailPanel.Children.Add(copyDetails);
@@ -180,7 +177,7 @@ namespace WinVora
                     {
                         var showReport = new Button
                         {
-                            Content = Localization.CurrentLanguage == "en" ? "Open summary" : "Abschlussbericht öffnen",
+                            Content = Localization.T("History.OpenSummary"),
                             HorizontalAlignment = HorizontalAlignment.Left,
                             Padding = new Thickness(10, 5, 10, 5)
                         };
@@ -188,36 +185,36 @@ namespace WinVora
                         {
                             var reportDialog = CommonUiBuilder.CreateConfirmation(
                                 RootGrid.XamlRoot,
-                                Localization.CurrentLanguage == "en" ? "Update session" : "Update-Sitzung",
+                                Localization.T("History.UpdateSession"),
                                 new ScrollViewer
                                 {
                                     MaxHeight = 430,
                                     Content = new TextBlock { Text = savedReport, TextWrapping = TextWrapping.Wrap }
                                 },
                                 null,
-                                Localization.CurrentLanguage == "en" ? "Close" : "Schließen");
+                                Localization.T("Common.Close"));
                             await reportDialog.ShowThemedAsync();
                         };
                         entryPanel.Children.Add(showReport);
                     }
                     var deleteEntry = new Button
                     {
-                        Content = Localization.CurrentLanguage == "en" ? "Delete entry" : "Eintrag löschen",
+                        Content = Localization.T("History.DeleteEntry"),
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Padding = new Thickness(10, 5, 10, 5)
                     };
                     deleteEntry.Click += async (_, __) =>
                     {
                         if (!await ConfirmAsync(
-                            Localization.CurrentLanguage == "en" ? "Delete history entry?" : "Verlaufseintrag löschen?",
+                            Localization.T("History.DeleteHistoryEntry"),
                             text,
-                            Localization.CurrentLanguage == "en" ? "Delete" : "Löschen",
+                            Localization.T("Common.Delete"),
                             respectDeleteConfirmationSetting: false)) return;
                         int previousIndex = _settings.ActivityLog.IndexOf(entry);
                         _settings.ActivityLog.Remove(entry);
                         _settings.Save();
                         RenderHistoryPage();
-                        ShowUndoInfo(Localization.CurrentLanguage == "en" ? "History entry deleted." : "Verlaufseintrag gelöscht.", () =>
+                        ShowUndoInfo(Localization.T("History.HistoryEntryDeleted"), () =>
                         {
                             _settings.ActivityLog.Insert(Math.Clamp(previousIndex, 0, _settings.ActivityLog.Count), entry);
                             _settings.Save();
@@ -248,8 +245,8 @@ namespace WinVora
                         var toggleDetails = new Button
                         {
                             Content = initiallyExpanded
-                                ? (Localization.CurrentLanguage == "en" ? "Hide details" : "Details ausblenden")
-                                : (Localization.CurrentLanguage == "en" ? "Show details" : "Details anzeigen"),
+                                ? Localization.T("History.HideDetails")
+                                : Localization.T("History.ShowDetails"),
                             HorizontalAlignment = HorizontalAlignment.Left,
                             Padding = new Thickness(10, 5, 10, 5),
                             Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
@@ -261,8 +258,8 @@ namespace WinVora
                             if (show) _expandedHistoryEntries.Add(expansionKey);
                             else _expandedHistoryEntries.Remove(expansionKey);
                             toggleDetails.Content = show
-                                ? (Localization.CurrentLanguage == "en" ? "Hide details" : "Details ausblenden")
-                                : (Localization.CurrentLanguage == "en" ? "Show details" : "Details anzeigen");
+                                ? Localization.T("History.HideDetails")
+                                : Localization.T("History.ShowDetails");
                         };
                         entryPanel.Children.Add(toggleDetails);
                         entryPanel.Children.Add(detailActions);
@@ -274,8 +271,8 @@ namespace WinVora
             if (entries.Count == 0)
                 HistoryListPanel.Children.Add(MakeEmptyState(
                     "\uE81C",
-                    Localization.CurrentLanguage == "en" ? "No matching entries" : "Keine passenden Einträge",
-                    Localization.CurrentLanguage == "en" ? "Choose another filter to see more entries." : "Wähle einen anderen Filter, um weitere Einträge zu sehen."));
+                    Localization.T("History.NoMatchingEntries"),
+                    Localization.T("History.ChooseAnotherFilterToSee")));
             ListGroup.Refresh(HistoryListPanel);
         }
 
@@ -285,7 +282,7 @@ namespace WinVora
                 $"{entry.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {entry.TextDe} | {entry.PackageId} | " +
                 $"{entry.OldVersion} -> {entry.NewVersion} | {entry.Result} | Exit={entry.ExitCode}");
             if (await ReportExportService.SaveTextAsync(this, $"WinVora-Verlauf-{DateTime.Now:yyyyMMdd}", string.Join(Environment.NewLine, lines)))
-                ShowInfo(Localization.CurrentLanguage == "en" ? "History exported." : "Verlauf wurde exportiert.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("History.HistoryExported"), InfoBarSeverity.Success);
         }
 
         private async void ExportSystemReport_Click(object sender, RoutedEventArgs e)
@@ -305,7 +302,7 @@ namespace WinVora
                 "Akku: " + SystemInfoFormatter.Battery(s)
             });
             if (await ReportExportService.SaveTextAsync(this, $"WinVora-Systembericht-{DateTime.Now:yyyyMMdd}", report))
-                ShowInfo(Localization.CurrentLanguage == "en" ? "System report exported." : "Systembericht wurde exportiert.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("History.SystemReportExported"), InfoBarSeverity.Success);
         }
     }
 }

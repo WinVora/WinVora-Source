@@ -14,12 +14,9 @@ namespace WinVora
             int restartRequired,
             int unverified)
         {
-            bool en = Localization.CurrentLanguage == "en";
-            string body = en
-                ? $"Successful: {successful} · Failed: {failed} · Unchanged: {unverified} · Cancelled: {cancelled} · Restart required: {restartRequired}"
-                : $"Erfolgreich: {successful} · Fehlgeschlagen: {failed} · Unverändert: {unverified} · Abgebrochen: {cancelled} · Neustart erforderlich: {restartRequired}";
+            string body = Localization.F("Common.SuccessfulFailedUnchangedCancelledRestart", successful, failed, unverified, cancelled, restartRequired);
 
-            return Show(en ? "WinVora updates completed" : "WinVora-Updates abgeschlossen", body);
+            return Show(Localization.T("Common.WinVoraUpdatesCompleted"), body);
         }
 
         public static bool Show(string title, string body)

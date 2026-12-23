@@ -44,9 +44,7 @@ namespace WinVora
                 {
                     panel.Children.Add(new TextBlock
                     {
-                        Text = en
-                            ? "Recommendation: restart WinVora and Windows first. If the problem remains, include a support report."
-                            : "Empfehlung: Starte zunächst WinVora und Windows neu. Bleibt das Problem bestehen, füge einen Supportbericht bei.",
+                        Text = Localization.T("Diagnostics.RecommendationRestartWinVoraAndWindows"),
                         TextWrapping = TextWrapping.Wrap,
                         FontSize = 11,
                         Opacity = 0.75
@@ -57,7 +55,7 @@ namespace WinVora
                 check.Name + ": " + check.Message + " (" + (check.Ok ? "OK" : "Problem") + ")"));
             var copyDetails = new Button
             {
-                Content = en ? "Copy technical details" : "Technische Details kopieren",
+                Content = Localization.T("Common.CopyTechnicalDetails"),
                 HorizontalAlignment = HorizontalAlignment.Left
             };
             copyDetails.Click += (_, __) =>
@@ -65,15 +63,15 @@ namespace WinVora
                 var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
                 data.SetText(technicalDetails);
                 Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
-                copyDetails.Content = en ? "Copied" : "Kopiert";
+                copyDetails.Content = Localization.T("Common.Copied");
             };
             panel.Children.Add(copyDetails);
             var dialog = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
-                en ? "WinVora status" : "WinVora-Status",
+                Localization.T("Diagnostics.WinVoraStatus"),
                 panel,
                 null,
-                en ? "Close" : "Schließen");
+                Localization.T("Common.Close"));
             await dialog.ShowThemedAsync();
         }
 
@@ -90,14 +88,14 @@ namespace WinVora
                 string version = result.StandardOutput.Trim();
                 bool ok = !result.TimedOut && result.ExitCode == 0 && !string.IsNullOrWhiteSpace(version);
                 return ("WinGet", ok, result.TimedOut
-                    ? (en ? "Timed out" : "Zeitüberschreitung")
-                    : string.IsNullOrWhiteSpace(version) ? (en ? "Not available" : "Nicht verfügbar") : version);
+                    ? Localization.In(en, "Diagnostics.TimedOut")
+                    : string.IsNullOrWhiteSpace(version) ? Localization.In(en, "Common.NotAvailable") : version);
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 Logger.LogErrorOnce("Interne Diagnose: WinGet", ex);
-                return ("WinGet", false, en ? "Not available" : "Nicht verfügbar");
+                return ("WinGet", false, Localization.In(en, "Common.NotAvailable"));
             }
         }
 
@@ -113,13 +111,13 @@ namespace WinVora
                         "SELECT Caption FROM Win32_OperatingSystem",
                         "Caption"),
                     cancellationToken).WaitAsync(TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
-                return ("WMI", result.Count > 0, result.Count > 0 ? "OK" : (en ? "No response" : "Keine Antwort"));
+                return ("WMI", result.Count > 0, result.Count > 0 ? "OK" : Localization.In(en, "Diagnostics.NoResponse"));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 Logger.LogErrorOnce("Interne Diagnose: WMI", ex);
-                return ("WMI", false, en ? "Not available" : "Nicht verfügbar");
+                return ("WMI", false, Localization.In(en, "Common.NotAvailable"));
             }
         }
 
@@ -127,7 +125,7 @@ namespace WinVora
         {
             string value = _cachedSnapshot?.DefenderStatus ?? "";
             bool ok = value.Contains("Aktiv", StringComparison.OrdinalIgnoreCase) || value.Contains("Active", StringComparison.OrdinalIgnoreCase);
-            return ("Defender", ok, string.IsNullOrWhiteSpace(value) ? (en ? "Not checked" : "Nicht geprüft") : value);
+            return ("Defender", ok, string.IsNullOrWhiteSpace(value) ? Localization.In(en, "Diagnostics.NotChecked") : value);
         }
 
         private static (string Name, bool Ok, string Message) CheckNotifications(bool en)
@@ -135,10 +133,10 @@ namespace WinVora
             try
             {
                 bool supported = Microsoft.Windows.AppNotifications.AppNotificationManager.IsSupported();
-                return (en ? "Notifications" : "Benachrichtigungen", supported,
-                    supported ? "OK" : (en ? "Not supported" : "Nicht unterstützt"));
+                return (Localization.In(en, "Diagnostics.Notifications"), supported,
+                    supported ? "OK" : Localization.In(en, "Diagnostics.NotSupported"));
             }
-            catch { return (en ? "Notifications" : "Benachrichtigungen", false, en ? "Not available" : "Nicht verfügbar"); }
+            catch { return (Localization.In(en, "Diagnostics.Notifications"), false, Localization.In(en, "Common.NotAvailable")); }
         }
     }
 }

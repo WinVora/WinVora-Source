@@ -25,17 +25,13 @@ namespace WinVora
             }
             catch (OperationCanceledException)
             {
-                ShowInfo(Localization.CurrentLanguage == "en"
-                        ? "The cleanup was cancelled."
-                        : "Die Bereinigung wurde abgebrochen.",
+                ShowInfo(Localization.T("Storage.CleanupWasCancelled"),
                     InfoBarSeverity.Warning);
             }
             catch (Exception ex)
             {
                 Logger.LogError("Speicherbereinigung", ex);
-                ShowInfo(Localization.CurrentLanguage == "en"
-                        ? "Cleanup ended unexpectedly. WinVora has reset the cleanup controls."
-                        : "Die Bereinigung wurde unerwartet beendet. WinVora hat die Steuerung zurückgesetzt.",
+                ShowInfo(Localization.T("Storage.CleanupEndedUnexpectedlyWinVoraHas"),
                     InfoBarSeverity.Error);
             }
             finally
@@ -62,17 +58,13 @@ namespace WinVora
             if (selected.Count == 0)
             {
                 StorageProgressPanel.Visibility = Visibility.Visible;
-                StorageProgressText.Text = Localization.CurrentLanguage == "en" ? "No categories selected." : "Keine Bereiche ausgewählt.";
+                StorageProgressText.Text = Localization.T("Storage.NoCategoriesSelected");
                 StorageProgressBar.Value = 0;
                 return;
             }
-
-            bool en = Localization.CurrentLanguage == "en";
             bool confirmed = await ConfirmAsync(
-                en ? "Delete selected categories?" : "Ausgewählte Bereiche löschen?",
-                (en
-                    ? $"{selected.Count} category/categories will be cleaned: {string.Join(", ", selected.Select(c => c.Name))}. This cannot be undone. Continue?"
-                    : $"{selected.Count} Bereich(e) werden bereinigt: {string.Join(", ", selected.Select(c => c.Name))}. Das kann nicht rückgängig gemacht werden. Fortfahren?") +
+                Localization.T("Storage.DeleteSelectedCategories"),
+                Localization.F("Storage.CategoryCategoriesWillBeCleaned", selected.Count, string.Join(", ", selected.Select(c => c.Name))) +
                 GetProtectedCleanupWarning(selected) +
                 GetRunningProcessWarning(selected),
                 respectDeleteConfirmationSetting: !RequiresProtectedCleanupConfirmation(selected));
@@ -101,14 +93,12 @@ namespace WinVora
             foreach (var category in normalCategories)
             {
                 step++;
-                StorageProgressText.Text = en
-                    ? $"Deleting {category.Name} ({step}/{StorageProgressBar.Maximum})..."
-                    : $"Lösche {category.Name} ({step}/{StorageProgressBar.Maximum})...";
+                StorageProgressText.Text = Localization.F("Storage.Deleting", category.Name, step, StorageProgressBar.Maximum);
 
                 var (success, message) = await StorageService.DeleteCategoryAsync(
                     category,
                     _storageOperations.Token);
-                results.Add(success ? $"{category.Name}: OK" : $"{category.Name}: {(en ? "Error" : "Fehler")}");
+                results.Add(success ? $"{category.Name}: OK" : $"{category.Name}: {Localization.T("Storage.Error")}");
                 Logger.Log($"Storage-Sammel-Löschung '{category.Name}': {(success ? "OK" : "Fehler")} - {message}");
                 if (success) anySuccess = true;
                 else anyFailure = true;
@@ -119,16 +109,14 @@ namespace WinVora
             if (adminCategories.Count > 0)
             {
                 step++;
-                StorageProgressText.Text = en
-                    ? $"Deleting {adminCategories.Count} administrator category/categories... (approval required)"
-                    : $"Lösche {adminCategories.Count} Admin-Bereich(e)... (Admin-Bestätigung nötig)";
+                StorageProgressText.Text = Localization.F("Storage.DeletingAdministratorCategoryCategoriesApproval", adminCategories.Count);
 
                 var exitCode = await RunElevatedStorageDeleteAsync(adminCategories);
                 bool adminSuccess = exitCode == 0;
 
                 foreach (var category in adminCategories)
                 {
-                    results.Add(adminSuccess ? $"{category.Name}: OK" : $"{category.Name}: {(en ? "Error" : "Fehler")}");
+                    results.Add(adminSuccess ? $"{category.Name}: OK" : $"{category.Name}: {Localization.T("Storage.Error")}");
                     Logger.Log($"Storage-Sammel-Löschung (elevated) '{category.Name}': {(adminSuccess ? "OK" : $"Fehler (ExitCode {exitCode})")}");
                 }
 
@@ -137,7 +125,7 @@ namespace WinVora
                 StorageProgressBar.Value = step;
             }
 
-            StorageProgressText.Text = (en ? "Cleanup complete: " : "Bereinigung abgeschlossen: ") + string.Join(", ", results);
+            StorageProgressText.Text = Localization.T("Storage.CleanupComplete") + string.Join(", ", results);
 
             if (anySuccess)
             {
@@ -158,16 +146,14 @@ namespace WinVora
                 }
                 var freedDisplay = StorageService.FormatBytes(totalFreedBytes);
                 LogActivity("\uE74D",
-                    $"{selected.Count} Bereich(e) bereinigt ({freedDisplay})",
-                    $"Cleaned {selected.Count} area(s) ({freedDisplay})",
+                    Localization.Both("Storage.CleanedArea", selected.Count, freedDisplay),
                     anyFailure ? "Failed" : "Successful",
                     WeeklyReportBuilder.CleanupCategory, totalFreedBytes);
             }
             else
             {
                 LogActivity("\uEA39",
-                    "Bereinigung fehlgeschlagen",
-                    "Cleanup failed",
+                    Localization.Both("Storage.CleanupFailed"),
                     "Failed");
             }
 

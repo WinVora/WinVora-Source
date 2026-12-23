@@ -123,7 +123,6 @@ namespace WinVora
             }
             SetupChangeTracking();
             SetupSystemInfoCopyButtons();
-            SetupCompactTooltips();
             SetupCaretScrolling();
             SecurityExpander.RegisterPropertyChangedCallback(Expander.IsExpandedProperty, (dependencyObject, property) =>
             {
@@ -158,6 +157,7 @@ namespace WinVora
                 _startupCancellation.Cancel();
                 _startupCancellation.Dispose();
                 _uiSettings.ColorValuesChanged -= SystemColorValuesChanged;
+                _uiSettings.TextScaleFactorChanged -= TextScaleChanged;
                 _uiSettings.AdvancedEffectsEnabledChanged -= SystemEffectsChanged;
                 Windows.System.Power.PowerManager.EnergySaverStatusChanged -= EnergySaverChanged;
                 _dashboardRefreshDebounce?.Cancel();
@@ -218,6 +218,7 @@ namespace WinVora
             UpdateService.CleanupOldDownloads();
             _ = Task.Run(LegacyFeatureCleanup.RemoveMaintenanceTasksOnceAsync);
             _uiSettings.ColorValuesChanged += SystemColorValuesChanged;
+            _uiSettings.TextScaleFactorChanged += TextScaleChanged;
             _uiSettings.AdvancedEffectsEnabledChanged += SystemEffectsChanged;
             Windows.System.Power.PowerManager.EnergySaverStatusChanged += EnergySaverChanged;
             ApplyTraySettings();
@@ -240,6 +241,9 @@ namespace WinVora
         }
 
         private void SystemEffectsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(ApplyGlass);
+
+        private void TextScaleChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(() =>
+            ApplyResponsiveLayout(new Size(RootGrid.ActualWidth, RootGrid.ActualHeight)));
 
         private void EnergySaverChanged(object? sender, object args) => DispatcherQueue.TryEnqueue(ApplyGlass);
 

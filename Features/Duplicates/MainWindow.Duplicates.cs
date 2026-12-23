@@ -347,8 +347,7 @@ namespace WinVora
             Logger.Log($"Doppelte Dateien: {removed.Count} von {count} in den Papierkorb verschoben.");
             if (removed.Count > 0)
                 LogActivity("\uE74D",
-                    $"{removed.Count} doppelte Dateien in den Papierkorb verschoben ({StorageService.FormatBytes(freed)})",
-                    $"Moved {removed.Count} duplicate files to the Recycle Bin ({StorageService.FormatBytes(freed)})",
+                    Localization.Both("Duplicates.MovedDuplicateFilesToRecycle", removed.Count, StorageService.FormatBytes(freed)),
                     complete ? "Successful" : "Failed",
                     // Der Platz wird erst frei, wenn der Papierkorb geleert ist.
                     WeeklyReportBuilder.CleanupCategory);

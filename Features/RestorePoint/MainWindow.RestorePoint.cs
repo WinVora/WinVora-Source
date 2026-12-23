@@ -19,7 +19,7 @@ namespace WinVora
                 RestorePointResult result = await ElevatedActionService.RunCreateRestorePointElevatedAsync();
                 Logger.Log($"Wiederherstellungspunkt: {result}");
                 if (result == RestorePointResult.Created)
-                    LogActivity("\uE777", "Wiederherstellungspunkt erstellt", "Restore point created");
+                    LogActivity("\uE777", Localization.Both("RestorePoint.RestorePointCreated"));
                 return result;
             }
             finally

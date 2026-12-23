@@ -76,7 +76,7 @@ namespace WinVora
             AppInfoBar.Content = content;
             var undoButton = new Button
             {
-                Content = Localization.CurrentLanguage == "en" ? "Undo" : "Rückgängig",
+                Content = Localization.T("App.Undo"),
                 Padding = new Thickness(10, 5, 10, 5)
             };
             undoButton.Click += (_, __) =>
@@ -145,7 +145,7 @@ namespace WinVora
             {
                 Title = title,
                 Content = message,
-                PrimaryButtonText = primaryButtonText ?? (Localization.CurrentLanguage == "en" ? "Delete" : "Löschen"),
+                PrimaryButtonText = primaryButtonText ?? Localization.T("Common.Delete"),
                 CloseButtonText = Localization.T("Common.Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = dialogRoot ?? this.Content.XamlRoot

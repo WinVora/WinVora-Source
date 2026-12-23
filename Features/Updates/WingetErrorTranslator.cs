@@ -41,55 +41,48 @@ namespace WinVora
 
         public static string GetFriendlyMessage(int exitCode, string output, WingetUpdateStatus status)
         {
-            bool en = Localization.CurrentLanguage == "en";
             string normalized = output.ToLowerInvariant();
 
             // Erfolge zuerst: Die Ausgabe enthält auch den Programmnamen. Bei
             // "Internet Download Manager" darf daraus kein Verbindungsfehler werden.
             if (exitCode == 0 && status == WingetUpdateStatus.Successful)
-                return en ? "Installed successfully." : "Erfolgreich installiert.";
+                return Localization.T("Updates.InstalledSuccessfully");
 
             if (status == WingetUpdateStatus.RestartRequired)
-                return en ? "Installed successfully. A Windows restart is required." : "Erfolgreich installiert. Ein Windows-Neustart ist erforderlich.";
+                return Localization.T("Updates.InstalledSuccessfullyWindowsRestartIs");
 
             if (status == WingetUpdateStatus.Cancelled || normalized.Contains("cancelled") ||
                 normalized.Contains("canceled") || normalized.Contains("abgebrochen") || IsCancelledCode(exitCode))
-                return en ? "The installer was cancelled." : "Der Installer wurde abgebrochen.";
+                return Localization.T("Updates.InstallerWasCancelled");
 
             if (unchecked((uint)exitCode) is 0x8A150061 or 0x8A15010D)
-                return en ? "The program is already installed." : "Das Programm ist bereits installiert.";
+                return Localization.T("Updates.ProgramIsAlreadyInstalled");
 
             if (normalized.Contains("0x80072") || normalized.Contains("internet") ||
                 normalized.Contains("network") || normalized.Contains("netzwerk") ||
                 normalized.Contains("name resolution"))
-                return en ? "No connection to the download server. Check your internet connection." : "Keine Verbindung zum Downloadserver. Prüfe deine Internetverbindung.";
+                return Localization.T("Updates.NoConnectionToDownloadServer");
 
             if (RequiresElevation(exitCode, output))
-                return en ? "Administrator permission is required." : "Für dieses Update werden Administratorrechte benötigt.";
+                return Localization.T("Updates.AdministratorPermissionIsRequired");
 
             if (normalized.Contains("hash") && (normalized.Contains("match") || normalized.Contains("stimm")))
-                return en ? "The downloaded installer failed its security check." : "Der heruntergeladene Installer hat die Sicherheitsprüfung nicht bestanden.";
+                return Localization.T("Updates.DownloadedInstallerFailedItsSecurity");
 
             if (unchecked((uint)exitCode) == 0x80073D02 || normalized.Contains("0x80073d02"))
-                return en
-                    ? "The app must be closed before it can be updated."
-                    : "Die App muss vor dem Update geschlossen werden.";
+                return Localization.T("Updates.AppMustBeClosedBefore");
 
             if (normalized.Contains("no applicable installer") || normalized.Contains("kein zutreffendes installationsprogramm"))
-                return en ? "No compatible installer is available for this PC." : "Für diesen PC ist kein passender Installer verfügbar.";
+                return Localization.T("Updates.NoCompatibleInstallerIsAvailable");
 
             // APPINSTALLER_CLI_ERROR_SHELLEXEC_INSTALL_FAILED: Der Download
             // kann bereits erfolgreich gewesen sein, Windows konnte den
             // Hersteller-Installer anschließend aber nicht starten.
             if (unchecked((uint)exitCode) == 0x8A150006 || normalized.Contains("0x8a150006") ||
                 normalized.Contains("shellexecute failed") || normalized.Contains("running shellexecute failed"))
-                return en
-                    ? "Windows could not start the installer. Close the affected app, try again and approve an administrator prompt if one appears."
-                    : "Windows konnte den Installer nicht starten. Schließe das betroffene Programm, versuche es erneut und bestätige eine mögliche Administratorabfrage.";
+                return Localization.T("Updates.WindowsCouldNotStartInstaller");
 
-            return en
-                ? $"The installation failed (code 0x{unchecked((uint)exitCode):X8})."
-                : $"Die Installation ist fehlgeschlagen (Code 0x{unchecked((uint)exitCode):X8}).";
+            return Localization.F("Updates.InstallationFailedCode0x", unchecked((uint)exitCode));
         }
     }
 }

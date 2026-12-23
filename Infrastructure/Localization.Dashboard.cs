@@ -40,7 +40,22 @@ namespace WinVora
                 ["Dash.SystemMonitoring"] = ("Systemüberwachung läuft", "System monitoring running"),
                 ["Dash.SystemPerformance"] = ("Systemleistung", "System performance"),
                 ["Dash.SystemPerformanceDescription"] = ("Live-Werte für Prozessor, Arbeitsspeicher und Grafik", "Live values for processor, memory and graphics"),
-                ["Dash.LoadError"] = ("Fehler beim Laden der Übersicht", "Error loading the dashboard")
+                ["Dash.LoadError"] = ("Fehler beim Laden der Übersicht", "Error loading the dashboard"),
+
+                ["Dashboard.DragCardsToChangeTheir"] = ("Ziehe Karten, um ihre Reihenfolge zu ändern.", "Drag cards to change their order."),
+                ["Dashboard.MoveCard"] = ("Karte verschieben", "Move card"),
+                ["Dashboard.DragToReorder"] = ("Ziehen zum Sortieren", "Drag to reorder"),
+                ["Dashboard.RestoreDefaults"] = ("Standard wiederherstellen", "Restore defaults"),
+                ["Dashboard.Done"] = ("Fertig", "Done"),
+                ["Dashboard.LoadingSystemStatus"] = ("Systemstatus wird geladen...", "Loading system status..."),
+                ["Dashboard.CheckingUpdates"] = ("Updates werden geprüft", "Checking updates"),
+                ["Dashboard.UpdatesNotChecked"] = ("Updates nicht geprüft", "Updates not checked"),
+                ["Dashboard.NoUpdates"] = ("Keine Updates", "No updates"),
+                ["Dashboard.Update"] = ("{0} Update(s)", "{0} update(s)"),
+                ["Dashboard.SecurityActive"] = ("Sicherheit aktiv", "Security active"),
+                ["Dashboard.SecurityNotVerifiable"] = ("Sicherheit nicht prüfbar", "Security not verifiable"),
+                ["Dashboard.CheckSecurity"] = ("Sicherheit prüfen", "Check security"),
+                ["Dashboard.SystemMonitoringRunning"] = ("Systemüberwachung läuft", "System monitoring running"),
             };
     }
 }

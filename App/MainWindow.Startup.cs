@@ -192,9 +192,9 @@ namespace WinVora
             // wird erst einige Sekunden später beziehungsweise bei Bedarf geladen.
             _ = Task.Run(HardwareTelemetryService.WarmUp);
 
-            StartupStatusText.Text = Localization.CurrentLanguage == "en" ? "Preparing interface..." : "Oberfläche wird vorbereitet...";
+            StartupStatusText.Text = Localization.T("App.PreparingInterface");
             StartupProgressBar.Value = 1;
-            StartupProgressText.Text = Localization.CurrentLanguage == "en" ? "Step 1 of 2" : "Schritt 1 von 2";
+            StartupProgressText.Text = Localization.T("App.Step1Of2");
             StartLiveUsageTimer();
 
             // Letzte bekannte Werte sofort einsetzen. Die frische Abfrage
@@ -226,9 +226,9 @@ namespace WinVora
                     TrySetPage("Übersicht");
                     break;
             }
-            StartupStatusText.Text = Localization.CurrentLanguage == "en" ? "Interface ready" : "Oberfläche bereit";
+            StartupStatusText.Text = Localization.T("App.InterfaceReady");
             StartupProgressBar.Value = 2;
-            StartupProgressText.Text = Localization.CurrentLanguage == "en" ? "Step 2 of 2" : "Schritt 2 von 2";
+            StartupProgressText.Text = Localization.T("App.Step2Of2");
 
             // Ab hier ist der sichtbare Start wirklich abgeschlossen. Frische
             // Systemwerte werden bewusst als getrennte Hintergrundarbeit geladen.

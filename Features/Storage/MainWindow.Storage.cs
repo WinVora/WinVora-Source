@@ -58,16 +58,15 @@ namespace WinVora
         // freundliche, relative Anzeige um (z.B. "vor 3 Tagen", "gerade eben").
         private static string FormatLastCleanup(DateTime? lastCleanupUtc)
         {
-            bool en = Localization.CurrentLanguage == "en";
 
-            if (lastCleanupUtc == null) return en ? "never" : "noch nie";
+            if (lastCleanupUtc == null) return Localization.T("Storage.Never");
 
             var diff = DateTime.UtcNow - lastCleanupUtc.Value;
 
-            if (diff.TotalMinutes < 1) return en ? "just now" : "gerade eben";
-            if (diff.TotalMinutes < 60) return en ? $"{(int)diff.TotalMinutes} minute(s) ago" : $"vor {(int)diff.TotalMinutes} Minute(n)";
-            if (diff.TotalHours < 24) return en ? $"{(int)diff.TotalHours} hour(s) ago" : $"vor {(int)diff.TotalHours} Stunde(n)";
-            if (diff.TotalDays < 30) return en ? $"{(int)diff.TotalDays} day(s) ago" : $"vor {(int)diff.TotalDays} Tag(en)";
+            if (diff.TotalMinutes < 1) return Localization.T("Storage.JustNow");
+            if (diff.TotalMinutes < 60) return Localization.F("Storage.MinuteAgo", (int)diff.TotalMinutes);
+            if (diff.TotalHours < 24) return Localization.F("Storage.HourAgo", (int)diff.TotalHours);
+            if (diff.TotalDays < 30) return Localization.F("Storage.DayAgo", (int)diff.TotalDays);
 
             return lastCleanupUtc.Value.ToLocalTime().ToString("dd.MM.yyyy");
         }
@@ -76,7 +75,7 @@ namespace WinVora
         {
             if (_isLoadingStorage || _isDeletingStorage) return;
             if (!_storageOperations.TryBeginScan()) return;
-            SetGlobalStatus(Localization.CurrentLanguage == "en" ? "Analyzing storage..." : "Speicher wird analysiert...");
+            SetGlobalStatus(Localization.T("Storage.AnalyzingStorage"));
             StoragePanel.Children.Clear();
             StoragePanel.Children.Add(LoadingStateUiBuilder.Create(RootGrid.Resources, 4, FullMotion));
             _storageRows.Clear();
@@ -138,9 +137,7 @@ namespace WinVora
                 .Where(byKey.ContainsKey)
                 .Sum(key => byKey[key].SizeBytes);
             StoragePanel.Children.Clear();
-            PageSubtitle.Text = Localization.CurrentLanguage == "en"
-                ? $"Last cleaned: {FormatLastCleanup(_settings.LastCleanupUtc)}"
-                : $"Zuletzt bereinigt: {FormatLastCleanup(_settings.LastCleanupUtc)}";
+            PageSubtitle.Text = Localization.F("Storage.LastCleaned", FormatLastCleanup(_settings.LastCleanupUtc));
             StorageSelectAllButton.Content = Localization.T("Common.SelectAll");
 
             StoragePanel.Children.Add(new Border
@@ -155,7 +152,7 @@ namespace WinVora
                     {
                         new TextBlock
                         {
-                            Text = Localization.CurrentLanguage == "en" ? "Potential storage gain" : "Möglicher Speichergewinn",
+                            Text = Localization.T("Storage.PotentialStorageGain"),
                             Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
                         },
                         new TextBlock

@@ -106,7 +106,7 @@ namespace WinVora
             }
 
             var settings = SettingChanges.Capture(_settings);
-            var culture = CultureInfo.GetCultureInfo(Localization.CurrentLanguage == "en" ? "en-US" : "de-DE");
+            var culture = CultureInfo.GetCultureInfo(Localization.CultureName);
             foreach (var day in records.GroupBy(record => record.TimestampUtc.ToLocalTime().Date))
             {
                 UndoListPanel.Children.Add(new TextBlock

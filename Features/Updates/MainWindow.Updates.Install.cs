@@ -31,17 +31,13 @@ namespace WinVora
             }
             catch (OperationCanceledException)
             {
-                ShowInfo(Localization.CurrentLanguage == "en"
-                        ? "The update process was cancelled."
-                        : "Der Updatevorgang wurde abgebrochen.",
+                ShowInfo(Localization.T("Updates.UpdateProcessWasCancelled"),
                     InfoBarSeverity.Warning);
             }
             catch (Exception ex)
             {
                 Logger.LogError("Updatevorgang", ex);
-                ShowInfo(Localization.CurrentLanguage == "en"
-                        ? "The update process ended unexpectedly. WinVora has reset the update controls."
-                        : "Der Updatevorgang wurde unerwartet beendet. WinVora hat die Update-Steuerung zurückgesetzt.",
+                ShowInfo(Localization.T("Updates.UpdateProcessEndedUnexpectedlyWinVora"),
                     InfoBarSeverity.Error);
             }
             finally
@@ -78,7 +74,7 @@ namespace WinVora
             if (selected.Count == 0)
             {
                 UpdateProgressPanel.Visibility = Visibility.Visible;
-                UpdateProgressText.Text = Localization.CurrentLanguage == "en" ? "No packages selected." : "Keine Pakete ausgewählt.";
+                UpdateProgressText.Text = Localization.T("Updates.NoPackagesSelected");
                 UpdateProgressBar.Value = 0;
                 UpdateWingetSelectionButton();
                 return;
@@ -90,12 +86,10 @@ namespace WinVora
             {
                 var batteryWarning = CommonUiBuilder.CreateConfirmation(
                     RootGrid.XamlRoot,
-                    en ? "Low battery" : "Niedriger Akkustand",
-                    en
-                        ? $"The battery is at {battery.ChargePercent}%. Connect the PC to power before installing updates."
-                        : $"Der Akkustand liegt bei {battery.ChargePercent} %. Schließe den PC vor der Updateinstallation an das Stromnetz an.",
-                    en ? "Continue anyway" : "Trotzdem fortfahren",
-                    en ? "Cancel" : "Abbrechen");
+                    Localization.T("Updates.LowBattery"),
+                    Localization.F("Updates.BatteryIsAtConnectPC", battery.ChargePercent),
+                    Localization.T("Updates.ContinueAnyway"),
+                    Localization.T("Common.Cancel"));
                 if (await batteryWarning.ShowThemedAsync() != ContentDialogResult.Primary)
                 {
                     UpdateWingetSelectionButton();
@@ -106,16 +100,12 @@ namespace WinVora
                 package.Id.Equals("ElectronicArts.EADesktop", StringComparison.OrdinalIgnoreCase));
             var confirmation = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
-                en ? "Install selected updates?" : "Ausgewählte Updates installieren?",
+                Localization.T("Updates.InstallSelectedUpdates"),
                 containsEaApp
-                    ? (en
-                        ? "The EA app is selected. Its installer previously restarted this PC without warning. WinVora will now open installers visibly, but a publisher installer may still request or initiate a restart. Save your work before continuing."
-                        : "Die EA App ist ausgewählt. Ihr Installer hat diesen PC bereits ohne Warnung neu gestartet. WinVora öffnet Installer jetzt sichtbar, trotzdem kann ein Hersteller-Installer einen Neustart anfordern oder auslösen. Speichere vor dem Fortfahren deine Arbeit.")
-                    : (en
-                        ? "Publisher installers will be shown visibly. Some installers may request a restart. Save your work before continuing."
-                        : "Die Installer der Hersteller werden sichtbar geöffnet. Einige Installer können einen Neustart verlangen. Speichere vor dem Fortfahren deine Arbeit."),
-                en ? "Install" : "Installieren",
-                en ? "Cancel" : "Abbrechen");
+                    ? Localization.T("Updates.EAAppIsSelectedIts")
+                    : Localization.T("Updates.PublisherInstallersWillBeShown"),
+                Localization.T("Updates.Install"),
+                Localization.T("Common.Cancel"));
 
             var confirmationFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
             var confirmationResult = install != null ? ContentDialogResult.Primary : await confirmation.ShowThemedAsync();
@@ -147,15 +137,15 @@ namespace WinVora
             {
                 string phaseText = p.Phase switch
                 {
-                    WingetUpdatePhase.Downloading => en ? "Downloading" : "Wird heruntergeladen",
-                    WingetUpdatePhase.Installing => en ? "Installer is running" : "Installer läuft",
-                    _ => en ? "Waiting for completion" : "Warte auf Abschluss"
+                    WingetUpdatePhase.Downloading => Localization.T("Updates.Downloading"),
+                    WingetUpdatePhase.Installing => Localization.T("Updates.InstallerIsRunning"),
+                    _ => Localization.T("Updates.WaitingForCompletion")
                 };
                 CurrentPackageStatusText.Text = string.IsNullOrWhiteSpace(p.Text)
                     ? phaseText
                     : $"{phaseText} · {p.Text}" +
                       (string.IsNullOrWhiteSpace(p.Speed) ? "" : $" · {p.Speed}") +
-                      (string.IsNullOrWhiteSpace(p.Eta) ? "" : $" · {(en ? "Remaining" : "Restzeit")} {p.Eta}");
+                      (string.IsNullOrWhiteSpace(p.Eta) ? "" : $" · {Localization.T("Updates.Remaining")} {p.Eta}");
 
                 if (activePackageId != null)
                     SetWingetCardStatus(activePackageId, phaseText, "AppWarningBrush");
@@ -177,15 +167,13 @@ namespace WinVora
             {
                 var pkg = selected[i];
                 activePackageId = pkg.Id;
-                SetWingetCardStatus(pkg.Id, en ? "Installing" : "Wird installiert", "AppWarningBrush");
+                SetWingetCardStatus(pkg.Id, Localization.T("Updates.Installing"), "AppWarningBrush");
                 SetWingetCardProgress(pkg.Id, null, visible: true);
                 SetWingetCardProgressColor(pkg.Id, "AppAccentBrush");
                 SetGlobalStatus(install != null
-                    ? (en ? $"Installing {pkg.Name}..." : $"{pkg.Name} wird installiert...")
-                    : (en ? $"Updating {pkg.Name}..." : $"{pkg.Name} wird aktualisiert..."));
-                UpdateProgressText.Text = en
-                    ? $"Installing {pkg.Name} ({i + 1}/{selected.Count})..."
-                    : $"Installiere {pkg.Name} ({i + 1}/{selected.Count})...";
+                    ? Localization.F("Updates.InstallingNamed", pkg.Name)
+                    : Localization.F("Updates.Updating", pkg.Name));
+                UpdateProgressText.Text = Localization.F("Updates.InstallingCount", pkg.Name, i + 1, selected.Count);
                 CurrentPackageStatusText.Text = "";
                 CurrentPackageProgressBar.IsIndeterminate = true;
                 CurrentPackageProgressBar.Value = 0;
@@ -207,18 +195,18 @@ namespace WinVora
                     {
                         Status = WingetUpdateStatus.RestartRequired,
                         RestartRequired = true,
-                        Message = en ? "Installed; Windows reports that a restart is required." : "Installiert; Windows meldet einen erforderlichen Neustart."
+                        Message = Localization.T("Updates.InstalledWindowsReportsThatRestart")
                     };
 
                 results.Add((pkg, result));
                 SetWingetCardStatus(pkg.Id,
                     result.Status switch
                     {
-                        WingetUpdateStatus.Successful => en ? "✓ Installed" : "✓ Installiert",
-                        WingetUpdateStatus.RestartRequired => en ? "Restart required" : "Neustart erforderlich",
-                        WingetUpdateStatus.Cancelled => en ? "Cancelled" : "Abgebrochen",
-                        WingetUpdateStatus.Unverified => en ? "Version unchanged" : "Version unverändert",
-                        _ => en ? "Failed" : "Fehlgeschlagen"
+                        WingetUpdateStatus.Successful => Localization.T("Updates.Installed"),
+                        WingetUpdateStatus.RestartRequired => Localization.T("Common.RestartRequired"),
+                        WingetUpdateStatus.Cancelled => Localization.T("Common.Cancelled"),
+                        WingetUpdateStatus.Unverified => Localization.T("Updates.VersionUnchanged"),
+                        _ => Localization.T("Common.Failed")
                     },
                     result.Status switch
                     {
@@ -248,13 +236,11 @@ namespace WinVora
             bool cancelled = _updateOperations.Token.IsCancellationRequested;
             if (!cancelled)
             {
-                CurrentPackageStatusText.Text = en
-                    ? "Verifying installed versions..."
-                    : "Installierte Versionen werden überprüft...";
+                CurrentPackageStatusText.Text = Localization.T("Updates.VerifyingInstalledVersions");
                 foreach (var item in results.Where(item =>
                              item.Result.Status is WingetUpdateStatus.Successful or WingetUpdateStatus.RestartRequired))
                 {
-                    SetWingetCardStatus(item.Package.Id, en ? "Verifying" : "Wird geprüft", "AppWarningBrush");
+                    SetWingetCardStatus(item.Package.Id, Localization.T("Updates.Verifying"), "AppWarningBrush");
                     SetWingetCardProgress(item.Package.Id, null, visible: true);
                     SetWingetCardProgressColor(item.Package.Id, "AppAccentBrush");
                 }
@@ -272,14 +258,14 @@ namespace WinVora
             int unverifiedCount = results.Count(item => item.Result.Status == WingetUpdateStatus.Unverified);
             LogUpdateSession(results, selected.Count - results.Count, en);
             UpdateProgressText.Text = cancelled
-                ? (en ? "Update process cancelled." : "Updatevorgang abgebrochen.")
+                ? Localization.T("Updates.UpdateProcessCancelled")
                 : failedCount > 0
-                    ? (en ? $"Finished with {failedCount} error(s)." : $"Mit {failedCount} Fehler(n) beendet.")
+                    ? Localization.F("Updates.FinishedWithError", failedCount)
                     : cancelledCount > 0 || unverifiedCount > 0
-                        ? (en ? "Finished. Not every update took effect." : "Beendet. Nicht jedes Update hat gewirkt.")
+                        ? Localization.T("Updates.FinishedNotEveryUpdateTook")
                         : install != null
-                            ? (en ? "All selected programs were installed." : "Alle ausgewählten Programme wurden installiert.")
-                            : (en ? "All selected updates were installed." : "Alle ausgewählten Updates wurden installiert.");
+                            ? Localization.T("Updates.AllSelectedProgramsWereInstalled")
+                            : Localization.T("Updates.AllSelectedUpdatesWereInstalled");
             CurrentPackageStatusText.Text = "";
             string overallProgressBrush = cancelled
                 ? "AppNeutralStatusBrush"
@@ -294,8 +280,7 @@ namespace WinVora
             if (successCount > 0)
             {
                 LogActivity("\uE895",
-                    install != null ? $"{successCount} Programm(e) installiert" : $"{successCount} Programm(e) aktualisiert",
-                    install != null ? $"{successCount} program(s) installed" : $"{successCount} program(s) updated");
+                    install != null ? Localization.Both("Updates.ProgramInstalled", successCount) : Localization.Both("Updates.ProgramUpdated", successCount));
             }
 
             if (_settings.NotifyUpdateCompletion || (restartCount > 0 && _settings.NotifyRestartRequired))
@@ -306,9 +291,7 @@ namespace WinVora
                     unverifiedCount);
                 if (!notificationShown)
                 {
-                    ShowInfo(Localization.CurrentLanguage == "en"
-                            ? "Updates finished. The Windows notification was unavailable, so this message is shown in WinVora."
-                            : "Updates abgeschlossen. Die Windows-Benachrichtigung war nicht verfügbar; deshalb erscheint diese Meldung in WinVora.",
+                    ShowInfo(Localization.T("Updates.UpdatesFinishedWindowsNotificationWas"),
                         failedCount > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success);
                 }
             }
@@ -347,9 +330,7 @@ namespace WinVora
         private void CancelUpdate_Click(object sender, RoutedEventArgs e)
         {
             CancelUpdateButton.IsEnabled = false;
-            CurrentPackageStatusText.Text = Localization.CurrentLanguage == "en"
-                ? "Cancelling current installer..."
-                : "Aktueller Installer wird abgebrochen...";
+            CurrentPackageStatusText.Text = Localization.T("Updates.CancellingCurrentInstaller");
             _updateOperations.Cancel();
             Logger.Log("Programm-Update wurde vom Benutzer abgebrochen.");
         }

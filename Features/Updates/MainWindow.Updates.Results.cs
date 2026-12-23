@@ -22,16 +22,16 @@ namespace WinVora
                 switch (item.Result.Status)
                 {
                     case WingetUpdateStatus.Failed:
-                        SetWingetCardStatus(item.Package.Id, english ? "Failed" : "Fehlgeschlagen", "AppErrorBrush");
+                        SetWingetCardStatus(item.Package.Id, Localization.In(english, "Common.Failed"), "AppErrorBrush");
                         break;
                     case WingetUpdateStatus.RestartRequired:
-                        SetWingetCardStatus(item.Package.Id, english ? "Restart required" : "Neustart erforderlich", "AppWarningBrush");
+                        SetWingetCardStatus(item.Package.Id, Localization.In(english, "Common.RestartRequired"), "AppWarningBrush");
                         break;
                     case WingetUpdateStatus.Cancelled:
-                        SetWingetCardStatus(item.Package.Id, english ? "Cancelled" : "Abgebrochen", "AppNeutralStatusBrush");
+                        SetWingetCardStatus(item.Package.Id, Localization.In(english, "Common.Cancelled"), "AppNeutralStatusBrush");
                         break;
                     case WingetUpdateStatus.Unverified:
-                        SetWingetCardStatus(item.Package.Id, english ? "Version unchanged" : "Version unverändert", "AppWarningBrush");
+                        SetWingetCardStatus(item.Package.Id, Localization.In(english, "Updates.VersionUnchanged"), "AppWarningBrush");
                         break;
                 }
             }
@@ -101,9 +101,7 @@ namespace WinVora
                     {
                         Status = WingetUpdateStatus.Unverified,
                         RestartRequired = false,
-                        Message = english
-                            ? "The installer finished without an error, but the installed version stayed the same. WinVora will offer this update again only when one of the version numbers changes."
-                            : "Der Installer lief ohne Fehler durch, die installierte Version ist aber gleich geblieben. WinVora bietet dieses Update erst wieder an, wenn sich eine der Versionsnummern ändert."
+                        Message = Localization.In(english, "Updates.InstallerFinishedWithoutErrorBut")
                     });
                     Logger.Log($"Update ohne Wirkung: {item.Package.Name} [{item.Package.Id}] bleibt bei Version {item.Package.Version}.");
                 }
@@ -228,11 +226,11 @@ namespace WinVora
                     Foreground = (SolidColorBrush)RootGrid.Resources[brushKey]
                 });
             }
-            AddSummary(en ? $"{successful} successful" : $"{successful} erfolgreich", "AppSuccessBrush");
-            if (failed > 0) AddSummary(en ? $"{failed} failed" : $"{failed} fehlgeschlagen", "AppErrorBrush");
-            if (restartRequired > 0) AddSummary(en ? $"{restartRequired} restart" : $"{restartRequired} Neustart", "AppWarningBrush");
-            if (unverified > 0) AddSummary(en ? $"{unverified} unchanged" : $"{unverified} unverändert", "AppWarningBrush");
-            if (cancelled > 0) AddSummary(en ? $"{cancelled} cancelled" : $"{cancelled} abgebrochen", "AppNeutralStatusBrush");
+            AddSummary(Localization.F("Updates.Successful", successful), "AppSuccessBrush");
+            if (failed > 0) AddSummary(Localization.F("Updates.Failed", failed), "AppErrorBrush");
+            if (restartRequired > 0) AddSummary(Localization.F("Updates.Restart", restartRequired), "AppWarningBrush");
+            if (unverified > 0) AddSummary(Localization.F("Updates.Unchanged", unverified), "AppWarningBrush");
+            if (cancelled > 0) AddSummary(Localization.F("Updates.Cancelled", cancelled), "AppNeutralStatusBrush");
             panel.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
@@ -244,9 +242,7 @@ namespace WinVora
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = en
-                        ? "Unchanged means the installer finished, but the program still has its previous version. WinVora does not keep retrying such an update. You can find it at the end of the Updates page."
-                        : "Unverändert bedeutet: Der Installer wurde beendet, das Programm hat aber weiterhin die vorherige Version. WinVora versucht ein solches Update nicht immer wieder. Du findest es am Ende der Updates-Seite.",
+                    Text = Localization.T("Updates.UnchangedMeansInstallerFinishedBut"),
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
@@ -260,7 +256,7 @@ namespace WinVora
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = (en ? "Restart required: " : "Neustart erforderlich: ") + string.Join(", ", restartNames),
+                    Text = Localization.T("Updates.RestartRequired") + string.Join(", ", restartNames),
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"]
                 });
@@ -298,7 +294,7 @@ namespace WinVora
                     string recommendation = GetUpdateRecommendation(item.Result, en);
                     resultContent.Children.Add(new TextBlock
                     {
-                        Text = (en ? "Recommended: " : "Empfehlung: ") + recommendation,
+                        Text = Localization.T("Updates.Recommended") + recommendation,
                         TextWrapping = TextWrapping.Wrap,
                         FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"]
@@ -308,7 +304,7 @@ namespace WinVora
                 {
                     var retryButton = new Button
                     {
-                        Content = en ? "Retry this update" : "Dieses Update erneut versuchen",
+                        Content = Localization.T("Updates.RetryThisUpdate"),
                         HorizontalAlignment = HorizontalAlignment.Left
                     };
                     retryButton.Click += (_, __) =>
@@ -320,29 +316,27 @@ namespace WinVora
                     resultContent.Children.Add(retryButton);
                     var rollbackButton = new Button
                     {
-                        Content = en ? "Open repair / rollback options" : "Reparatur-/Rollback-Optionen öffnen",
+                        Content = Localization.T("Updates.OpenRepairRollbackOptions"),
                         HorizontalAlignment = HorizontalAlignment.Left
                     };
                     rollbackButton.Click += async (_, __) =>
                     {
                         await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:appsfeatures"));
                     };
-                    ToolTipService.SetToolTip(rollbackButton, en
-                        ? "Opens Windows Installed apps. Select the affected app for repair, uninstall or rollback options."
-                        : "Öffnet die installierten Apps in Windows. Wähle dort das betroffene Programm für Reparatur, Deinstallation oder Rollback.");
+                    ToolTipService.SetToolTip(rollbackButton, Localization.T("Updates.OpensWindowsInstalledAppsSelect"));
                     resultContent.Children.Add(rollbackButton);
                 }
                 else if (item.Result.Status == WingetUpdateStatus.Unverified)
                 {
                     var verifyButton = new Button
                     {
-                        Content = en ? "Check version again" : "Version erneut prüfen",
+                        Content = Localization.T("Updates.CheckVersionAgain"),
                         HorizontalAlignment = HorizontalAlignment.Left
                     };
                     verifyButton.Click += async (_, __) =>
                     {
                         verifyButton.IsEnabled = false;
-                        verifyButton.Content = en ? "Checking..." : "Wird geprüft...";
+                        verifyButton.Content = Localization.T("Updates.Checking");
                         try
                         {
                             var discovery = await WingetDiscoveryService.GetUpgradesAsync(CancellationToken.None);
@@ -351,19 +345,19 @@ namespace WinVora
                             _incomparablePackages = discovery.IncomparablePackages;
                             _wingetColumns = discovery.Columns;
                             verifyButton.Content = unchanged
-                                ? (en ? "Still unchanged" : "Weiterhin unverändert")
-                                : (en ? "✓ Version confirmed" : "✓ Version bestätigt");
+                                ? Localization.T("Updates.StillUnchanged")
+                                : Localization.T("Updates.VersionConfirmed");
                             if (!unchanged)
                             {
                                 IneffectiveUpdates.Forget(_settings.IneffectiveUpdates, item.Package.Id);
                                 _settings.Save();
-                                SetWingetCardStatus(item.Package.Id, en ? "✓ Installed" : "✓ Installiert", "AppSuccessBrush");
+                                SetWingetCardStatus(item.Package.Id, Localization.T("Updates.Installed"), "AppSuccessBrush");
                             }
                         }
                         catch (Exception ex)
                         {
                             Logger.LogError("Installierte Version erneut prüfen", ex);
-                            verifyButton.Content = en ? "Check failed" : "Prüfung fehlgeschlagen";
+                            verifyButton.Content = Localization.T("Updates.CheckFailed");
                         }
                     };
                     resultContent.Children.Add(verifyButton);
@@ -382,7 +376,7 @@ namespace WinVora
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = en ? $"■  {notStartedCount} update(s) were not started." : $"■  {notStartedCount} Update(s) wurden nicht gestartet.",
+                    Text = Localization.F("Updates.UpdateWereNotStarted", notStartedCount),
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
                 });
@@ -413,7 +407,7 @@ namespace WinVora
                 });
                 var copyButton = new Button
                 {
-                    Content = en ? "Copy error codes" : "Fehlercodes kopieren",
+                    Content = Localization.T("Updates.CopyErrorCodes"),
                     HorizontalAlignment = HorizontalAlignment.Left
                 };
                 copyButton.Click += (_, __) =>
@@ -421,12 +415,12 @@ namespace WinVora
                     var dataPackage = new DataPackage();
                     dataPackage.SetText(technicalText);
                     Clipboard.SetContent(dataPackage);
-                    copyButton.Content = en ? "Copied" : "Kopiert";
+                    copyButton.Content = Localization.T("Common.Copied");
                 };
                 technicalPanel.Children.Add(copyButton);
                 panel.Children.Add(new Expander
                 {
-                    Header = en ? "Technical details" : "Technische Details",
+                    Header = Localization.T("Updates.TechnicalDetails"),
                     IsExpanded = false,
                     Content = technicalPanel
                 });
@@ -434,12 +428,12 @@ namespace WinVora
 
             dialog = CommonUiBuilder.CreateConfirmation(
                 RootGrid.XamlRoot,
-                en ? "Update summary" : "Update-Abschlussbericht",
+                Localization.T("Updates.UpdateSummary"),
                 new ScrollViewer { Content = panel, MaxHeight = 430 },
                 results.Any(item => item.Result.Status == WingetUpdateStatus.Failed)
-                    ? (en ? "Retry failed" : "Fehlgeschlagene erneut versuchen")
+                    ? Localization.T("Updates.RetryFailed")
                     : null,
-                en ? "Close" : "Schließen");
+                Localization.T("Common.Close"));
             var previousFocus = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as Control;
             var choice = await dialog.ShowThemedAsync();
             previousFocus?.Focus(FocusState.Programmatic);
@@ -460,14 +454,14 @@ namespace WinVora
         {
             if (result.RequiresApplicationShutdown || result.Message.Contains("geschlossen", StringComparison.OrdinalIgnoreCase) ||
                 result.Message.Contains("closed", StringComparison.OrdinalIgnoreCase))
-                return english ? "Close the affected app and retry the update." : "Schließe das betroffene Programm und versuche das Update erneut.";
+                return Localization.In(english, "Updates.CloseAffectedAppAndRetry");
             if (result.RequiresElevation)
-                return english ? "Retry and approve the Windows administrator prompt." : "Versuche es erneut und bestätige die Windows-Administratorabfrage.";
+                return Localization.In(english, "Updates.RetryAndApproveWindowsAdministrator");
             if (result.Message.Contains("Internet", StringComparison.OrdinalIgnoreCase) ||
                 result.Message.Contains("network", StringComparison.OrdinalIgnoreCase) ||
                 result.Message.Contains("Netzwerk", StringComparison.OrdinalIgnoreCase))
-                return english ? "Check the internet connection and retry." : "Prüfe die Internetverbindung und versuche es erneut.";
-            return english ? "Open technical details, then retry this update individually." : "Öffne die technischen Details und versuche dieses Update anschließend einzeln erneut.";
+                return Localization.In(english, "Updates.CheckInternetConnectionAndRetry");
+            return Localization.In(english, "Updates.OpenTechnicalDetailsThenRetry");
         }
 
         private async Task<List<(WingetPackage Package, WingetUpdateResult Result)>> RetryUpdatesAsync(
@@ -478,11 +472,9 @@ namespace WinVora
             var retryResults = new List<(WingetPackage Package, WingetUpdateResult Result)>();
             foreach (var failedItem in failedItems)
             {
-                SetGlobalStatus(english
-                    ? $"Retrying {failedItem.Package.Name}..."
-                    : $"{failedItem.Package.Name} wird erneut versucht...");
+                SetGlobalStatus(Localization.In(english, "Updates.Retrying", failedItem.Package.Name));
                 SetWingetCardStatus(failedItem.Package.Id,
-                    english ? "Installing" : "Wird installiert",
+                    Localization.In(english, "Updates.Installing"),
                     "AppWarningBrush");
                 SetWingetCardProgress(failedItem.Package.Id, null, visible: true);
                 SetWingetCardProgressColor(failedItem.Package.Id, "AppAccentBrush");
@@ -510,9 +502,7 @@ namespace WinVora
                     {
                         Status = WingetUpdateStatus.RestartRequired,
                         RestartRequired = true,
-                        Message = english
-                            ? "Installed; Windows reports that a restart is required."
-                            : "Installiert; Windows meldet einen erforderlichen Neustart."
+                        Message = Localization.In(english, "Updates.InstalledWindowsReportsThatRestart")
                     };
                 retryResults.Add((failedItem.Package, retry));
                 SetWingetCardProgress(failedItem.Package.Id, 100, visible: true);

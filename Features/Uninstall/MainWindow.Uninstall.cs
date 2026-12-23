@@ -17,10 +17,8 @@ namespace WinVora
         // ================= DEINSTALLIEREN =================
 
         private List<InstalledProgram> _installedPrograms = new();
-        private readonly List<(InstalledProgram Program, CheckBox Selection, Button Button)> _uninstallRows = new();
         private readonly Dictionary<ToolkitControls.SettingsCard, InstalledProgram> _uninstallIconCards = new();
         private readonly HashSet<ToolkitControls.SettingsCard> _loadedUninstallIcons = new();
-        private HashSet<string> _uninstallSelectionRestore = new(StringComparer.OrdinalIgnoreCase);
 
         private async void Uninstaller_Click(object sender, RoutedEventArgs e)
         {
@@ -43,7 +41,7 @@ namespace WinVora
             bool en = Localization.CurrentLanguage == "en";
             if (!await ConfirmProgramExportAsync(programs.Count, "TXT")) return;
             if (await ReportExportService.SaveTextAsync(this, $"WinVora-Programmliste-{DateTime.Now:yyyyMMdd}", ProgramListExporter.ToText(programs, en)))
-                ShowInfo(en ? "Program list exported." : "Programmliste wurde exportiert.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("Uninstall.ProgramListExported"), InfoBarSeverity.Success);
         }
 
         private async void UninstallExportCsv_Click(object sender, RoutedEventArgs e)
@@ -53,109 +51,26 @@ namespace WinVora
             char separator = sender is MenuFlyoutItem item && item.Tag?.ToString() == ";" ? ';' : ',';
             if (!await ConfirmProgramExportAsync(programs.Count, separator == ';' ? "CSV (Excel/Semikolon)" : "CSV (Komma)")) return;
             if (await ReportExportService.SaveCsvAsync(this, $"WinVora-Programmliste-{DateTime.Now:yyyyMMdd}", ProgramListExporter.ToCsv(programs, en, separator)))
-                ShowInfo(en ? "CSV program list exported." : "CSV-Programmliste wurde exportiert.", InfoBarSeverity.Success);
+                ShowInfo(Localization.T("Uninstall.CSVProgramListExported"), InfoBarSeverity.Success);
         }
 
         private async Task<bool> ConfirmProgramExportAsync(int count, string format)
         {
-            bool en = Localization.CurrentLanguage == "en";
             var dialog = new ContentDialog
             {
                 XamlRoot = RootGrid.XamlRoot,
-                Title = en ? "Export program list?" : "Programmliste exportieren?",
+                Title = Localization.T("Uninstall.ExportProgramList"),
                 Content = new TextBlock
                 {
-                    Text = $"{(en ? "Programs" : "Programme")}: {count}\nFormat: {format}\n" +
-                           (en ? "Fields: Name, version, publisher, size, install date" : "Felder: Name, Version, Herausgeber, Größe, Installationsdatum"),
+                    Text = $"{Localization.T("Uninstall.Programs")}: {count}\nFormat: {format}\n" +
+                           Localization.T("Uninstall.FieldsNameVersionPublisherSize"),
                     TextWrapping = TextWrapping.Wrap
                 },
-                PrimaryButtonText = en ? "Export" : "Exportieren",
-                CloseButtonText = en ? "Cancel" : "Abbrechen",
+                PrimaryButtonText = Localization.T("Common.Export"),
+                CloseButtonText = Localization.T("Common.Cancel"),
                 DefaultButton = ContentDialogButton.Primary
             };
             return await dialog.ShowThemedAsync() == ContentDialogResult.Primary;
-        }
-
-        private async Task LoadInstalledPrograms()
-        {
-            if (_isLoadingPrograms) return;
-            _uninstallSelectionRestore = _uninstallRows
-                .Where(row => row.Selection.IsChecked == true)
-                .Select(row => row.Program.DisplayName)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (!_uninstallOperations.TryBeginLoad()) return;
-            UninstallPanel.Children.Clear();
-            _uninstallRows.Clear();
-            _uninstallIconCards.Clear();
-            _loadedUninstallIcons.Clear();
-            UpdateUninstallSelectionAction();
-            UninstallPanel.Children.Add(LoadingStateUiBuilder.Create(RootGrid.Resources, 4, FullMotion));
-            UninstallSearchBox.Text = "";
-
-            UninstallRefreshButton.IsEnabled = false;
-            UpdatesLoadingRing.Visibility = Visibility.Visible;
-            UpdatesLoadingRing.IsActive = true;
-
-            try
-            {
-                _installedPrograms = await Task.Run(() => InstalledProgramsService.GetInstalledPrograms(resolveIcons: false));
-                _viewState.RetainPrograms(_installedPrograms.Select(InstalledProgramsService.BuildProgramIdentity)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase));
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("LoadInstalledPrograms", ex);
-                UninstallPanel.Children.Clear();
-                UninstallPanel.Children.Add(new TextBlock
-                {
-                    Text = Localization.F("Uninstall.LoadError", ex.Message),
-                    Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"]
-                });
-                return;
-            }
-            finally
-            {
-                _uninstallOperations.CompleteLoad();
-                UpdatesLoadingRing.IsActive = false;
-                UpdatesLoadingRing.Visibility = Visibility.Collapsed;
-                UninstallRefreshButton.IsEnabled = true;
-            }
-
-            PageSubtitle.Text = Localization.CurrentLanguage == "en"
-                ? $"{_installedPrograms.Count} programs found"
-                : $"{_installedPrograms.Count} Programme gefunden";
-            UninstallPanel.Children.Clear();
-
-            if (_installedPrograms.Count == 0)
-            {
-                UninstallPanel.Children.Add(new TextBlock
-                {
-                    Text = Localization.CurrentLanguage == "en" ? "No installed programs found." : "Keine installierten Programme gefunden.",
-                    Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-                });
-                return;
-            }
-
-            int cardIndex = 0;
-            foreach (var program in _installedPrograms)
-            {
-                var card = MakeUninstallCard(program);
-                UninstallPanel.Children.Add(card);
-                _uninstallIconCards[card] = program;
-
-                // Nur die ersten sichtbaren Karten sofort bebildern. Weitere
-                // Icons werden beim Scrollen oder bei einer Suche nachgeladen.
-                if (cardIndex++ < 16)
-                    LoadUninstallIconOnDemand(card, program);
-            }
-
-            _uninstallNoResultsText = MakeEmptyState("\uE721",
-                Localization.T("Search.NoPrograms"), Localization.T("Search.TryOther"));
-            _uninstallNoResultsText.Visibility = Visibility.Collapsed;
-            UninstallPanel.Children.Add(_uninstallNoResultsText);
-            ListGroup.Refresh(UninstallPanel);
-            // Eine wiederhergestellte Auswahl muss auch die Sammelaktion freischalten.
-            UpdateUninstallSelectionAction();
         }
 
         private void MainContentScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
@@ -165,14 +80,14 @@ namespace WinVora
             else if (_currentPageKey == "Updates") LoadVisibleWingetIcons();
         }
 
-        private ToolkitControls.SettingsCard MakeUninstallCard(InstalledProgram program)
+        private UninstallRow MakeUninstallRow(ProgramListRow row)
         {
-            bool en = Localization.CurrentLanguage == "en";
+            InstalledProgram program = row.Program;
 
             var detailParts = new List<string>();
             if (!string.IsNullOrWhiteSpace(program.Version)) detailParts.Add($"Version {program.Version}");
             if (!string.IsNullOrWhiteSpace(program.InstallDate))
-                detailParts.Add(en ? $"installed on {program.InstallDate}" : $"installiert am {program.InstallDate}");
+                detailParts.Add(Localization.F("Uninstall.InstalledOn", program.InstallDate));
             if (!string.IsNullOrWhiteSpace(program.SizeDisplay)) detailParts.Add(program.SizeDisplay);
 
             var selection = new CheckBox
@@ -180,7 +95,7 @@ namespace WinVora
                 IsChecked = _viewState.IsProgramSelected(InstalledProgramsService.BuildProgramIdentity(program))
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(selection,
-                en ? $"Select {program.DisplayName}" : $"{program.DisplayName} auswählen");
+                Localization.F("Common.Select", program.DisplayName));
             var uninstallButton = new Button
             {
                 Content = Localization.T("Nav.Uninstall"),
@@ -195,7 +110,7 @@ namespace WinVora
             uninstallButton.Resources["ButtonBorderBrushPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             uninstallButton.Resources["ButtonBorderBrushPressed"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(uninstallButton,
-                en ? $"Uninstall {program.DisplayName}" : $"{program.DisplayName} deinstallieren");
+                Localization.F("Uninstall.UninstallNamed", program.DisplayName));
             uninstallButton.Click += async (_, __) => await UninstallProgramAsync(program, uninstallButton);
 
             void ShowAsSelected()
@@ -227,7 +142,7 @@ namespace WinVora
                 Spacing = 10,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            if (LeftoverScanner.GetInstallFolder(program) is { } installFolder && !Directory.Exists(installFolder))
+            if (row.InstallFolderMissing)
             {
                 actions.Children.Add(new Border
                 {
@@ -235,7 +150,7 @@ namespace WinVora
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay28"],
                     Child = new TextBlock
                     {
-                        Text = en ? "Install path missing" : "Installationspfad fehlt", FontSize = 11,
+                        Text = Localization.T("Uninstall.InstallPathMissing"), FontSize = 11,
                         Foreground = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"]
                     }
                 });
@@ -260,25 +175,21 @@ namespace WinVora
                 HeaderIcon = new FontIcon { Glyph = "\uE7B8", FontSize = 28, Width = 34, Height = 34 },
                 Content = actions,
                 Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
-                BorderThickness = new Thickness(0),
-                Tag = program.DisplayName // für die Suche/Filterung
+                BorderThickness = new Thickness(0)
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(card, program.DisplayName);
             card.MinHeight = 64;
             card.Padding = new Thickness(16, 10, 16, 10);
             ToolTipService.SetToolTip(card, program.DisplayName);
-            _uninstallRows.Add((program, selection, uninstallButton));
-
-            return card;
+            return new UninstallRow(row.Key, program, selection, uninstallButton, card);
         }
 
         private void UpdateUninstallSelectionAction()
         {
             int count = _uninstallRows.Count(row => row.Selection.IsChecked == true);
-            bool en = Localization.CurrentLanguage == "en";
             UninstallSelectedButton.Content = count > 0
-                ? (en ? $"Uninstall {count} selected" : $"{count} ausgewählte deinstallieren")
-                : (en ? "Uninstall selected" : "Ausgewählte deinstallieren");
+                ? Localization.F("Uninstall.UninstallSelected", count)
+                : Localization.T("Uninstall.Selected");
             UninstallSelectedButton.IsEnabled = count > 0 && !_isUninstalling;
             UninstallSelectedButton.Style = GlassMaterial.Style(count > 0
                 ? "WinVoraToolbarAccentButtonStyle" : "WinVoraToolbarButtonStyle");
@@ -292,37 +203,7 @@ namespace WinVora
             catch (OperationCanceledException) { return; }
             if (debounce != _uninstallSearchDebounce) return;
 
-            var query = UninstallSearchBox.Text?.Trim() ?? "";
-            UninstallClearSearchButton.Visibility = string.IsNullOrEmpty(query) ? Visibility.Collapsed : Visibility.Visible;
-            int visibleCount = 0;
-
-            foreach (var child in UninstallPanel.Children)
-            {
-                if (child is ToolkitControls.SettingsCard card && card.Tag is string name)
-                {
-                    card.Visibility = string.IsNullOrEmpty(query) ||
-                                      name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                        ? Visibility.Visible
-                        : Visibility.Collapsed;
-                    if (card.Visibility == Visibility.Visible) visibleCount++;
-                    if (card.Visibility == Visibility.Visible && !string.IsNullOrEmpty(query) &&
-                        _uninstallIconCards.TryGetValue(card, out var program))
-                        LoadUninstallIconOnDemand(card, program);
-                }
-            }
-            ListGroup.Refresh(UninstallPanel);
-
-            if (_uninstallNoResultsText != null)
-                _uninstallNoResultsText.Visibility = visibleCount == 0 && !string.IsNullOrEmpty(query)
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-
-            bool en = Localization.CurrentLanguage == "en";
-            PageSubtitle.Text = string.IsNullOrEmpty(query)
-                ? (en ? $"{_installedPrograms.Count} programs found" : $"{_installedPrograms.Count} Programme gefunden")
-                : (en
-                    ? $"Showing {visibleCount} of {_installedPrograms.Count} programs"
-                    : $"{visibleCount} von {_installedPrograms.Count} Programmen angezeigt");
+            ApplyUninstallFilter();
         }
 
         private void UninstallClearSearch_Click(object sender, RoutedEventArgs e)

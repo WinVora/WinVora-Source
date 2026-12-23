@@ -104,7 +104,6 @@ namespace WinVora
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
-            bool en = Localization.CurrentLanguage == "en";
             if (_settingsWindow != null)
             {
                 _settingsWindow.Activate();
@@ -171,12 +170,12 @@ namespace WinVora
 
             var categories = new (string Label, Border Target, string Glyph)[]
             {
-                (en ? "Updates" : "Updates", updateCard, "\uE895"),
-                (en ? "Appearance" : "Darstellung", appearanceCard, "\uE790"),
-                (en ? "Behavior" : "Verhalten", behaviorCard, "\uE713"),
+                ("Updates", updateCard, "\uE895"),
+                (Localization.T("Settings.Appearance"), appearanceCard, "\uE790"),
+                (Localization.T("Settings.Behavior"), behaviorCard, "\uE713"),
                 (Localization.T("Automation.Title"), automationCard, "\uE823"),
-                (en ? "Security" : "Sicherheit", securityCard, "\uEA18"),
-                (en ? "Maintenance" : "Wartung", maintenanceCard, "\uE74D")
+                (Localization.T("Common.Security"), securityCard, "\uEA18"),
+                (Localization.T("Settings.Maintenance"), maintenanceCard, "\uE74D")
             };
             var navigationCard = CreateSettingsNavigation(categories, scrollViewer, settingsSearchBox);
 
@@ -230,7 +229,7 @@ namespace WinVora
             });
             settingsHeading.Children.Add(new TextBlock
             {
-                Text = Localization.CurrentLanguage == "en" ? "Customize WinVora to suit you" : "WinVora nach deinen Wünschen anpassen",
+                Text = Localization.T("Settings.CustomizeWinVoraToSuitYou"),
                 FontSize = 12,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             });
@@ -244,8 +243,8 @@ namespace WinVora
         {
             var settingsSearchBox = new TextBox
             {
-                PlaceholderText = Localization.CurrentLanguage == "en" ? "Search settings..." : "Einstellungen durchsuchen...",
-                Height = 42,
+                PlaceholderText = Localization.T("Settings.SearchSettings"),
+                MinHeight = 42,
                 Padding = new Thickness(12, 11, 40, 8),
                 VerticalContentAlignment = VerticalAlignment.Stretch,
                 CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
@@ -259,10 +258,10 @@ namespace WinVora
             settingsSearchBox.Resources["TextControlBorderBrushPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             settingsSearchBox.Resources["TextControlBorderBrush"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(settingsSearchBox,
-                Localization.CurrentLanguage == "en" ? "Search settings" : "Einstellungen durchsuchen");
+                Localization.T("Settings.SearchSettingsLabel"));
             var noSettingsResults = new TextBlock
             {
-                Text = Localization.CurrentLanguage == "en" ? "No settings found." : "Keine Einstellungen gefunden.",
+                Text = Localization.T("Settings.NoSettingsFound"),
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"],
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 8, 0, 8),
@@ -279,8 +278,9 @@ namespace WinVora
                 Margin = new Thickness(0, 0, 5, 0),
                 Visibility = Visibility.Collapsed
             };
+            AutomationProperties.SetName(clearSettingsSearch, Localization.T("Settings.ClearSearch"));
             ToolTipService.SetToolTip(clearSettingsSearch,
-                Localization.CurrentLanguage == "en" ? "Clear search" : "Suche leeren");
+                Localization.T("Settings.ClearSearch"));
             var highlightedText = new Dictionary<TextBlock, (Brush? Foreground, Windows.UI.Text.FontWeight Weight)>();
             void HighlightSearchMatches(DependencyObject rootElement, string query)
             {
@@ -349,7 +349,6 @@ namespace WinVora
             ScrollViewer scrollViewer,
             TextBox settingsSearchBox)
         {
-            bool en = Localization.CurrentLanguage == "en";
             var categoryNavigation = new StackPanel
             {
                 Spacing = 6,
@@ -442,7 +441,7 @@ namespace WinVora
             });
             categoryNavigation.Children.Add(new TextBlock
             {
-                Text = en ? "Changes are saved automatically." : "Änderungen werden automatisch gespeichert.",
+                Text = Localization.T("Settings.ChangesAreSavedAutomatically"),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(8, 4, 8, 4),

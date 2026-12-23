@@ -126,8 +126,7 @@ namespace WinVora
 
             // Speichert die Einstellungen gleich mit.
             LogActivity("\uE823",
-                $"Automatik: {string.Join(", ", german)}",
-                $"Automation: {string.Join(", ", english)}",
+                Localization.Both("Automation.Automation", string.Join(", ", german), string.Join(", ", english)),
                 failed ? "Failed" : "Successful",
                 freedBytes.HasValue ? WeeklyReportBuilder.CleanupCategory : null, freedBytes);
             if (_currentPageKey == "History") RenderHistoryPage();
@@ -159,7 +158,7 @@ namespace WinVora
         private Border CreateAutomationSettingsCard(out StackPanel content)
         {
             var card = MakeSettingsCard(Localization.T("Automation.Title"), out content);
-            var culture = CultureInfo.GetCultureInfo(Localization.CurrentLanguage == "en" ? "en-US" : "de-DE");
+            var culture = CultureInfo.GetCultureInfo(Localization.CultureName);
             var muted = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"];
 
             content.Children.Add(new TextBlock

@@ -52,7 +52,7 @@ namespace WinVora
                 {
                     _cachedSnapshot = null;
                     await LoadSystemSnapshotIfNeededAsync(
-                        Localization.T("Common.LoadingSystemInfo"), "Fehler beim Aktualisieren");
+                        Localization.T("Common.LoadingSystemInfo"), Localization.T("System.LoadError"));
                 }
             };
 
@@ -124,10 +124,10 @@ namespace WinVora
             "Updates" => Localization.T("PageTitle.Updates"),
             "Storage" => Localization.T("PageTitle.Storage"),
             "Uninstall" => Localization.T("PageTitle.Uninstall"),
-            "History" => Localization.CurrentLanguage == "en" ? "History" : "Verlauf",
+            "History" => Localization.T("App.History"),
             "Undo" => Localization.T("Nav.Undo"),
             "Autostart" => "Autostart",
-            "Changes" => Localization.CurrentLanguage == "en" ? "Changes" : "Veränderungen",
+            "Changes" => Localization.T("App.Changes"),
             "Performance" => Localization.T("PageTitle.Performance"),
             "Processes" => Localization.T("PageTitle.Processes"),
             _ => internalKey
@@ -192,12 +192,6 @@ namespace WinVora
 
             ContentArea.Children.Clear();
             StoragePanel.Children.Clear();
-            UninstallPanel.Children.Clear();
-            if (title != "Uninstall")
-            {
-                _uninstallIconCards.Clear();
-                _loadedUninstallIcons.Clear();
-            }
 
             if (title != "System" && title != "Übersicht")
                 _liveUsageTimer?.Stop();
@@ -221,6 +215,8 @@ namespace WinVora
             double targetOffset = _pageScrollOffsets.TryGetValue(title, out double savedOffset) ? savedOffset : 0;
             DispatcherQueue.TryEnqueue(() =>
             {
+                // Erst danach kennt die Ansicht die Höhe der neuen Seite.
+                MainContentScrollViewer.UpdateLayout();
                 MainContentScrollViewer.ChangeView(null, targetOffset, null, disableAnimation: true);
                 switch (title)
                 {
@@ -314,15 +310,23 @@ namespace WinVora
                 : LblNavSettings.Text);
         }
 
-        private void SetupCompactTooltips()
+        private void ApplyToolbarDescriptions()
         {
-            bool en = Localization.CurrentLanguage == "en";
-            ToolTipService.SetToolTip(RefreshButton, en ? "Refresh updates" : "Updates aktualisieren");
-            ToolTipService.SetToolTip(StorageRefreshButton, en ? "Analyze storage again" : "Speicher erneut analysieren");
-            ToolTipService.SetToolTip(UninstallRefreshButton, en ? "Refresh program list" : "Programmliste aktualisieren");
-            ToolTipService.SetToolTip(RefreshSystemInfoButton, en ? "Refresh system information" : "Systeminformationen aktualisieren");
-            ToolTipService.SetToolTip(WingetClearSearchButton, en ? "Clear update search" : "Update-Suche leeren");
-            ToolTipService.SetToolTip(UninstallClearSearchButton, en ? "Clear program search" : "Programmsuche leeren");
+            foreach (var (control, key) in new (DependencyObject, string)[]
+            {
+                (WingetSearchBox, "App.SearchUpdates"), (WingetClearSearchButton, "App.ClearUpdateSearch"),
+                (WingetSelectAllButton, "App.ToggleVisibleUpdates"), (RefreshButton, "App.RefreshUpdates"),
+                (StartUpdateButton, "App.InstallSelectedUpdates"), (CancelUpdateButton, "App.CancelRunningUpdate"),
+                (UninstallSearchBox, "App.SearchPrograms"), (UninstallClearSearchButton, "App.ClearProgramSearch"),
+                (UninstallRefreshButton, "App.RefreshProgramList"), (UninstallExportButton, "App.ExportProgramList")
+            })
+                AutomationProperties.SetName(control, Localization.T(key));
+            ToolTipService.SetToolTip(RefreshButton, Localization.T("App.RefreshUpdates"));
+            ToolTipService.SetToolTip(StorageRefreshButton, Localization.T("App.AnalyzeStorageAgain"));
+            ToolTipService.SetToolTip(UninstallRefreshButton, Localization.T("App.RefreshProgramList"));
+            ToolTipService.SetToolTip(RefreshSystemInfoButton, Localization.T("App.RefreshSystemInformation"));
+            ToolTipService.SetToolTip(WingetClearSearchButton, Localization.T("App.ClearUpdateSearch"));
+            ToolTipService.SetToolTip(UninstallClearSearchButton, Localization.T("App.ClearProgramSearch"));
         }
 
         private void SidebarNavigationScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
@@ -330,7 +334,7 @@ namespace WinVora
 
         private void UpdateSidebarScrollHints()
         {
-            bool compact = RootGrid.ActualWidth < 1180;
+            bool compact = SidebarColumn.Width.Value < 100;
             bool scrollable = SidebarNavigationScrollViewer.ScrollableHeight > 1;
             SidebarScrollUpHint.Visibility = compact && scrollable && SidebarNavigationScrollViewer.VerticalOffset > 1
                 ? Visibility.Visible

@@ -122,8 +122,7 @@ namespace WinVora
             if (_securityDetailsLoaded || _securityDetailsLoading || _cachedSnapshot == null) return;
             _securityDetailsLoading = true;
             var snapshot = _cachedSnapshot;
-            bool en = Localization.CurrentLanguage == "en";
-            SecurityDetailsLoadingText.Text = en ? "Checking security details..." : "Sicherheitsdetails werden geprüft...";
+            SecurityDetailsLoadingText.Text = Localization.T("SystemInfo.CheckingSecurityDetails");
             AutomationProperties.SetName(SecurityDetailsLoadingPanel, SecurityDetailsLoadingText.Text);
             SecurityDetailsGrid.Opacity = 0.25;
             SecurityDetailsLoadingPanel.Visibility = Visibility.Visible;
@@ -160,7 +159,7 @@ namespace WinVora
         {
             if (_cachedSnapshot == null)
             {
-                await LoadSystemSnapshotIfNeededAsync("Wird aktualisiert...", "Fehler beim Aktualisieren der Systeminfos");
+                await LoadSystemSnapshotIfNeededAsync(Localization.T("SystemInfo.Refreshing"), Localization.T("System.LoadError"));
                 return;
             }
 
@@ -178,14 +177,12 @@ namespace WinVora
 
             if (openSections.Count == 0)
             {
-                ShowInfo(Localization.CurrentLanguage == "en"
-                    ? "Open a system information category first."
-                    : "Öffne zuerst eine Systeminfo-Kategorie.");
+                ShowInfo(Localization.T("SystemInfo.OpenSystemInformationCategoryFirst"));
                 return;
             }
 
             RefreshSystemInfoButton.IsEnabled = false;
-            PageSubtitle.Text = Localization.CurrentLanguage == "en" ? "Refreshing open categories..." : "Geöffnete Kategorien werden aktualisiert...";
+            PageSubtitle.Text = Localization.T("SystemInfo.RefreshingOpenCategories");
             try
             {
                 await Task.WhenAll(openSections.Select(section => SystemInfoProvider.RefreshSectionAsync(

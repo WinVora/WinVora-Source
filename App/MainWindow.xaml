@@ -417,26 +417,21 @@
                         <TextBox x:Name="WingetSearchBox"
             PlaceholderText="Update suchen..."
             Width="220"
-            Height="40"
+            MinHeight="40"
             Padding="16,10,12,8"
             CornerRadius="20"
             VerticalAlignment="Center"
             VerticalContentAlignment="Stretch"
-            AutomationProperties.Name="Verfügbare Updates durchsuchen"
-            TabIndex="1"
             TextChanged="WingetSearchBox_TextChanged"/>
 
                         <Button x:Name="WingetClearSearchButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Width="40" Padding="0"
                                 Visibility="Collapsed"
-                                AutomationProperties.Name="Update-Suche leeren"
                                 Click="WingetClearSearch_Click">
                             <FontIcon Glyph="&#xE711;" FontSize="12"/>
                         </Button>
 
                         <Button x:Name="WingetSelectAllButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             MinWidth="154"
-            AutomationProperties.Name="Sichtbare Updates auswählen oder abwählen"
-            TabIndex="2"
             Click="WingetSelectAll_Click">
                             <StackPanel Orientation="Horizontal" Spacing="9">
                                 <Border x:Name="WingetSelectAllIndicator"
@@ -455,14 +450,10 @@
                         </Button>
 
                         <Button x:Name="RefreshButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
-            AutomationProperties.Name="Update-Liste aktualisieren"
-            TabIndex="3"
             Click="Refresh_Click"><FontIcon Glyph="&#xE72C;"/></Button>
 
                         <Button x:Name="StartUpdateButton"
             Content="Updates installieren"
-            AutomationProperties.Name="Ausgewählte Updates installieren"
-            TabIndex="4"
             Click="StartUpdate_Click"
             Style="{StaticResource WinVoraToolbarAccentButtonStyle}"/>
                     </StackPanel>
@@ -525,31 +516,25 @@
                         <TextBox x:Name="UninstallSearchBox"
             PlaceholderText="Programm suchen..."
             Width="220"
-            Height="40"
+            MinHeight="40"
             Padding="16,10,12,8"
             CornerRadius="20"
             VerticalAlignment="Center"
             VerticalContentAlignment="Stretch"
-            AutomationProperties.Name="Installierte Programme durchsuchen"
-            TabIndex="1"
             TextChanged="UninstallSearchBox_TextChanged"/>
 
                         <Button x:Name="UninstallClearSearchButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Width="40" Padding="0"
                                 Visibility="Collapsed"
-                                AutomationProperties.Name="Programmsuche leeren"
                                 Click="UninstallClearSearch_Click">
                             <FontIcon Glyph="&#xE711;" FontSize="12"/>
                         </Button>
 
                         <Button x:Name="UninstallRefreshButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
             Content="Aktualisieren"
-            AutomationProperties.Name="Programmliste aktualisieren"
-            TabIndex="2"
             Click="UninstallRefresh_Click"/>
 
                         <Button x:Name="UninstallExportButton" Style="{StaticResource WinVoraToolbarButtonStyle}"
-                                Content="Liste exportieren"
-                                AutomationProperties.Name="Liste aller installierten Programme exportieren">
+                                Content="Liste exportieren">
                             <Button.Flyout>
                                 <MenuFlyout>
                                     <MenuFlyoutItem x:Name="UninstallExportTxtItem" Text="Als TXT exportieren" Click="UninstallExportTxt_Click"/>
@@ -600,7 +585,6 @@
                             Content="Abbrechen"
                             HorizontalAlignment="Right"
                             Visibility="Collapsed"
-                            AutomationProperties.Name="Laufenden Updatevorgang abbrechen"
                             Click="CancelUpdate_Click"/>
                 </StackPanel>
 
@@ -1082,8 +1066,7 @@
                                                     Visibility="Collapsed"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center"
-                                                    Spacing="10"
-                                                    AutomationProperties.Name="Sicherheitsdetails werden geladen">
+                                                    Spacing="10">
                                             <ProgressRing IsActive="True" Width="28" Height="28"/>
                                             <TextBlock x:Name="SecurityDetailsLoadingText"
                                                        Text="Sicherheitsdetails werden geprüft..."
@@ -1249,7 +1232,7 @@
                                     <ComboBoxItem Tag="Name"/>
                                 </ComboBox>
                                 <Button x:Name="ProcessesRefreshButton" Grid.Column="2" Click="ProcessesRefreshButton_Click"
-                                        Width="44" Height="40" Padding="0">
+                                        Width="44" MinHeight="40" Padding="0">
                                     <FontIcon Glyph="&#xE72C;" FontSize="17"/>
                                 </Button>
                             </Grid>

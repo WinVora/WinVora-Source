@@ -35,7 +35,7 @@ namespace WinVora
         public static Border CreateStorageWarning(
             StorageGrowth growth, bool english, Brush background, Brush mutedForeground, Action<string> openFolder)
         {
-            var openButton = new Button { Content = english ? "Open folder" : "Ordner öffnen" };
+            var openButton = new Button { Content = Localization.In(english, "PcChanges.OpenFolder") };
             openButton.Click += (_, __) => openFolder(growth.Path);
             var warningColor = Windows.UI.Color.FromArgb(255, 245, 185, 66);
             var warningIcon = new Border
@@ -48,9 +48,7 @@ namespace WinVora
             text.Children.Add(new TextBlock { Text = growth.Name, FontSize = 16, FontWeight = FontWeights.SemiBold });
             text.Children.Add(new TextBlock
             {
-                Text = english
-                    ? $"+{StorageService.FormatBytes(growth.GrowthBytes)} since last check · {StorageService.FormatBytes(growth.CurrentBytes)} total"
-                    : $"+{StorageService.FormatBytes(growth.GrowthBytes)} seit letzter Prüfung · {StorageService.FormatBytes(growth.CurrentBytes)} insgesamt",
+                Text = Localization.In(english, "PcChanges.SinceLastCheckTotal", StorageService.FormatBytes(growth.GrowthBytes), StorageService.FormatBytes(growth.CurrentBytes)),
                 Foreground = mutedForeground, TextWrapping = TextWrapping.Wrap
             });
             var layout = new Grid { ColumnSpacing = 14 };

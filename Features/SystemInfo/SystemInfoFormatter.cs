@@ -25,13 +25,13 @@ namespace WinVora
 
         public static string Cpu(SystemInfoSnapshot s, bool en) => Join(
             ("CPU", s.CpuName),
-            (en ? "Cores / Threads / Clock" : "Kerne / Threads / Takt",
+            (Localization.In(en, "SystemInfo.CoresThreadsClock"),
                 $"{s.CpuCores} / {s.CpuThreads} / {s.CpuClock}"));
 
         public static string Ram(SystemInfoSnapshot s, bool en) => Join(
-            (en ? "Installed" : "Installiert", s.RamTotal),
-            (en ? "Used" : "Belegt", s.RamUsed),
-            (en ? "Free" : "Frei", s.RamFree));
+            (Localization.In(en, "Common.Installed"), s.RamTotal),
+            (Localization.In(en, "SystemInfo.Used"), s.RamUsed),
+            (Localization.In(en, "SystemInfo.FreeLabel"), s.RamFree));
 
         public static string Board(SystemInfoSnapshot s) => Join(
             ("Mainboard", s.Mainboard),

@@ -43,7 +43,7 @@ namespace WinVora
             {
                 ContentArea.Children.Add(new TextBlock
                 {
-                    Text = en ? "Postponed and ignored updates" : "Zurückgestellte und ignorierte Updates",
+                    Text = Localization.T("Updates.PostponedAndIgnoredUpdates"),
                     FontSize = 17,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Margin = new Thickness(2, 0, 0, 8)
@@ -53,8 +53,8 @@ namespace WinVora
                     var package = allPackages.FirstOrDefault(item => item.Id.Equals(deferred.PackageId, StringComparison.OrdinalIgnoreCase));
                     string until = deferred.HiddenUntilUtc.HasValue
                         ? deferred.HiddenUntilUtc.Value.ToLocalTime().ToString("g")
-                        : (en ? "Permanently ignored" : "Dauerhaft ignoriert");
-                    var restore = new Button { Content = en ? "Restore" : "Wieder anzeigen" };
+                        : Localization.T("Updates.PermanentlyIgnored");
+                    var restore = new Button { Content = Localization.T("Updates.Restore") };
                     restore.Click += (_, __) =>
                     {
                         _settings.DeferredUpdates.Remove(deferred);
@@ -65,7 +65,7 @@ namespace WinVora
                     };
                     var hiddenActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                     hiddenActions.Children.Add(CommonUiBuilder.CreateStatusBadge(
-                        deferred.HiddenUntilUtc.HasValue ? (en ? "Postponed" : "Zurückgestellt") : (en ? "Ignored" : "Ignoriert"),
+                        deferred.HiddenUntilUtc.HasValue ? Localization.T("Updates.Postponed") : Localization.T("Updates.Ignored"),
                         warning: true, resources: RootGrid.Resources));
                     hiddenActions.Children.Add(restore);
                     ContentArea.Children.Add(new ToolkitControls.SettingsCard
@@ -83,7 +83,7 @@ namespace WinVora
                         continue;
                     var package = allPackages.FirstOrDefault(item =>
                         item.Id.Equals(ignoredId, StringComparison.OrdinalIgnoreCase));
-                    var restore = new Button { Content = en ? "Restore" : "Wieder anzeigen" };
+                    var restore = new Button { Content = Localization.T("Updates.Restore") };
                     restore.Click += (_, __) =>
                     {
                         _settings.IgnoredUpdateIds.RemoveAll(id =>
@@ -93,12 +93,12 @@ namespace WinVora
                     };
                     var ignoredActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                     ignoredActions.Children.Add(CommonUiBuilder.CreateStatusBadge(
-                        en ? "Ignored" : "Ignoriert", warning: true, resources: RootGrid.Resources));
+                        Localization.T("Updates.Ignored"), warning: true, resources: RootGrid.Resources));
                     ignoredActions.Children.Add(restore);
                     ContentArea.Children.Add(new ToolkitControls.SettingsCard
                     {
                         Header = package?.Name ?? ignoredId,
-                        Description = en ? "Permanently ignored" : "Dauerhaft ignoriert",
+                        Description = Localization.T("Updates.PermanentlyIgnored"),
                         HeaderIcon = new FontIcon { Glyph = "\uE823" },
                         Content = ignoredActions
                     });
@@ -109,7 +109,7 @@ namespace WinVora
             {
                 PageSubtitle.Text = ineffective.Count > 0
                     ? Localization.T("Update.NoOther")
-                    : en ? "No updates available" : "Keine Updates verfügbar";
+                    : Localization.T("Updates.NoUpdatesAvailable");
                 HealthUpdatesText.Text = Localization.T("Common.None");
                 UpdateDashboardStatusSummary();
                 _wingetSelectAllState = false;
@@ -117,9 +117,9 @@ namespace WinVora
 
                 ContentArea.Children.Add(MakeEmptyState(
                     "\uE895",
-                    ineffective.Count > 0 ? Localization.T("Update.NoOther") : en ? "Everything is up to date" : "Alles ist aktuell",
-                    ineffective.Count > 0 ? Localization.T("Update.NoOtherHint") : en ? "No program updates were found." : "Es wurden keine Programm-Updates gefunden.",
-                    en ? "Check again" : "Erneut prüfen",
+                    ineffective.Count > 0 ? Localization.T("Update.NoOther") : Localization.T("Updates.EverythingIsUpToDate"),
+                    ineffective.Count > 0 ? Localization.T("Update.NoOtherHint") : Localization.T("Updates.NoProgramUpdatesWereFound"),
+                    Localization.T("Common.CheckAgain"),
                     async () => await LoadWinget(forceRefresh: true)));
                 AddIneffectiveUpdates(ineffective);
                 AddIncomparableVersionNotes();
@@ -127,9 +127,9 @@ namespace WinVora
             }
 
             PageSubtitle.Text = (packages.Count == 1
-                ? (en ? "1 app has an update" : "1 App hat ein Update")
-                : (en ? $"{packages.Count} apps have updates" : $"{packages.Count} Apps haben Updates")) +
-                (hiddenCount > 0 ? (en ? $" · {hiddenCount} hidden" : $" · {hiddenCount} ausgeblendet") : "");
+                ? Localization.T("Updates.1AppHasUpdate")
+                : Localization.F("Updates.AppsHaveUpdates", packages.Count)) +
+                (hiddenCount > 0 ? Localization.F("Updates.Hidden", hiddenCount) : "");
 
             HealthUpdatesText.Text = packages.Count.ToString();
             UpdateDashboardStatusSummary();
@@ -147,25 +147,25 @@ namespace WinVora
                     IsChecked = _viewState.IsUpdateSelected(pkg.Id)
                 };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle,
-                    en ? $"Select update for {pkg.Name}" : $"Update für {pkg.Name} auswählen");
+                    Localization.F("Updates.SelectUpdateFor", pkg.Name));
 
                 var deferButton = new Button
                 {
                     Content = "⋯",
                     Width = 40,
-                    Height = 34,
+                    MinHeight = 34,
                     Padding = new Thickness(0),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
                 ToolTipService.SetToolTip(deferButton,
-                    en ? "Postpone or ignore update" : "Update zurückstellen oder ignorieren");
+                    Localization.T("Updates.PostponeOrIgnoreUpdate"));
                 var deferMenu = new MenuFlyout();
                 foreach (var option in new (string Label, int? Days)[]
                 {
-                    (en ? "Hide for 1 day" : "1 Tag zurückstellen", 1),
-                    (en ? "Hide for 7 days" : "7 Tage zurückstellen", 7),
-                    (en ? "Hide for 30 days" : "30 Tage zurückstellen", 30),
-                    (en ? "Ignore permanently" : "Dauerhaft ignorieren", null)
+                    (Localization.T("Updates.HideFor1Day"), 1),
+                    (Localization.T("Updates.HideFor7Days"), 7),
+                    (Localization.T("Updates.HideFor30Days"), 30),
+                    (Localization.T("Updates.IgnorePermanently"), null)
                 })
                 {
                     var menuItem = new MenuFlyoutItem { Text = option.Label };
@@ -175,12 +175,12 @@ namespace WinVora
                 deferButton.Flyout = deferMenu;
                 var detailsButton = new Button
                 {
-                    Content = en ? "Details" : "Details",
-                    Height = 34,
+                    Content = "Details",
+                    MinHeight = 34,
                     Padding = new Thickness(10, 4, 10, 4),
                     Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
-                ToolTipService.SetToolTip(detailsButton, en ? "Show technical package details" : "Technische Paketdetails anzeigen");
+                ToolTipService.SetToolTip(detailsButton, Localization.T("Updates.ShowTechnicalPackageDetails"));
                 var detailsText = new TextBlock
                 {
                     Text = UpdateUiBuilder.TechnicalDetails(pkg, en),
@@ -193,7 +193,7 @@ namespace WinVora
                 };
                 var statusText = new TextBlock
                 {
-                    Text = en ? "Ready" : "Bereit",
+                    Text = Localization.T("Updates.Ready"),
                     FontSize = 12,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
                     VerticalAlignment = VerticalAlignment.Center,
@@ -228,11 +228,11 @@ namespace WinVora
                 bool requiresShutdown = WingetElevationPolicy.RequiresApplicationShutdown(pkg.Id) ||
                                         _settings.ShutdownUpdateIds.Contains(pkg.Id, StringComparer.OrdinalIgnoreCase);
                 string requirementHint = requiresElevation && requiresShutdown
-                    ? (en ? "Closes app  ·  Administrator approval" : "Schließt App  ·  Administratorbestätigung")
+                    ? Localization.T("Updates.ClosesAppAdministratorApproval")
                     : requiresElevation
-                        ? (en ? "Administrator approval" : "Administratorbestätigung")
+                        ? Localization.T("Updates.AdministratorApproval")
                         : requiresShutdown
-                            ? (en ? "Closes app" : "Schließt App")
+                            ? Localization.T("Updates.ClosesApp")
                             : string.Empty;
                 var summaryText = new TextBlock { Text = UpdateUiBuilder.Summary(pkg, null, null, requirementHint) };
 
@@ -249,7 +249,7 @@ namespace WinVora
                 card.MinHeight = 68;
                 card.Padding = new Thickness(16, 11, 16, 11);
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(card,
-                    en ? $"Available update for {pkg.Name}" : $"Verfügbares Update für {pkg.Name}");
+                    Localization.F("Updates.AvailableUpdateFor", pkg.Name));
 
                 void UpdateSelectionVisual()
                 {
@@ -362,10 +362,9 @@ namespace WinVora
             }
             _settings.Save();
             if (_cachedPackages != null) RenderWingetPackages(_cachedPackages);
-            bool en = Localization.CurrentLanguage == "en";
             ShowUndoInfo(days.HasValue
-                ? (en ? $"{package.Name} was postponed for {days.Value} day(s)." : $"{package.Name} wurde für {days.Value} Tag(e) zurückgestellt.")
-                : (en ? $"{package.Name} will be ignored permanently." : $"{package.Name} wird dauerhaft ignoriert."), () =>
+                ? Localization.F("Updates.WasPostponedForDay", package.Name, days.Value)
+                : Localization.F("Updates.WillBeIgnoredPermanently", package.Name), () =>
                 {
                     _settings.DeferredUpdates.RemoveAll(entry => entry.PackageId.Equals(package.Id, StringComparison.OrdinalIgnoreCase));
                     _settings.IgnoredUpdateIds.RemoveAll(id => id.Equals(package.Id, StringComparison.OrdinalIgnoreCase));

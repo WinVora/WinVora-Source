@@ -77,6 +77,9 @@ namespace WinVora
 
         private void ApplyResponsiveLayout(Size windowSize)
         {
+            // Größere Windows-Schrift braucht so viel Platz wie ein entsprechend kleineres Fenster.
+            double textScale = _uiSettings.TextScaleFactor;
+            windowSize = new Size(windowSize.Width / textScale, windowSize.Height / textScale);
             _compactHeightState = _compactHeightState switch
             {
                 null => windowSize.Height < 760,
@@ -121,10 +124,10 @@ namespace WinVora
             WingetSelectAllButton.Padding = new Thickness(narrow ? 12 : 16, 7, narrow ? 12 : 16, 7);
             StartUpdateButton.Padding = new Thickness(narrow ? 14 : 16, 7, narrow ? 14 : 16, 7);
             DashboardCustomizeHeaderButton.Content = narrow
-                ? (Localization.CurrentLanguage == "en" ? "Customize" : "Anpassen")
-                : (Localization.CurrentLanguage == "en" ? "Customize dashboard" : "Dashboard anpassen");
+                ? Localization.T("App.Customize")
+                : Localization.T("Common.CustomizeDashboard");
             ToolTipService.SetToolTip(DashboardCustomizeHeaderButton,
-                Localization.CurrentLanguage == "en" ? "Customize dashboard" : "Dashboard anpassen");
+                Localization.T("Common.CustomizeDashboard"));
             DashboardCustomizeHeaderButton.Width = double.NaN;
 
             // Die Dashboard-Anpassung gehört direkt in die Titelzeile. Eine
@@ -152,7 +155,7 @@ namespace WinVora
             // Dashboard-Karten blieb jedoch zu wenig Platz. Das führte zu
             // abgeschnittenen Werten und Überschriften.
             bool iconOnly = windowSize.Width < 1180;
-            SidebarColumn.Width = new GridLength(iconOnly ? 88 : 280);
+            SidebarColumn.Width = new GridLength(iconOnly ? 88 : Math.Round(280 * (1 + (textScale - 1) * 0.7)));
             SidebarCard.Padding = new Thickness(iconOnly ? 10 : 12);
             // Im schmalen Symbolmodus würde die überlagernde WinUI-Scrollbar
             // direkt über den Navigationsicons liegen. Scrollen per Mausrad,
@@ -254,7 +257,7 @@ namespace WinVora
         // Seiten ohne Werkzeuge in der Kopfzeile kommen mit einer niedrigeren aus.
         private void ApplyHeaderDensity()
         {
-            bool veryNarrow = RootGrid.ActualWidth < 820;
+            bool veryNarrow = RootGrid.ActualWidth / _uiSettings.TextScaleFactor < 820;
             bool roomy = _currentPageKey is "Übersicht" or "Updates" or "System" or "Storage" or "Uninstall";
             PageHeader.Padding = veryNarrow ? new Thickness(18, 10, 14, 12)
                 : roomy ? new Thickness(22, 12, 18, 14) : new Thickness(22, 9, 18, 11);

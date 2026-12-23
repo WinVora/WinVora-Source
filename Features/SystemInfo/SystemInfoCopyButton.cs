@@ -11,14 +11,12 @@ namespace WinVora
         public static void Attach(ToolkitControls.SettingsCard card, Func<string> getText)
         {
             if (card.Tag as string == "SystemInfoCopyAttached") return;
-
-            bool en = Localization.CurrentLanguage == "en";
             card.ActionIcon = new FontIcon { Glyph = "\uE8C8", FontSize = 15 };
-            card.ActionIconToolTip = en ? "Copy information" : "Informationen kopieren";
+            card.ActionIconToolTip = Localization.T("SystemInfo.CopyInformation");
             card.IsActionIconVisible = true;
             card.IsClickEnabled = true;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
-                card, en ? "Copy system information" : "Systeminformationen kopieren");
+                card, Localization.T("SystemInfo.CopySystemInformation"));
 
             card.Click += (_, __) =>
             {
@@ -31,14 +29,14 @@ namespace WinVora
                 Clipboard.Flush();
 
                 card.ActionIcon = new FontIcon { Glyph = "\uE73E", FontSize = 15 };
-                card.ActionIconToolTip = en ? "Copied" : "Kopiert";
+                card.ActionIconToolTip = Localization.T("Common.Copied");
                 var resetTimer = card.DispatcherQueue.CreateTimer();
                 resetTimer.Interval = TimeSpan.FromSeconds(1.4);
                 resetTimer.Tick += (_, __) =>
                 {
                     resetTimer.Stop();
                     card.ActionIcon = new FontIcon { Glyph = "\uE8C8", FontSize = 15 };
-                    card.ActionIconToolTip = en ? "Copy information" : "Informationen kopieren";
+                    card.ActionIconToolTip = Localization.T("SystemInfo.CopyInformation");
                 };
                 resetTimer.Start();
             };

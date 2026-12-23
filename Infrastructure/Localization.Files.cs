@@ -52,6 +52,10 @@ namespace WinVora
                 ["Duplicates.ResultNoCopyLeft"] = ("{0} bleiben erhalten, weil keine gleiche Datei mehr da ist.", "{0} were kept because no identical file is left."),
                 ["Duplicates.ResultNotRecyclable"] = ("{0} passen nicht in den Papierkorb und bleiben erhalten.", "{0} do not fit in the Recycle Bin and were kept."),
                 ["Duplicates.ResultFailed"] = ("{0} konnten nicht verschoben werden.", "{0} could not be moved."),
+
+                ["Duplicates.MovedDuplicateFilesToRecycle"] = (
+                    "{0} doppelte Dateien in den Papierkorb verschoben ({1})",
+                    "Moved {0} duplicate files to the Recycle Bin ({1})"),
             };
     }
 }

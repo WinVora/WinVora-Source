@@ -201,8 +201,8 @@ namespace WinVora
         {
             if (!TrySetPage("Übersicht")) return;
             await LoadSystemSnapshotIfNeededAsync(
-                "Systemstatus wird geladen...",
-                "Fehler beim Laden der Übersicht");
+                Localization.T("Dashboard.LoadingSystemStatus"),
+                Localization.T("Dash.LoadError"));
 
             // BUGFIX: Vorher wurde bei jedem Aufruf der Übersicht "winget upgrade"
             // komplett neu gestartet (spürbar langsam), nur um die Update-Anzahl

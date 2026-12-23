@@ -41,67 +41,66 @@ namespace WinVora
             string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             string systemDrive = Path.GetPathRoot(windows) ?? "C:\\";
             string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            bool en = Localization.CurrentLanguage == "en";
 
             return new List<StorageCategory>
             {
                 new StorageCategory
                 {
                     Key = "downloads",
-                    Name = en ? "Downloads" : "Downloads",
-                    Description = en ? "Files in your Downloads folder (personal files may be included)" : "Dateien im Downloads-Ordner (kann persönliche Dateien enthalten)",
+                    Name = "Downloads",
+                    Description = Localization.T("Storage.FilesInYourDownloadsFolder"),
                     Paths = new[] { downloads }
                 },
                 new StorageCategory
                 {
                     Key = "user_temp",
-                    Name = en ? "User Temp" : "Benutzer Temp",
-                    Description = en ? "Temporary files of the current user account" : "Temporäre Dateien des aktuellen Benutzerkontos",
+                    Name = Localization.T("Storage.UserTemp"),
+                    Description = Localization.T("Storage.TemporaryFilesOfCurrentUser"),
                     Paths = new[] { temp }
                 },
                 new StorageCategory
                 {
                     Key = "windows_temp",
-                    Name = en ? "Windows Temp" : "Windows Temp",
-                    Description = en ? "Temporary system files from Windows" : "Temporäre Systemdateien von Windows",
+                    Name = "Windows Temp",
+                    Description = Localization.T("Storage.TemporarySystemFilesFromWindows"),
                     Paths = new[] { Path.Combine(windows, "Temp") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "prefetch",
-                    Name = en ? "Prefetch" : "Prefetch",
-                    Description = en ? "Cached startup data for faster program launches" : "Zwischengespeicherte Startdaten für schnelleren Programmstart",
+                    Name = "Prefetch",
+                    Description = Localization.T("Storage.CachedStartupDataForFaster"),
                     Paths = new[] { Path.Combine(windows, "Prefetch") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "recycle_bin",
-                    Name = en ? "Recycle Bin" : "Papierkorb",
-                    Description = en ? "Permanently remove deleted files from the Recycle Bin" : "Endgültig gelöschte Dateien aus dem Papierkorb entfernen",
+                    Name = Localization.T("Storage.RecycleBin"),
+                    Description = Localization.T("Storage.PermanentlyRemoveDeletedFilesFrom"),
                     ActionType = StorageActionType.RecycleBin
                 },
                 new StorageCategory
                 {
                     Key = "dx_shader_cache",
-                    Name = en ? "DirectX Shader Cache" : "DirectX Shader Cache",
-                    Description = en ? "Cached graphics shaders" : "Zwischengespeicherte Grafik-Shader",
+                    Name = "DirectX Shader Cache",
+                    Description = Localization.T("Storage.CachedGraphicsShaders"),
                     Paths = new[] { Path.Combine(localAppData, "D3DSCache") }
                 },
                 new StorageCategory
                 {
                     Key = "update_cache",
-                    Name = en ? "Windows Update Cache" : "Windows Update Cache",
-                    Description = en ? "Downloaded update files (including old, no longer needed downloads)" : "Heruntergeladene Update-Dateien (inkl. alter, nicht mehr benötigter Downloads)",
+                    Name = "Windows Update Cache",
+                    Description = Localization.T("Storage.DownloadedUpdateFilesIncludingOld"),
                     Paths = new[] { Path.Combine(windows, "SoftwareDistribution", "Download") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "delivery_optimization",
-                    Name = en ? "Delivery Optimization Files" : "Delivery Optimization Dateien",
-                    Description = en ? "Cached update chunks for peer distribution" : "Zwischengespeicherte Update-Teile für die Peer-Verteilung",
+                    Name = Localization.T("Storage.DeliveryOptimizationFiles"),
+                    Description = Localization.T("Storage.CachedUpdateChunksForPeer"),
                     // Nicht "ProgramData\Microsoft\Network\Downloader" verwenden:
                     // Dort liegt die Auftragsliste des BITS-Dienstes, nicht dieser Cache.
                     Paths = new[]
@@ -115,39 +114,39 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "wer",
-                    Name = en ? "Windows Error Reporting" : "Windows Error Reporting",
-                    Description = en ? "Crash reports sent to Microsoft or stored locally" : "Absturzberichte, die an Microsoft gesendet oder lokal gespeichert wurden",
+                    Name = "Windows Error Reporting",
+                    Description = Localization.T("Storage.CrashReportsSentToMicrosoft"),
                     Paths = new[] { Path.Combine(programData, "Microsoft", "Windows", "WER") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "minidump",
-                    Name = en ? "MiniDump Files" : "MiniDump Dateien",
-                    Description = en ? "Small crash memory dumps from system crashes (blue screens)" : "Kleine Absturz-Speicherabbilder von Systemabstürzen (Bluescreens)",
+                    Name = Localization.T("Storage.MiniDumpFiles"),
+                    Description = Localization.T("Storage.SmallCrashMemoryDumpsFrom"),
                     Paths = new[] { Path.Combine(windows, "Minidump") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "crash_dumps",
-                    Name = en ? "Crash Dumps" : "Crash Dumps",
-                    Description = en ? "Full crash memory dumps from applications" : "Vollständige Absturz-Speicherabbilder von Anwendungen",
+                    Name = "Crash Dumps",
+                    Description = Localization.T("Storage.FullCrashMemoryDumpsFrom"),
                     Paths = new[] { Path.Combine(localAppData, "CrashDumps") }
                 },
                 new StorageCategory
                 {
                     Key = "thumbnail_cache",
-                    Name = en ? "Thumbnail Cache" : "Thumbnail Cache",
-                    Description = en ? "Cached thumbnail previews from Explorer" : "Zwischengespeicherte Miniaturansichten des Explorers",
+                    Name = "Thumbnail Cache",
+                    Description = Localization.T("Storage.CachedThumbnailPreviewsFromExplorer"),
                     Paths = new[] { Path.Combine(localAppData, "Microsoft", "Windows", "Explorer") },
                     FilePattern = "thumbcache_*.db"
                 },
                 new StorageCategory
                 {
                     Key = "browser_cache",
-                    Name = en ? "Browser Cache" : "Browser Cache",
-                    Description = en ? "Cache from Chrome and Edge" : "Zwischenspeicher von Chrome und Edge",
+                    Name = "Browser Cache",
+                    Description = Localization.T("Storage.CacheFromChromeAndEdge"),
                     Paths = new[]
                     {
                         Path.Combine(localAppData, "Google", "Chrome", "User Data", "Default", "Cache"),
@@ -157,61 +156,61 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "logs",
-                    Name = en ? "Logs" : "Logs",
-                    Description = en ? "General Windows log files" : "Allgemeine Windows-Protokolldateien",
+                    Name = "Logs",
+                    Description = Localization.T("Storage.GeneralWindowsLogFiles"),
                     Paths = new[] { Path.Combine(windows, "Logs") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "setup_logs",
-                    Name = en ? "Setup Logs" : "Setup Logs",
-                    Description = en ? "Logs from Windows Setup and feature updates" : "Protokolle von Windows-Setup und Feature-Updates",
+                    Name = "Setup Logs",
+                    Description = Localization.T("Storage.LogsFromWindowsSetupAnd"),
                     Paths = new[] { Path.Combine(windows, "Panther") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "defender_temp",
-                    Name = en ? "Defender Temporary Files" : "Defender temporäre Dateien",
-                    Description = en ? "Temporary support and log files from Windows Defender" : "Temporäre Support- und Protokolldateien von Windows Defender",
+                    Name = Localization.T("Storage.DefenderTemporaryFiles"),
+                    Description = Localization.T("Storage.TemporarySupportAndLogFiles"),
                     Paths = new[] { Path.Combine(programData, "Microsoft", "Windows Defender", "Support") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "inet_cache",
-                    Name = en ? "Temporary Internet Files" : "Temporary Internet Files",
-                    Description = en ? "Cached web content from Internet Explorer / WebView" : "Zwischengespeicherte Webinhalte des Internet Explorer / WebView",
+                    Name = "Temporary Internet Files",
+                    Description = Localization.T("Storage.CachedWebContentFromInternet"),
                     Paths = new[] { Path.Combine(localAppData, "Microsoft", "Windows", "INetCache") }
                 },
                 new StorageCategory
                 {
                     Key = "store_cache",
-                    Name = en ? "Microsoft Store Cache" : "Microsoft Store Cache",
-                    Description = en ? "Resets the Microsoft Store cache" : "Setzt den Zwischenspeicher des Microsoft Store zurück",
+                    Name = "Microsoft Store Cache",
+                    Description = Localization.T("Storage.ResetsMicrosoftStoreCache"),
                     ActionType = StorageActionType.StoreCacheReset
                 },
                 new StorageCategory
                 {
                     Key = "dns_cache",
-                    Name = en ? "DNS Cache" : "DNS Cache",
-                    Description = en ? "Cached DNS resolutions" : "Zwischengespeicherte DNS-Auflösungen",
+                    Name = "DNS Cache",
+                    Description = Localization.T("Storage.CachedDNSResolutions"),
                     ActionType = StorageActionType.DnsFlush
                 },
                 new StorageCategory
                 {
                     Key = "upgrade_logs",
-                    Name = en ? "Windows Upgrade Logs" : "Windows Upgrade Logs",
-                    Description = en ? "Logs from a previous Windows feature update" : "Protokolle eines vorherigen Windows-Feature-Updates",
+                    Name = "Windows Upgrade Logs",
+                    Description = Localization.T("Storage.LogsFromPreviousWindowsFeature"),
                     Paths = new[] { Path.Combine(systemDrive, "$WINDOWS.~BT") },
                     RequiresAdmin = true
                 },
                 new StorageCategory
                 {
                     Key = "old_install_files",
-                    Name = en ? "No Longer Needed Installation Files" : "Nicht mehr benötigte Installationsdateien",
-                    Description = en ? "Old Windows installation after an upgrade (Windows.old) - requires admin rights, may not be fully deletable" : "Alte Windows-Installation nach einem Upgrade (Windows.old) - benötigt Admin-Rechte, ggf. nicht vollständig löschbar",
+                    Name = Localization.T("Storage.NoLongerNeededInstallationFiles"),
+                    Description = Localization.T("Storage.OldWindowsInstallationAfterUpgrade"),
                     Paths = new[] { Path.Combine(systemDrive, "Windows.old") },
                     RequiresAdmin = true
                 },

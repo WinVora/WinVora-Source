@@ -33,11 +33,11 @@ namespace WinVora
             {
                 using var rk = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
                 var val = rk?.GetValue("UEFISecureBootEnabled")?.ToString();
-                s.SecureBoot = val == "1" ? (en ? "Enabled" : "Aktiviert") : (val == "0" ? (en ? "Disabled" : "Deaktiviert") : (en ? "Not available" : "Nicht verfügbar"));
+                s.SecureBoot = val == "1" ? Localization.In(en, "SystemInfo.Enabled") : (val == "0" ? Localization.In(en, "SystemInfo.Disabled") : Localization.In(en, "Common.NotAvailable"));
             }
             catch
             {
-                s.SecureBoot = en ? "Not available" : "Nicht verfügbar";
+                s.SecureBoot = Localization.In(en, "Common.NotAvailable");
             }
         }
 
@@ -54,11 +54,11 @@ namespace WinVora
             try
             {
                 using var tpm = CreateWmiSearcher(@"root\CIMV2\Security\MicrosoftTpm", "SELECT SpecVersion FROM Win32_Tpm");
-                s.TpmVersion = en ? "Not available" : "Nicht verfügbar";
+                s.TpmVersion = Localization.In(en, "Common.NotAvailable");
 
                 foreach (ManagementObject mo in tpm.Get())
                 {
-                    s.TpmVersion = mo["SpecVersion"]?.ToString() ?? (en ? "TPM present" : "TPM vorhanden");
+                    s.TpmVersion = mo["SpecVersion"]?.ToString() ?? Localization.In(en, "SystemInfo.TPMPresent");
                     break;
                 }
                 if (s.TpmVersion is "Not available" or "Nicht verfügbar")
@@ -79,7 +79,7 @@ namespace WinVora
             catch (Exception ex)
             {
                 Logger.LogErrorOnce("Defenderstatus lesen", ex);
-                s.DefenderStatus = en ? "Unknown" : "Unbekannt";
+                s.DefenderStatus = Localization.In(en, "Common.Unknown");
             }
         }
 
@@ -253,7 +253,7 @@ namespace WinVora
                 catch (Exception ex)
                 {
                     Logger.LogErrorOnce("Firewallstatus aus Registry lesen", ex);
-                    s.FirewallStatus = en ? "Unknown" : "Unbekannt";
+                    s.FirewallStatus = Localization.In(en, "Common.Unknown");
                 }
             }
         }
@@ -263,7 +263,7 @@ namespace WinVora
             // Wie beim TPM: ohne Administratorrechte nur fünf Sekunden Wartezeit.
             if (!ElevatedRestart.IsElevated)
             {
-                s.BitLockerStatus = en ? "Not available (admin rights required)" : "Nicht verfügbar (Adminrechte nötig)";
+                s.BitLockerStatus = Localization.In(en, "SystemInfo.NotAvailableAdminRightsRequired");
                 return;
             }
 
@@ -271,16 +271,16 @@ namespace WinVora
             {
                 using var bl = CreateWmiSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption",
                     "SELECT ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter = 'C:'");
-                s.BitLockerStatus = en ? "Not available" : "Nicht verfügbar";
+                s.BitLockerStatus = Localization.In(en, "Common.NotAvailable");
 
                 foreach (ManagementObject mo in bl.Get())
                 {
                     var status = Convert.ToInt32(mo["ProtectionStatus"]);
                     s.BitLockerStatus = status switch
                     {
-                        0 => en ? "Disabled" : "Deaktiviert",
-                        1 => en ? "Enabled" : "Aktiviert",
-                        2 => en ? "Unknown" : "Unbekannt",
+                        0 => Localization.In(en, "SystemInfo.Disabled"),
+                        1 => Localization.In(en, "SystemInfo.Enabled"),
+                        2 => Localization.In(en, "Common.Unknown"),
                         _ => "N/A"
                     };
                     break;
@@ -289,7 +289,7 @@ namespace WinVora
             catch
             {
                 // Ohne Admin-Rechte oft nicht abfragbar
-                s.BitLockerStatus = en ? "Not available (admin rights may be required)" : "Nicht verfügbar (ggf. Adminrechte nötig)";
+                s.BitLockerStatus = Localization.In(en, "SystemInfo.NotAvailableAdminRightsMay");
             }
         }
 
@@ -300,16 +300,14 @@ namespace WinVora
                 using var acpi = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\ACPI");
                 var hardwareIds = acpi?.GetSubKeyNames() ?? Array.Empty<string>();
                 if (hardwareIds.Any(id => id.Equals("MSFT0101", StringComparison.OrdinalIgnoreCase)))
-                    return en ? "TPM 2.0 present" : "TPM 2.0 vorhanden";
+                    return Localization.In(en, "SystemInfo.TPM20Present");
                 if (hardwareIds.Any(id => id.Equals("IFX0102", StringComparison.OrdinalIgnoreCase) ||
                                           id.Contains("TPM", StringComparison.OrdinalIgnoreCase)))
-                    return en ? "TPM present" : "TPM vorhanden";
+                    return Localization.In(en, "SystemInfo.TPMPresent");
             }
             catch (Exception ex) { Logger.LogErrorOnce("TPM über ACPI erkennen", ex); }
 
-            return en
-                ? "Not available (administrator rights may be required)"
-                : "Nicht verfügbar (ggf. Administratorrechte erforderlich)";
+            return Localization.In(en, "SystemInfo.NotAvailableAdministratorRightsMay");
         }
 
         // ================= BOARD + BIOS + SERIAL =================

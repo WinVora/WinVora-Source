@@ -34,7 +34,7 @@ namespace WinVora
                 panel.Children.Clear();
                 panel.Children.Add(new TextBlock
                 {
-                    Text = en ? "Drag cards to change their order." : "Ziehe Karten, um ihre Reihenfolge zu ändern.",
+                    Text = Localization.T("Dashboard.DragCardsToChangeTheir"),
                     Foreground = (Microsoft.UI.Xaml.Media.SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
                     FontSize = 12
                 });
@@ -58,7 +58,7 @@ namespace WinVora
                     row.DragOver += (_, args) =>
                     {
                         args.AcceptedOperation = DataPackageOperation.Move;
-                        args.DragUIOverride.Caption = en ? "Move card" : "Karte verschieben";
+                        args.DragUIOverride.Caption = Localization.T("Dashboard.MoveCard");
                     };
                     row.Drop += async (_, args) =>
                     {
@@ -85,7 +85,7 @@ namespace WinVora
                         Opacity = 0.65,
                         VerticalAlignment = VerticalAlignment.Center
                     };
-                    ToolTipService.SetToolTip(grip, en ? "Drag to reorder" : "Ziehen zum Sortieren");
+                    ToolTipService.SetToolTip(grip, Localization.T("Dashboard.DragToReorder"));
                     var visible = new CheckBox
                     {
                         IsChecked = !_settings.HiddenDashboardCards.Contains(key, StringComparer.OrdinalIgnoreCase),
@@ -105,8 +105,8 @@ namespace WinVora
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     Grid.SetColumn(label, 2);
-                    var up = new Button { Content = "↑", Width = 36, Height = 32, Padding = new Thickness(0) };
-                    var down = new Button { Content = "↓", Width = 36, Height = 32, Padding = new Thickness(0) };
+                    var up = new Button { Content = "↑", Width = 36, MinHeight = 32, Padding = new Thickness(0) };
+                    var down = new Button { Content = "↓", Width = 36, MinHeight = 32, Padding = new Thickness(0) };
                     void Move(int direction)
                     {
                         int index = _settings.DashboardCardOrder.IndexOf(key);
@@ -129,10 +129,10 @@ namespace WinVora
             var dialog = new ContentDialog
             {
                 XamlRoot = RootGrid.XamlRoot,
-                Title = en ? "Customize dashboard" : "Dashboard anpassen",
+                Title = Localization.T("Common.CustomizeDashboard"),
                 Content = panel,
-                PrimaryButtonText = en ? "Restore defaults" : "Standard wiederherstellen",
-                CloseButtonText = en ? "Done" : "Fertig",
+                PrimaryButtonText = Localization.T("Dashboard.RestoreDefaults"),
+                CloseButtonText = Localization.T("Dashboard.Done"),
                 DefaultButton = ContentDialogButton.Close
             };
             if (await dialog.ShowThemedAsync() == ContentDialogResult.Primary)

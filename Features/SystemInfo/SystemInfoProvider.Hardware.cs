@@ -25,7 +25,6 @@ namespace WinVora
         // ================= SYSTEM =================
         private static void FillSystemInfo(SystemInfoSnapshot s)
         {
-            bool en = Localization.CurrentLanguage == "en";
             Safe(() =>
             {
                 using var cs = CreateWmiSearcher("SELECT Manufacturer, Model, HypervisorPresent FROM Win32_ComputerSystem");
@@ -37,7 +36,7 @@ namespace WinVora
 
                     var hyperV = mo["HypervisorPresent"];
                     if (hyperV != null)
-                        s.Virtualization = (bool)hyperV ? (en ? "Active" : "Aktiv") : (en ? "Available, not active" : "Verfügbar, nicht aktiv");
+                        s.Virtualization = (bool)hyperV ? Localization.T("SystemInfo.Active") : Localization.T("SystemInfo.AvailableNotActive");
 
                     break;
                 }
@@ -154,7 +153,7 @@ namespace WinVora
                 s.SerialNumber = new[] { biosSerial, productSerial, boardSerial }
                     .Select(value => value?.Trim())
                     .FirstOrDefault(IsUsableSerialNumber)
-                    ?? (Localization.CurrentLanguage == "en" ? "Not available" : "Nicht verfügbar");
+                    ?? Localization.T("Common.NotAvailable");
             });
         }
 
@@ -174,19 +173,18 @@ namespace WinVora
         // ================= BATTERY =================
         private static void FillBattery(SystemInfoSnapshot s)
         {
-            bool en = Localization.CurrentLanguage == "en";
             Safe(() =>
             {
                 using var searcher = CreateWmiSearcher("SELECT EstimatedChargeRemaining, BatteryStatus FROM Win32_Battery");
 
-                s.BatteryStatus = en ? "No battery detected" : "Kein Akku erkannt";
+                s.BatteryStatus = Localization.T("SystemInfo.NoBatteryDetected");
 
                 foreach (ManagementObject mo in searcher.Get())
                 {
                     var charge = mo["EstimatedChargeRemaining"]?.ToString() ?? "N/A";
                     var statusCode = mo["BatteryStatus"]?.ToString();
                     var charging = statusCode == "6" || statusCode == "7" || statusCode == "8";
-                    s.BatteryStatus = $"{charge}% {(charging ? (en ? "(charging)" : "(lädt)") : "")}".Trim();
+                    s.BatteryStatus = $"{charge}% {(charging ? Localization.T("SystemInfo.Charging") : "")}".Trim();
                     break;
                 }
             });

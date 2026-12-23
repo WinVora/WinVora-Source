@@ -155,8 +155,7 @@ namespace WinVora
             ShowInfo(string.Join(" ", problems.Prepend(summary)),
                 removed == results.Count ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
             if (removed > 0)
-                LogActivity("\uE74D", $"{removed} Reste von {program.DisplayName} entfernt", $"Removed {removed} leftovers from {program.DisplayName}",
-                    category: WeeklyReportBuilder.CleanupCategory);
+                LogActivity("\uE74D", Localization.Both("Uninstall.RemovedLeftoversFrom", removed, program.DisplayName),                     category: WeeklyReportBuilder.CleanupCategory);
             if (results.Any(entry => entry.Item.Kind == LeftoverKind.UninstallEntry && entry.Result == LeftoverRemoval.Removed) &&
                 _currentPageKey == "Uninstall")
                 await LoadInstalledPrograms();

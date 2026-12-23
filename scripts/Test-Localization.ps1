@@ -1,7 +1,4 @@
-param(
-    [Parameter(Mandatory = $true)]
-    [string]$ProjectRoot
-)
+param([string]$ProjectRoot = (Split-Path $PSScriptRoot))
 
 $ErrorActionPreference = 'Stop'
 $localizationFiles = Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'Infrastructure') -File -Filter 'Localization*.cs'
@@ -40,7 +37,7 @@ $codeFiles = @(
 )
 foreach ($file in $codeFiles) {
     $content = Get-Content -LiteralPath $file.FullName -Raw
-    foreach ($match in [regex]::Matches($content, 'Localization\.T\("(?<key>[^"]+)"\)')) {
+    foreach ($match in [regex]::Matches($content, 'Localization\.(?:(?:T|F|Both)\(|In\(\w+, )"(?<key>[^"]+)"')) {
         $key = $match.Groups['key'].Value
         if (-not $definedKeys.Contains($key)) {
             [void]$missingKeys.Add($key)
@@ -95,6 +92,16 @@ foreach ($file in $xamlFiles) {
     }
 }
 
+# Texte gehören in die Sprachdateien, nicht als "en ? ... : ..." in den Code.
+$inlineTranslations = [System.Collections.Generic.List[string]]::new()
+foreach ($file in $codeFiles | Where-Object { $_.Name -notlike 'Localization*.cs' }) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw
+    foreach ($match in [regex]::Matches($content, '(?:CurrentLanguage == "en"|\b(?:en|\w*[eE]nglish))\)?\s*\?\s*\(?\$?"')) {
+        $line = $content.Substring(0, $match.Index).Split("`n").Count
+        $inlineTranslations.Add("$($file.Name):$line")
+    }
+}
+
 # Interpolierte deutsche UI-Meldungen sind zulässig, wenn derselbe kleine
 # Codeabschnitt ausdrücklich den aktuellen Sprachmodus berücksichtigt.
 $unprotectedInterpolations = [System.Collections.Generic.List[string]]::new()
@@ -123,6 +130,7 @@ if ($duplicateKeys.Count -gt 0) { $errors.Add('Duplicate keys: ' + ($duplicateKe
 if ($emptyTranslations.Count -gt 0) { $errors.Add('Empty translations: ' + ($emptyTranslations -join ', ')) }
 if ($missingKeys.Count -gt 0) { $errors.Add('Missing keys: ' + (($missingKeys | Sort-Object) -join ', ')) }
 if ($hardcodedGerman.Count -gt 0) { $errors.Add('Hard-coded German UI text: ' + ($hardcodedGerman -join ', ')) }
+if ($inlineTranslations.Count -gt 0) { $errors.Add('Inline translations, move them to Infrastructure\Localization*.cs: ' + ($inlineTranslations -join ', ')) }
 if ($hardcodedXaml.Count -gt 0) { $errors.Add('Unnamed hard-coded German XAML text: ' + ($hardcodedXaml -join ', ')) }
 if ($unprotectedInterpolations.Count -gt 0) { $errors.Add('Unprotected interpolated German UI text: ' + ($unprotectedInterpolations -join ', ')) }
 

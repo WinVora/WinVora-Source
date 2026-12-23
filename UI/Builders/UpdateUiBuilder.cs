@@ -16,11 +16,11 @@ namespace WinVora
         }
 
         public static string TechnicalDetails(WingetPackage package, bool english) =>
-            (english ? "Install source: " : "Installationsquelle: ") + package.Source + "\n" +
-            (english ? "Publisher: " : "Herausgeber: ") + package.Publisher + "\n" +
-            (english ? "Download size: " : "Downloadgröße: ") + package.DownloadSize + "\n" +
-            (english ? "Version change: " : "Versionsänderung: ") + package.Version + " → " + package.Available + "\n" +
-            (english ? "Change notes: WinGet does not provide release notes for this package." : "Änderungsinformationen: WinGet stellt für dieses Paket keine Versionshinweise bereit.") + "\n\n" +
-            (english ? "Package ID: " : "Paket-ID: ") + package.Id;
+            Localization.In(english, "Common.InstallSource") + package.Source + "\n" +
+            Localization.In(english, "Common.Publisher") + package.Publisher + "\n" +
+            Localization.In(english, "Common.DownloadSize") + package.DownloadSize + "\n" +
+            Localization.In(english, "Common.VersionChange") + package.Version + " → " + package.Available + "\n" +
+            Localization.In(english, "Common.ChangeNotesWinGetDoesNot") + "\n\n" +
+            Localization.In(english, "Common.PackageID") + package.Id;
     }
 }

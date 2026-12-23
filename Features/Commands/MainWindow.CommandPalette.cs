@@ -40,14 +40,14 @@ namespace WinVora
             Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Clicked(History_Click));
             Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Clicked(Undo_Click));
 
-            void Function(string key, string glyph, string de, string english, string keywords, Func<Task> run, string shortcut = "") =>
-                entries.Add(new SearchEntry(key, SearchKind.Function, en ? english : de, glyph, run, Keywords: keywords, Shortcut: shortcut));
+            void Function(string key, string glyph, string label, string keywords, Func<Task> run, string shortcut = "") =>
+                entries.Add(new SearchEntry(key, SearchKind.Function, label, glyph, run, Keywords: keywords, Shortcut: shortcut));
 
-            Function("settings", "\uE713", "Einstellungen öffnen", "Open settings", "Optionen options",
+            Function("settings", "\uE713", Localization.T("Commands.OpenSettings"), "Optionen options",
                 Clicked(SettingsButton_Click));
-            Function("updates-refresh", "\uE72C", "Programm-Updates neu suchen", "Search for program updates again", "winget",
-                async () => { if (TrySetPage("Updates")) await LoadWinget(forceRefresh: true); }, en ? "Ctrl+R" : "Strg+R");
-            Function("duplicates", "\uE8C8", "Doppelte Dateien suchen", "Find duplicate files", "Duplikate duplicates",
+            Function("updates-refresh", "\uE72C", Localization.T("Commands.SearchForProgramUpdatesAgain"), "winget",
+                async () => { if (TrySetPage("Updates")) await LoadWinget(forceRefresh: true); }, Localization.T("Commands.CtrlR"));
+            Function("duplicates", "\uE8C8", Localization.T("Commands.FindDuplicateFiles"), "Duplikate duplicates",
                 async () =>
                 {
                     if (!TrySetPage("Storage")) return;
@@ -57,7 +57,7 @@ namespace WinVora
                     section.IsExpanded = true;
                     section.StartBringIntoView();
                 });
-            Function("disk-usage", "\uE9F9", "Speicherplatz-Übersicht öffnen", "Open disk usage", "Große Ordner Dateien Belegung Platz large folders files space",
+            Function("disk-usage", "\uE9F9", Localization.T("Commands.OpenDiskUsage"), "Große Ordner Dateien Belegung Platz large folders files space",
                 async () =>
                 {
                     if (!TrySetPage("Storage")) return;
@@ -66,7 +66,7 @@ namespace WinVora
                     section.IsExpanded = true;
                     section.StartBringIntoView();
                 });
-            Function("network-check", "\uE774", "Netzwerk-Check öffnen", "Open network check", "Internet WLAN Router DNS Ping Verbindung wifi connection",
+            Function("network-check", "\uE774", Localization.T("Commands.OpenNetworkCheck"), "Internet WLAN Router DNS Ping Verbindung wifi connection",
                 async () =>
                 {
                     System_Click(this, new RoutedEventArgs());
@@ -75,29 +75,29 @@ namespace WinVora
                     NetworkExpander.IsExpanded = true;
                     NetworkExpander.StartBringIntoView();
                 });
-            Function("introduction", "\uE8F1", "Einführung ansehen", "View introduction", "Hilfe Tour Anleitung help guide welcome",
+            Function("introduction", "\uE8F1", Localization.T("Commands.ViewIntroduction"), "Hilfe Tour Anleitung help guide welcome",
                 ShowIntroductionAsync);
-            Function("restore-point", "\uE81C", "Wiederherstellungspunkt erstellen", "Create restore point", "Sicherung Systemwiederherstellung backup system restore",
+            Function("restore-point", "\uE81C", Localization.T("Commands.CreateRestorePoint"), "Sicherung Systemwiederherstellung backup system restore",
                 () => { OpenSettingsAt(Localization.T("Restore.Setting")); return Task.CompletedTask; });
-            Function("diagnostics", "\uE9D9", "WinVora-Status prüfen", "Check WinVora status", "Diagnose", ShowInternalDiagnosticsAsync);
-            Function("support-report", "\uE8A5", "Diagnosebericht erstellen", "Create diagnostic report", "Support Log", () => ExportDiagnosticReportAsync(this));
-            Function("pc-report", "\uE9F9", "PC-Bericht erstellen", "Create PC report", "HTML", CreatePcReportAsync);
-            Function("weekly-report", "\uE787", "Wochenbericht ansehen", "View weekly report", "Woche Zusammenfassung Bericht week summary",
+            Function("diagnostics", "\uE9D9", Localization.T("Commands.CheckWinVoraStatus"), "Diagnose", ShowInternalDiagnosticsAsync);
+            Function("support-report", "\uE8A5", Localization.T("Commands.CreateDiagnosticReport"), "Support Log", () => ExportDiagnosticReportAsync(this));
+            Function("pc-report", "\uE9F9", Localization.T("Commands.CreatePCReport"), "HTML", CreatePcReportAsync);
+            Function("weekly-report", "\uE787", Localization.T("Commands.ViewWeeklyReport"), "Woche Zusammenfassung Bericht week summary",
                 async () =>
                 {
                     Changes_Click(this, new RoutedEventArgs());
                     await Task.Delay(120);
                     if (_currentPageKey == "Changes") WeeklyReportPanel.StartBringIntoView();
                 });
-            Function("transfer-export", "\uE8DE", "PC-Umzug: Umzugsdatei erstellen", "PC transfer: create transfer file", "neuer PC new", () => RunTransferAsync(ExportPcTransferAsync));
-            Function("transfer-import", "\uE8B5", "PC-Umzug: Umzugsdatei öffnen", "PC transfer: open transfer file", "neuer PC new", () => RunTransferAsync(ImportPcTransferAsync));
-            Function("program-export", "\uE74E", "Programmliste exportieren", "Export program list", "TXT CSV",
+            Function("transfer-export", "\uE8DE", Localization.T("Commands.PCTransferCreateTransferFile"), "neuer PC new", () => RunTransferAsync(ExportPcTransferAsync));
+            Function("transfer-import", "\uE8B5", Localization.T("Commands.PCTransferOpenTransferFile"), "neuer PC new", () => RunTransferAsync(ImportPcTransferAsync));
+            Function("program-export", "\uE74E", Localization.T("Commands.ExportProgramList"), "TXT CSV",
                 Clicked(UninstallExportTxt_Click));
-            Function("changelog", "\uE789", "Changelog anzeigen", "View changelog", "Neuerungen Version news",
+            Function("changelog", "\uE789", Localization.T("Commands.ViewChangelog"), "Neuerungen Version news",
                 Clicked(ChangelogButton_Click));
             // Beide Einträge fehlen in der schmalen Symbolleiste.
-            Function("contact", "\uE715", "Kontakt", "Contact", "E-Mail Hilfe mail help", Clicked(ContactButton_Click));
-            Function("kofi", "\uEB51", "WinVora auf Ko-fi unterstützen", "Support WinVora on Ko-fi", "Spende donate", Clicked(KofiButton_Click));
+            Function("contact", "\uE715", Localization.T("Commands.Contact"), "E-Mail Hilfe mail help", Clicked(ContactButton_Click));
+            Function("kofi", "\uEB51", Localization.T("Commands.SupportWinVoraOnKoFi"), "Spende donate", Clicked(KofiButton_Click));
 
             foreach (var (section, label, keywords) in GetSearchableSettings(en))
                 entries.Add(new SearchEntry($"setting:{keywords}", SearchKind.Setting, label, "\uE713",
@@ -120,11 +120,11 @@ namespace WinVora
             string update = "Updates";
             string appearance = Localization.T("Settings.Appearance");
             string behavior = Localization.T("Settings.Behavior");
-            string security = en ? "Security" : "Sicherheit";
+            string security = Localization.In(en, "Common.Security");
             string maintenance = Localization.T("Settings.Maintenance");
             return new[]
             {
-                (update, en ? "Update channel" : "Updatekanal", "Beta Stabil stable"),
+                (update, Localization.In(en, "Common.UpdateChannel"), "Beta Stabil stable"),
                 (appearance, Localization.T("Settings.ColorScheme"), "Dunkel Hell Design dark light theme"),
                 (appearance, Localization.T("Settings.UseMica"), "Transparenz transparency"),
                 (appearance, Localization.T("Settings.Glass"), "Transparenz Acryl Liquid glass transparency blur"),
@@ -136,18 +136,17 @@ namespace WinVora
                 (behavior, Localization.T("Tray.KeepRunning"), "Tray Hintergrund background"),
                 (behavior, Localization.T("Tray.StartMinimized"), "Tray minimiert minimized"),
                 (behavior, Localization.T("Settings.DeleteConfirm"), "Nachfrage Dialog prompt"),
-                (behavior, en ? "Notification after updates" : "Benachrichtigung nach Updates", "Hinweis Meldung toast"),
-                (behavior, en ? "Restart notifications" : "Neustart-Benachrichtigungen", "Reboot"),
-                (behavior, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
+                (behavior, Localization.In(en, "Common.NotificationAfterUpdates"), "Hinweis Meldung toast"),
+                (behavior, Localization.In(en, "Common.RestartNotifications"), "Reboot"),
                 (behavior, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
                 (Localization.T("Automation.Title"), Localization.T("Automation.Enable"), "Zeitplan schedule weekly"),
-                (security, en ? "Protect Downloads" : "Downloads besonders schützen", "Schutz protection downloads"),
-                (security, en ? "Protect Recycle Bin" : "Papierkorb besonders schützen", "Schutz protection bin"),
-                (security, en ? "Protect browser data" : "Browserdaten besonders schützen", "Cache Cookies"),
-                (security, en ? "Offer leftover scan after uninstall" : "Nach Deinstallation nach Resten suchen", "Reste leftovers"),
-                (security, en ? "Folder growth warning" : "Warnung bei Ordnerwachstum", "Speicherfresser storage"),
+                (security, Localization.In(en, "Common.ProtectDownloads"), "Schutz protection downloads"),
+                (security, Localization.In(en, "Common.ProtectRecycleBin"), "Schutz protection bin"),
+                (security, Localization.In(en, "Common.ProtectBrowserData"), "Cache Cookies"),
+                (security, Localization.In(en, "Common.OfferLeftoverScanAfterUninstall"), "Reste leftovers"),
+                (security, Localization.In(en, "Common.FolderGrowthWarning"), "Speicherfresser storage"),
                 (security, Localization.T("Restore.Setting"), "Wiederherstellung restore point"),
-                (maintenance, en ? "Permanently ignored updates" : "Dauerhaft ignorierte Updates", "ausblenden hidden"),
+                (maintenance, Localization.In(en, "Common.PermanentlyIgnoredUpdates"), "ausblenden hidden"),
                 (maintenance, Localization.T("Transfer.Title"), "Umzugsdatei transfer file"),
                 (maintenance, Localization.T("Settings.OpenLog"), "Protokoll log"),
                 (maintenance, Localization.T("Settings.ResetSettings"), "Standard Werkseinstellung defaults")
@@ -178,7 +177,7 @@ namespace WinVora
             var faint = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"];
             SearchEntry? chosen = null;
 
-            var search = new TextBox { PlaceholderText = Localization.T("Search.Placeholder"), Height = 42, CornerRadius = new CornerRadius(21), Padding = new Thickness(16, 11, 12, 8) };
+            var search = new TextBox { PlaceholderText = Localization.T("Search.Placeholder"), MinHeight = 42, CornerRadius = new CornerRadius(21), Padding = new Thickness(16, 11, 12, 8) };
             AutomationProperties.SetName(search, Localization.T("Search.Title"));
             var results = new ListView
             {

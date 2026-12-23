@@ -22,17 +22,16 @@ namespace WinVora
             // ---- Auto-Update (ganz oben, damit ein verfügbares Update sofort
             //      ins Auge fällt statt unten in der Wartung versteckt zu sein) ----
             var updateCard = MakeSettingsCard(Localization.T("Settings.UpdateSection"), out var updateContent);
-            bool updateUiEnglish = Localization.CurrentLanguage == "en";
 
             var updateChannelCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
             updateChannelCombo.Items.Add(new ComboBoxItem
             {
-                Content = updateUiEnglish ? "Stable releases" : "Stabile Versionen",
+                Content = Localization.T("Settings.StableReleases"),
                 Tag = "Stable"
             });
             updateChannelCombo.Items.Add(new ComboBoxItem
             {
-                Content = updateUiEnglish ? "Beta releases" : "Beta-Versionen",
+                Content = Localization.T("Settings.BetaReleases"),
                 Tag = "Beta"
             });
             updateChannelCombo.SelectedIndex = _settings.UpdateChannel == "Beta" ? 1 : 0;
@@ -49,13 +48,11 @@ namespace WinVora
                 UpdateUpdateChannelUi();
             };
             updateContent.Children.Add(MakeLabeledControl(
-                updateUiEnglish ? "Update channel" : "Updatekanal",
+                Localization.T("Common.UpdateChannel"),
                 updateChannelCombo));
             updateContent.Children.Add(new TextBlock
             {
-                Text = updateUiEnglish
-                    ? "Beta releases may contain unfinished features. You can switch back to stable at any time."
-                    : "Beta-Versionen können unfertige Funktionen enthalten. Du kannst jederzeit wieder auf Stabil wechseln.",
+                Text = Localization.T("Settings.BetaReleasesMayContainUnfinished"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
@@ -64,10 +61,8 @@ namespace WinVora
             var updateStatusText = new TextBlock
             {
                 Text = _pendingUpdateInfo != null
-                    ? (updateUiEnglish
-                        ? $"Version {_pendingUpdateInfo.Version} is available (you have {CurrentVersion})."
-                        : $"Version {_pendingUpdateInfo.Version} ist verfügbar (du hast {CurrentVersion}).")
-                    : (updateUiEnglish ? $"Current version: {CurrentVersion}" : $"Aktuelle Version: {CurrentVersion}"),
+                    ? Localization.F("Settings.VersionIsAvailableYouHave", _pendingUpdateInfo.Version, CurrentVersion)
+                    : Localization.F("Settings.CurrentVersion", CurrentVersion),
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"],
                 FontSize = 13,
                 TextWrapping = TextWrapping.Wrap
@@ -100,13 +95,13 @@ namespace WinVora
             {
                 var betaHubButton = new Button
                 {
-                    Content = updateUiEnglish ? "Open Beta Center" : "Beta-Zentrale öffnen"
+                    Content = Localization.T("Settings.OpenBetaCenter")
                 };
                 betaHubButton.Click += async (_, __) => await ShowBetaHubAsync();
 
                 var betaFeedbackButton = new Button
                 {
-                    Content = updateUiEnglish ? "Report a beta problem" : "Beta-Problem melden"
+                    Content = Localization.T("Settings.ReportBetaProblem")
                 };
                 betaFeedbackButton.Click += async (_, __) => await OpenBetaFeedbackAsync(settingsWindow);
                 updateContent.Children.Add(SettingsUiBuilder.CreateButtonRow(betaHubButton, betaFeedbackButton));
@@ -116,9 +111,7 @@ namespace WinVora
             {
                 var returnToStableButton = new Button
                 {
-                    Content = updateUiEnglish
-                        ? "Return to the stable version"
-                        : "Zur stabilen Version zurückkehren"
+                    Content = Localization.T("Settings.ReturnToStableVersion")
                 };
                 returnToStableButton.Click += async (_, __) => await ReturnToStableAsync(
                     settingsWindow, returnToStableButton, updateButton, updateStatusText, updateProgressBar);
@@ -141,7 +134,7 @@ namespace WinVora
 
             if (update == null)
             {
-                updateStatusText.Text = updateUiEnglish ? "Checking for updates..." : "Suche nach Updates...";
+                updateStatusText.Text = Localization.T("Settings.CheckingForUpdates");
                 try
                 {
                     update = await UpdateService.CheckForUpdateAsync(
@@ -160,27 +153,21 @@ namespace WinVora
 
             if (update == null)
             {
-                updateStatusText.Text = updateUiEnglish
-                    ? $"You already have the latest version ({CurrentVersion})."
-                    : $"Du hast bereits die neueste Version ({CurrentVersion}).";
+                updateStatusText.Text = Localization.F("Settings.YouAlreadyHaveLatestVersion", CurrentVersion);
                 updateButton.IsEnabled = true;
                 return;
             }
 
             var confirmed = await ConfirmAsync(
-                updateUiEnglish ? "Update available" : "Update verfügbar",
-                updateUiEnglish
-                    ? $"Version {update.Version} is available (you have {CurrentVersion}). WinVora will close and update automatically. Update now?"
-                    : $"Version {update.Version} ist verfügbar (du hast {CurrentVersion}). WinVora wird geschlossen und automatisch aktualisiert. Jetzt aktualisieren?",
-                primaryButtonText: updateUiEnglish ? "Update now" : "Jetzt aktualisieren",
+                Localization.T("Settings.UpdateAvailable"),
+                Localization.F("Settings.VersionIsAvailableYouHaveWinVora", update.Version, CurrentVersion),
+                primaryButtonText: Localization.T("Settings.UpdateNowButton"),
                 respectDeleteConfirmationSetting: false,
                 dialogRoot: (settingsWindow.Content as FrameworkElement)?.XamlRoot);
 
             if (!confirmed)
             {
-                updateStatusText.Text = updateUiEnglish
-                    ? $"Update {update.Version} is available but was not installed."
-                    : $"Update auf {update.Version} verfügbar, aber nicht installiert.";
+                updateStatusText.Text = Localization.F("Settings.UpdateIsAvailableButWas", update.Version);
                 updateButton.IsEnabled = true;
                 return;
             }
@@ -194,9 +181,7 @@ namespace WinVora
                 catch (Exception ex)
                 {
                     Logger.LogError("Beta-Einstellungssicherung", ex);
-                    updateStatusText.Text = updateUiEnglish
-                        ? "The settings backup failed. The beta update was not started."
-                        : "Die Einstellungssicherung ist fehlgeschlagen. Das Beta-Update wurde nicht gestartet.";
+                    updateStatusText.Text = Localization.T("Settings.SettingsBackupFailedBetaUpdate");
                     updateButton.IsEnabled = true;
                     return;
                 }
@@ -204,9 +189,7 @@ namespace WinVora
 
             updateProgressBar.Visibility = Visibility.Visible;
             updateProgressBar.Value = 0;
-            updateStatusText.Text = updateUiEnglish
-                ? $"Downloading version {update.Version}..."
-                : $"Lade Version {update.Version} herunter...";
+            updateStatusText.Text = Localization.F("Settings.DownloadingVersion", update.Version);
 
             var progress = new Progress<DownloadProgressInfo>(info =>
             {
@@ -218,9 +201,7 @@ namespace WinVora
                     double totalMb = info.TotalBytes / 1024.0 / 1024.0;
                     updateProgressBar.IsIndeterminate = false;
                     updateProgressBar.Value = percent;
-                    updateStatusText.Text = updateUiEnglish
-                        ? $"Downloading version {update.Version}... ({downloadedMb:0.0} / {totalMb:0.0} MB)"
-                        : $"Lade Version {update.Version} herunter... ({downloadedMb:0.0} / {totalMb:0.0} MB)";
+                    updateStatusText.Text = Localization.F("Settings.DownloadingVersionMB", update.Version, downloadedMb, totalMb);
                 }
                 else
                 {
@@ -228,9 +209,7 @@ namespace WinVora
                     // machen, dass Daten ankommen, statt einen stehenden Text
                     // zu zeigen, der wie ein Hänger aussieht.
                     updateProgressBar.IsIndeterminate = true;
-                    updateStatusText.Text = updateUiEnglish
-                        ? $"Downloading version {update.Version}... ({downloadedMb:0.0} MB)"
-                        : $"Lade Version {update.Version} herunter... ({downloadedMb:0.0} MB)";
+                    updateStatusText.Text = Localization.F("Settings.DownloadingVersionWithoutTotal", update.Version, downloadedMb);
                 }
             });
 
@@ -268,9 +247,7 @@ namespace WinVora
             bool updateUiEnglish = Localization.CurrentLanguage == "en";
             returnToStableButton.IsEnabled = false;
             updateButton.IsEnabled = false;
-            updateStatusText.Text = updateUiEnglish
-                ? "Finding the latest stable version..."
-                : "Suche die neueste stabile Version...";
+            updateStatusText.Text = Localization.T("Settings.FindingLatestStableVersion");
 
             string previousChannel = _settings.UpdateChannel;
             try
@@ -278,18 +255,14 @@ namespace WinVora
                 var stableRelease = await UpdateService.GetLatestStableReleaseAsync(
                     _startupCancellation.Token);
                 bool confirmed = await ConfirmAsync(
-                    updateUiEnglish ? "Return to Stable?" : "Zur stabilen Version zurückkehren?",
-                    updateUiEnglish
-                        ? $"Current beta: {CurrentVersion}\nAvailable stable version: {stableRelease.Version}\n\nBeta-only settings may be ignored or reset by the stable version. WinVora creates an automatic settings backup before continuing."
-                        : $"Aktuelle Beta: {CurrentVersion}\nVerfügbare Stable-Version: {stableRelease.Version}\n\nReine Beta-Einstellungen können von der stabilen Version ignoriert oder zurückgesetzt werden. WinVora erstellt vorher automatisch eine Einstellungssicherung.",
-                    primaryButtonText: updateUiEnglish ? "Install Stable" : "Stable installieren",
+                    Localization.T("Settings.ReturnToStable"),
+                    Localization.F("Settings.CurrentBetaAvailableStableVersion", CurrentVersion, stableRelease.Version),
+                    primaryButtonText: Localization.T("Settings.InstallStable"),
                     respectDeleteConfirmationSetting: false,
                     dialogRoot: (settingsWindow.Content as FrameworkElement)?.XamlRoot);
                 if (!confirmed)
                 {
-                    updateStatusText.Text = updateUiEnglish
-                        ? $"Current version: {CurrentVersion}"
-                        : $"Aktuelle Version: {CurrentVersion}";
+                    updateStatusText.Text = Localization.F("Settings.CurrentVersion", CurrentVersion);
                     returnToStableButton.IsEnabled = true;
                     updateButton.IsEnabled = true;
                     return;
@@ -298,9 +271,7 @@ namespace WinVora
                 SettingsBackupService.CreateAutomatic(_settings, "before-stable-return");
                 updateProgressBar.Visibility = Visibility.Visible;
                 updateProgressBar.Value = 0;
-                updateStatusText.Text = updateUiEnglish
-                    ? $"Downloading stable version {stableRelease.Version}..."
-                    : $"Lade stabile Version {stableRelease.Version} herunter...";
+                updateStatusText.Text = Localization.F("Settings.DownloadingStableVersion", stableRelease.Version);
 
                 var progress = new Progress<DownloadProgressInfo>(info =>
                 {
