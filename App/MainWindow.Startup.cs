@@ -313,14 +313,17 @@ namespace WinVora
 
         private async Task LoadDeferredProgramDataAsync()
         {
-            if (_installedPrograms.Count > 0 || _startupCancellation.IsCancellationRequested) return;
+            if (_startupCancellation.IsCancellationRequested) return;
             try
             {
                 await Task.Yield();
-                _installedPrograms = await StartupPerformanceTracker.MeasureAsync(
-                    "Installierte Programme (Hintergrund)",
-                    () => Task.Run(() => InstalledProgramsService.GetInstalledPrograms(resolveIcons: false),
-                        _startupCancellation.Token));
+                // Wer sofort die Deinstallieren-Seite öffnet, hat die Liste schon geladen.
+                // Der Vergleich der PC-Veränderungen muss trotzdem laufen.
+                if (_installedPrograms.Count == 0)
+                    _installedPrograms = await StartupPerformanceTracker.MeasureAsync(
+                        "Installierte Programme (Hintergrund)",
+                        () => Task.Run(() => InstalledProgramsService.GetInstalledPrograms(resolveIcons: false),
+                            _startupCancellation.Token));
                 if (_startupCancellation.IsCancellationRequested) return;
                 DashInstalledCountText.Text = _installedPrograms.Count.ToString();
                 if (_pcChangeSummary == null) await LoadPcChangesAsync();
