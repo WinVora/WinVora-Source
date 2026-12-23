@@ -242,7 +242,7 @@ function Install-OldVersion {
     ConvertTo-Json @(@{
         CapturedUtc = $earlier; Programs = @{ 'Altes Beispielprogramm|WinVora' = '1.0' }
         StartupEntries = @('Alter Beispieleintrag|C:\gibt-es-nicht.exe'); DriveFreeBytes = @{ 'C:\' = 1GB }; WatchedFolderBytes = @{}
-    }) -Depth 4 -AsArray | Set-Content -LiteralPath (Join-Path $dataDirectory 'pc-history.json')
+    }) -Depth 4 | Set-Content -LiteralPath (Join-Path $dataDirectory 'pc-history.json')
     Invoke-Setup (Join-Path $installerDirectory "WinVora-Setup-$OldVersion.exe") "/DIR=`"$installDirectory`""
     # The installer starts WinVora when it finishes.
     Wait-Until 'the installer to start WinVora' 30 { Get-TestProcess } | Out-Null
