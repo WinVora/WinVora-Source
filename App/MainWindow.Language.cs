@@ -215,6 +215,7 @@ namespace WinVora
             ToolTipService.SetToolTip(StatCardSecurity, Localization.T("App.StatusOfWindowsDefenderAnd"));
             ToolTipService.SetToolTip(StatCardUpdates, Localization.T("App.OpenProgramUpdates"));
             ToolTipService.SetToolTip(DashCardDisk, Localization.T("App.OpenFileCleanup"));
+            foreach (var (button, key) in _cardButtons) AutomationProperties.SetName(button, Localization.T(key));
             ToolTipService.SetToolTip(DashCardPrograms, Localization.T("App.OpenInstalledPrograms"));
             ToolTipService.SetToolTip(DashCardCleanup, Localization.T("App.OpenFileCleanup"));
 

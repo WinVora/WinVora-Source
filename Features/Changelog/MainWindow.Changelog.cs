@@ -58,7 +58,7 @@ namespace WinVora
                 Child = new FontIcon { Glyph = "\uE81C", FontSize = 21, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] }
             });
             var changelogHeading = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            changelogHeading.Children.Add(new TextBlock { Text = Localization.T("Changelog.WindowTitle"), FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            changelogHeading.Children.Add(new TextBlock { Text = Localization.T("Changelog.WindowTitle"), TextWrapping = TextWrapping.Wrap, FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             changelogHeading.Children.Add(new TextBlock
             {
                 Text = Localization.T("Changelog.WhatNewInWinVora"),
@@ -107,10 +107,12 @@ namespace WinVora
             AmbientBackground.Attach(root);
             InteractionEffects.Attach(root, () => FullMotion);
             changelogWindow.Content = root;
-            StyleDarkWindow(changelogWindow, _settings.ChangelogWindowWidth, _settings.ChangelogWindowHeight);
+            int changelogWidth = Math.Max(_settings.ChangelogWindowWidth, ToWindowPixels(560));
+            int changelogHeight = Math.Max(_settings.ChangelogWindowHeight, ToWindowPixels(600));
+            StyleDarkWindow(changelogWindow, changelogWidth, changelogHeight);
             WindowActivationService.PlaceWindow(this, changelogWindow,
                 _settings.ChangelogWindowX, _settings.ChangelogWindowY,
-                _settings.ChangelogWindowWidth, _settings.ChangelogWindowHeight);
+                changelogWidth, changelogHeight);
             changelogWindow.Activate();
             WindowActivationService.ShowOwnedInFront(this, changelogWindow);
         }

@@ -147,10 +147,12 @@ function Test-Mouse([System.Diagnostics.Process]$Process, [string]$Name, [string
     if (-not $button) { Add-Problem "$Where`: sidebar entry $Name is missing"; return }
     if ($button.Current.IsOffscreen) { $button.SetFocus(); Start-Sleep -Milliseconds 300 }
     $box = $button.Current.BoundingRectangle
+    if ($box.IsEmpty -or $button.Current.IsOffscreen) { Add-Problem "$Where`: sidebar entry $Name cannot be scrolled into view"; Invoke-Element $button; Start-Sleep -Milliseconds 700; return }
     # Close to the edges a shifted hit test shows first.
     [WinVoraTest.Desk]::Click([int]($box.Left + $box.Width / 2), [int]($box.Top + $box.Height * 0.15))
     $selected = $false
     for ($try = 0; $try -lt 12 -and -not $selected; $try++) { Start-Sleep -Milliseconds 100; $selected = [bool]$button.Current.ItemStatus }
+    if ($selected -and $button.Current.IsOffscreen) { Add-Problem "$Where`: the opened entry $Name is not visible in the sidebar" }
     if (-not $selected) { Add-Problem "$Where`: a click near the top of $Name does not open it"; Invoke-Element $button }
     Start-Sleep -Milliseconds 700
 }
@@ -174,6 +176,8 @@ function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name) {
         if (-not $first) { $first = $id }
         $order.Add((Get-Describe $info))
         if (-not $info.Name) { Add-Problem "Tab on $Name`: focused element without a name: $(Get-Describe $info), class $($info.ClassName)" }
+        # Scrolling to the focused element may still be running.
+        if ($info.IsOffscreen -or $info.BoundingRectangle.IsEmpty) { Start-Sleep -Milliseconds 400; $info = $element.Current }
         $box = $info.BoundingRectangle
         if ($box.IsEmpty -or $box.Bottom -le $area.Top -or $box.Top -ge $area.Bottom -or $box.Right -gt $area.Right + 1) { Add-Problem "Tab on $Name`: focus is outside the window: $(Get-Describe $info) $box" }
     }
@@ -232,6 +236,13 @@ try {
             Test-Window $process "$entry $name"
             Save-Screenshot "$label-$name"
             if ($entry -eq $Layout[0] -and -not $SkipKeyboard) { Test-Keyboard $process $name }
+        }
+        if ($entry -eq $Layout[0] -and -not $SkipKeyboard) {
+            Invoke-Element (Find-Element $process.Id AutomationId NavOverviewButton)
+            Start-Sleep -Milliseconds 800
+            $card = Find-Element $process.Id Name 'Dateibereinigung öffnen'
+            if ($card) { $card.SetFocus(); Start-Sleep -Milliseconds 200; [WinVoraTest.Desk]::Key(13); Start-Sleep -Milliseconds 900 }
+            if (-not (Find-Element $process.Id AutomationId NavCleanerButton).Current.ItemStatus) { Add-Problem 'Enter on the storage card of the dashboard does not open the page' }
         }
         foreach ($name in 'Settings', 'Changelog') {
             Invoke-Element (Find-Element $process.Id AutomationId "Nav${name}Button")

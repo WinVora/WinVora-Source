@@ -42,6 +42,10 @@ namespace WinVora
         private Grid MakeLabeledControl(string label, FrameworkElement control)
             => SettingsUiBuilder.CreateLabeledControl(label, control, RootGrid.Resources);
 
+        // Fenstergrößen zählen in echten Pixeln, die Oberfläche in skalierten.
+        private int ToWindowPixels(double size) =>
+            (int)Math.Ceiling(size * (RootGrid.XamlRoot?.RasterizationScale ?? 1d));
+
         // Wendet die gleiche dunkle Titelleiste wie beim Hauptfenster auch auf
         // Popup-Fenster (Einstellungen, Changelog) an - sonst zeigen die die
         // weiße Windows-Standardleiste, obwohl der Rest der App dunkel ist.
@@ -196,9 +200,8 @@ namespace WinVora
             AmbientBackground.Attach(root);
             InteractionEffects.Attach(root, () => FullMotion);
             settingsWindow.Content = root;
-            double rasterScale = RootGrid.XamlRoot?.RasterizationScale ?? 1d;
-            int settingsWidth = Math.Max(_settings.SettingsWindowWidth, (int)Math.Ceiling(760 * rasterScale));
-            int settingsHeight = Math.Max(_settings.SettingsWindowHeight, (int)Math.Ceiling(720 * rasterScale));
+            int settingsWidth = Math.Max(_settings.SettingsWindowWidth, ToWindowPixels(760));
+            int settingsHeight = Math.Max(_settings.SettingsWindowHeight, ToWindowPixels(720));
             StyleDarkWindow(settingsWindow, settingsWidth, settingsHeight);
             WindowActivationService.PlaceWindow(this, settingsWindow,
                 _settings.SettingsWindowX, _settings.SettingsWindowY,
@@ -224,12 +227,14 @@ namespace WinVora
             settingsHeading.Children.Add(new TextBlock
             {
                 Text = Localization.T("Settings.Title"),
+                TextWrapping = TextWrapping.Wrap,
                 FontSize = 28,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
             });
             settingsHeading.Children.Add(new TextBlock
             {
                 Text = Localization.T("Settings.CustomizeWinVoraToSuitYou"),
+                TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             });
@@ -352,7 +357,7 @@ namespace WinVora
             var categoryNavigation = new StackPanel
             {
                 Spacing = 6,
-                Width = 156,
+                Width = Math.Round(156 * (1 + (_uiSettings.TextScaleFactor - 1) * 0.6)),
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 2, 18, 0)
             };

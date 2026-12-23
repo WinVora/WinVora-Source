@@ -123,7 +123,7 @@
                 <!-- Menü -->
                 <ScrollViewer x:Name="SidebarNavigationScrollViewer"
                               Grid.Row="0"
-                              VerticalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Hidden"
                               HorizontalScrollBarVisibility="Disabled"
                               ViewChanged="SidebarNavigationScrollViewer_ViewChanged">
                     <Grid>
@@ -1218,11 +1218,11 @@
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="220"/>
+                                    <ColumnDefinition Width="Auto" MinWidth="220"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="ProcessesSearchBox" TextChanged="ProcessesSearchBox_TextChanged"/>
-                                <ComboBox x:Name="ProcessesSortBox" Grid.Column="1" SelectedIndex="0"
+                                <ComboBox x:Name="ProcessesSortBox" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch"
                                           SelectionChanged="ProcessesSortBox_SelectionChanged">
                                     <ComboBoxItem Tag="Activity"/>
                                     <ComboBoxItem Tag="Cpu"/>

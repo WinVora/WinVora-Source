@@ -79,6 +79,13 @@ namespace WinVora
         {
             int x = savedX ?? owner.AppWindow.Position.X + Math.Max(0, (owner.AppWindow.Size.Width - width) / 2);
             int y = savedY ?? owner.AppWindow.Position.Y + Math.Max(0, (owner.AppWindow.Size.Height - height) / 2);
+            // Bei hoher Skalierung kann das Fenster größer sein als der Bildschirm.
+            var work = Microsoft.UI.Windowing.DisplayArea.GetFromPoint(
+                new Windows.Graphics.PointInt32(x, y), Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+            width = Math.Min(width, work.Width);
+            height = Math.Min(height, work.Height);
+            x = Math.Clamp(x, work.X, work.X + work.Width - width);
+            y = Math.Clamp(y, work.Y, work.Y + work.Height - height);
             child.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, width, height));
         }
     }

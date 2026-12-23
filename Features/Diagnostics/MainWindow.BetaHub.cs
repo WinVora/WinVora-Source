@@ -89,8 +89,8 @@ namespace WinVora
             AmbientBackground.Attach(root);
             root.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             window.Content = root;
-            StyleDarkWindow(window, 620, 610);
-            WindowActivationService.PlaceWindow(this, window, null, null, 620, 610);
+            StyleDarkWindow(window, ToWindowPixels(620), ToWindowPixels(610));
+            WindowActivationService.PlaceWindow(this, window, null, null, ToWindowPixels(620), ToWindowPixels(610));
             window.Activate();
             WindowActivationService.ShowOwnedInFront(this, window);
         }

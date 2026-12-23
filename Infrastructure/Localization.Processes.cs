@@ -36,6 +36,7 @@ public static partial class Localization
             ["Processes.ReasonNetwork"] = ("viele Netzwerkverbindungen", "many network connections"),
             ["Processes.ReasonFallback"] = ("überdurchschnittliche Aktivität", "above-average activity"),
             ["Processes.Pid"] = ("PID {0}", "PID {0}"),
+            ["Processes.SortLabel"] = ("Prozesse sortieren", "Sort processes"),
             ["Processes.Sort.Activity"] = ("Sortierung: Gesamtaktivität", "Sort: overall activity"),
             ["Processes.Sort.Cpu"] = ("Sortierung: CPU", "Sort: CPU"),
             ["Processes.Sort.Ram"] = ("Sortierung: RAM", "Sort: memory"),

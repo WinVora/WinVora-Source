@@ -98,6 +98,7 @@ namespace WinVora
         private PcChangeSummary? _pcChangeSummary;
         private Grid? _dashboardPrimaryGrid;
         private readonly List<TextBlock> _cardOpenLabels = new();
+        private readonly List<(Button Button, string NameKey)> _cardButtons = new();
         private TextBlock? _dashboardPerformanceTitleText;
         private TextBlock? _dashboardPerformanceDescriptionText;
         private bool? _narrowLayoutState;

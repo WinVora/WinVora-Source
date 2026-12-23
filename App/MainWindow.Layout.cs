@@ -96,7 +96,8 @@ namespace WinVora
             })
             {
                 // Die Symbolleiste hat zwei Zeilen mehr (Kontakt und Ko-fi untereinander).
-                button.MinHeight = !compact ? 38 : windowSize.Width < 1180 ? 31 : 34;
+                // Bei Full HD und 150 % Skalierung passen alle Einträge nur mit der kleinen Höhe.
+                button.MinHeight = !compact ? 38 : windowSize.Width < 1180 || windowSize.Height < 720 ? 31 : 34;
             }
 
             _narrowLayoutState = _narrowLayoutState switch
@@ -113,8 +114,8 @@ namespace WinVora
             bool veryNarrow = windowSize.Width < 820;
             PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
             ApplyHeaderDensity();
-            WingetSearchBox.Width = veryNarrow ? 140 : narrow ? 200 : 280;
-            UninstallSearchBox.Width = veryNarrow ? 140 : narrow ? 200 : 280;
+            WingetSearchBox.Width = UninstallSearchBox.Width =
+                Math.Round((veryNarrow ? 140 : narrow ? 200 : 280) * textScale);
             UpdateChannelButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
             WingetSelectAllText.Visibility = veryNarrow ? Visibility.Collapsed : Visibility.Visible;
             WingetSelectAllButton.MinWidth = veryNarrow ? 42 : 164;
@@ -157,12 +158,8 @@ namespace WinVora
             bool iconOnly = windowSize.Width < 1180;
             SidebarColumn.Width = new GridLength(iconOnly ? 88 : Math.Round(280 * (1 + (textScale - 1) * 0.7)));
             SidebarCard.Padding = new Thickness(iconOnly ? 10 : 12);
-            // Im schmalen Symbolmodus würde die überlagernde WinUI-Scrollbar
-            // direkt über den Navigationsicons liegen. Scrollen per Mausrad,
-            // Touch und Tastatur bleibt auch ohne sichtbare Leiste möglich.
-            SidebarNavigationScrollViewer.VerticalScrollBarVisibility = iconOnly
-                ? ScrollBarVisibility.Hidden
-                : ScrollBarVisibility.Auto;
+            // Die überlagernde WinUI-Scrollbar läge auf den Einträgen und bleibt deshalb
+            // ausgeblendet. Pfeile oben und unten zeigen, dass es weitergeht.
             DispatcherQueue.TryEnqueue(UpdateSidebarScrollHints);
             foreach (var label in new[]
             {

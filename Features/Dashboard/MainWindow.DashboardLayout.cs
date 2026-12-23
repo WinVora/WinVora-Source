@@ -42,24 +42,8 @@ namespace WinVora
         {
             // Nur anklickbare Karten reagieren auf die Maus und sind auch mit
             // der Tastatur erreichbar.
-            foreach (var (card, open) in new (Border, Action)[]
-            {
-                (StatCardUpdates, () => Updates_Click(this, new RoutedEventArgs())),
-                (StatCardSecurity, ShowSecurityDetails),
-                (DashCardDisk, () => Cleaner_Click(this, new RoutedEventArgs())),
-                (DashChangesCard, () => Changes_Click(this, new RoutedEventArgs()))
-            })
-            {
+            foreach (var card in new[] { StatCardUpdates, StatCardSecurity, DashCardDisk, DashChangesCard })
                 AttachCardHoverEffect(card);
-                card.IsTabStop = true;
-                card.UseSystemFocusVisuals = true;
-                card.KeyDown += (_, args) =>
-                {
-                    if (args.Key is not (Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Space)) return;
-                    args.Handled = true;
-                    open();
-                };
-            }
 
             foreach (var card in new[] { StatCardUpdates, StatCardSecurity, DashCardDisk, DashCardPrograms, DashCardCleanup })
             {
@@ -84,6 +68,34 @@ namespace WinVora
                     layout.Children.Add(openLabel);
                     card.Child = layout;
                 }
+            }
+
+            foreach (var (card, nameKey, open) in new (Border, string, Action)[]
+            {
+                (StatCardUpdates, "App.OpenProgramUpdates", () => Updates_Click(this, new RoutedEventArgs())),
+                (StatCardSecurity, "App.StatusOfWindowsDefenderAnd", ShowSecurityDetails),
+                (DashCardDisk, "App.OpenFileCleanup", () => Cleaner_Click(this, new RoutedEventArgs())),
+                (DashChangesCard, "Changes.SinceLastCheck", () => Changes_Click(this, new RoutedEventArgs()))
+            })
+            {
+                // Ein Border bleibt für Vorleseprogramme stumm. Der unsichtbare Knopf nimmt den
+                // Fokus an und ist auslösbar, Mausklicks gehen wie bisher an die Karte.
+                var button = new Button
+                {
+                    Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    Margin = new Thickness(-8),
+                    IsHitTestVisible = false
+                };
+                button.Click += (_, __) => open();
+                var content = (Grid)card.Child;
+                Grid.SetRowSpan(button, Math.Max(1, content.RowDefinitions.Count));
+                Grid.SetColumnSpan(button, Math.Max(1, content.ColumnDefinitions.Count));
+                content.Children.Add(button);
+                _cardButtons.Add((button, nameKey));
             }
         }
 

@@ -109,7 +109,16 @@ namespace WinVora
             foreach (var (button, page) in navButtons)
             {
                 bool active = page == title;
-                if (active) _navPill.MoveTo(button, animate: FullMotion);
+                if (active)
+                {
+                    _navPill.MoveTo(button, animate: FullMotion);
+                    // Mit Rand, sonst läge der Scrollpfeil auf dem Eintrag.
+                    button.StartBringIntoView(new BringIntoViewOptions
+                    {
+                        AnimationDesired = FullMotion,
+                        TargetRect = new Rect(0, -28, button.ActualWidth, button.ActualHeight + 56)
+                    });
+                }
                 AutomationProperties.SetItemStatus(button, active ? selected : "");
             }
         }
@@ -316,7 +325,9 @@ namespace WinVora
             {
                 (WingetSearchBox, "App.SearchUpdates"), (WingetClearSearchButton, "App.ClearUpdateSearch"),
                 (WingetSelectAllButton, "App.ToggleVisibleUpdates"), (RefreshButton, "App.RefreshUpdates"),
-                (StartUpdateButton, "App.InstallSelectedUpdates"), (CancelUpdateButton, "App.CancelRunningUpdate"),
+                (UpdateChannelButton, "App.ChangeUpdateChannelInSettings"), (StorageRefreshButton, "App.AnalyzeStorageAgain"),
+                (RefreshSystemInfoButton, "App.RefreshSystemInformation"), (ProcessesRefreshButton, "Processes.Refresh"),
+                (ProcessesSortBox, "Processes.SortLabel"), (StartUpdateButton, "App.InstallSelectedUpdates"), (CancelUpdateButton, "App.CancelRunningUpdate"),
                 (UninstallSearchBox, "App.SearchPrograms"), (UninstallClearSearchButton, "App.ClearProgramSearch"),
                 (UninstallRefreshButton, "App.RefreshProgramList"), (UninstallExportButton, "App.ExportProgramList")
             })
@@ -334,12 +345,11 @@ namespace WinVora
 
         private void UpdateSidebarScrollHints()
         {
-            bool compact = SidebarColumn.Width.Value < 100;
             bool scrollable = SidebarNavigationScrollViewer.ScrollableHeight > 1;
-            SidebarScrollUpHint.Visibility = compact && scrollable && SidebarNavigationScrollViewer.VerticalOffset > 1
+            SidebarScrollUpHint.Visibility = scrollable && SidebarNavigationScrollViewer.VerticalOffset > 1
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            SidebarScrollDownHint.Visibility = compact && scrollable &&
+            SidebarScrollDownHint.Visibility = scrollable &&
                                                SidebarNavigationScrollViewer.VerticalOffset < SidebarNavigationScrollViewer.ScrollableHeight - 1
                 ? Visibility.Visible
                 : Visibility.Collapsed;
