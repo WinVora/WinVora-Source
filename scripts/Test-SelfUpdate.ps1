@@ -283,7 +283,9 @@ function Test-Pages {
             }
         }
         Assert-That ([bool](Find-TextLike $process.Id '*Wartung*')) 'the settings window is complete'
-        Assert-That ([bool](Find-TextLike $process.Id 'Version 0.8.6')) 'the changelog lists earlier versions'
+        # Only the newest cards are shown at first, so look for the version before the current one.
+        $earlier = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'Features\Changelog\ChangelogEntries.cs') -Raw), '"(Version \d[^"]+)"').Groups[1].Value
+        Assert-That ([bool](Find-TextLike $process.Id $earlier)) 'the changelog lists earlier versions'
         $log = Get-Content -LiteralPath (Join-Path $dataDirectory 'log.txt') -Raw
         $errors = [regex]::Matches($log, 'FEHLER in (.+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Sort-Object -Unique
         if ($errors) { Write-Host "  logged: $($errors -join ' | ')" }
