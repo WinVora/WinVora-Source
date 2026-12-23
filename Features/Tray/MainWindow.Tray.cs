@@ -61,8 +61,7 @@ namespace WinVora
             // Ohne sichtbares Symbol käme man nicht mehr an WinVora heran.
             if (!_settings.KeepRunningInTray || !ApplyTraySettings()) return false;
 
-            _settingsWindow?.Close();
-            _changelogWindow?.Close();
+            CloseSecondaryWindows();
             SaveWindowPlacement();
             _hiddenInTray = true;
             _liveUsageTimer?.Stop();
@@ -143,11 +142,19 @@ namespace WinVora
             ExitNow();
         }
 
+        // Ein offenes Nebenfenster hält den Prozess sonst unsichtbar am Leben,
+        // und der nächste Start würde an diese Instanz weitergereicht.
+        private void CloseSecondaryWindows()
+        {
+            _settingsWindow?.Close();
+            _changelogWindow?.Close();
+            _betaHubWindow?.Close();
+        }
+
         private void ExitNow()
         {
             _exitRequested = true;
-            _settingsWindow?.Close();
-            _changelogWindow?.Close();
+            CloseSecondaryWindows();
             _tray?.Dispose();
             _tray = null;
             Close();

@@ -154,6 +154,7 @@ namespace WinVora
                 _tray?.Dispose();
                 _tray = null;
                 _automationTimer?.Stop();
+                _liveUsageTimer?.Stop();
                 _startupCancellation.Cancel();
                 _startupCancellation.Dispose();
                 _uiSettings.ColorValuesChanged -= SystemColorValuesChanged;
@@ -252,6 +253,7 @@ namespace WinVora
 
             if (!HasRunningWork)
             {
+                CloseSecondaryWindows();
                 _startupCancellation.Cancel();
                 return;
             }

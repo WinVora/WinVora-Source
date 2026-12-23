@@ -72,6 +72,34 @@ namespace WinVora
 
             panel.Children.Add(MakeChangelogCard(
     $"Version {CurrentVersion}",
+    "• Neue Funktionen: Suche mit Strg+K findet Seiten, Funktionen, Einstellungen, Programme und verfügbare Updates\n" +
+    "• Neue Funktionen: Speicherplatz-Übersicht, Suche nach doppelten Dateien und Reste-Suche nach einer Deinstallation\n" +
+    "• Neue Funktionen: Netzwerk-Check, PC-Bericht, PC-Umzug und Wiederherstellungspunkte\n" +
+    "• Neue Funktionen: Autostart zeigt auch Autostart-Ordner, geplante Aufgaben und Einträge für alle Benutzer\n" +
+    "• Neue Funktionen: Auf Wunsch läuft WinVora im Infobereich weiter und erledigt einmal pro Woche gewählte Aufgaben\n" +
+    "• Verbesserungen: Neue Oberfläche mit gruppierter Seitenleiste, ruhigen Karten und einstellbarem Glaseffekt\n" +
+    "• Verbesserungen: Das Dashboard nennt den wichtigsten Punkt zuerst und zeigt Verlaufskurven für Auslastung und Temperatur\n" +
+    "• Verbesserungen: Einstellungen und Verlauf sind besser geschützt und werden bei einer beschädigten Datei wiederhergestellt\n" +
+    "• Verbesserungen: WinVora läuft jetzt mit .NET 10, das Microsoft bis November 2028 mit Sicherheitsupdates versorgt\n" +
+    "• Bugfixes: WinVora läuft nach dem Schließen nicht mehr unsichtbar weiter, wenn Einstellungen oder Changelog noch offen waren\n" +
+    "• Bugfixes: Updates werden zuverlässiger erkannt, und ein nötiger Neustart zählt nicht mehr als Fehler\n" +
+    "• Bugfixes: Abstürze durch gleichzeitig geöffnete Dialoge wurden behoben",
+    "• New features: Search with Ctrl+K finds pages, functions, settings, programs and available updates\n" +
+    "• New features: Disk usage overview, duplicate file finder and a leftover search after uninstalling\n" +
+    "• New features: Network check, PC report, PC transfer and restore points\n" +
+    "• New features: Startup also shows startup folders, scheduled tasks and entries for all users\n" +
+    "• New features: WinVora can keep running in the notification area and handle chosen tasks once a week\n" +
+    "• Improvements: New look with a grouped sidebar, calm cards and an adjustable glass effect\n" +
+    "• Improvements: The dashboard names the most important point first and shows charts for usage and temperature\n" +
+    "• Improvements: Settings and history are better protected and are restored if the file is damaged\n" +
+    "• Improvements: WinVora now runs on .NET 10, which Microsoft supports with security updates until November 2028\n" +
+    "• Bug fixes: WinVora no longer keeps running invisibly after closing while Settings or the changelog were still open\n" +
+    "• Bug fixes: Updates are detected more reliably, and a required restart no longer counts as an error\n" +
+    "• Bug fixes: Crashes caused by dialogs opening at the same time were fixed"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6-beta.10",
     "• Verbesserungen: Einstellungen und Verlauf sind besser geschützt. Ist die Datei beschädigt, stellt WinVora die letzte gültige Fassung wieder her und sagt dir Bescheid\n" +
     "• Verbesserungen: WinVora läuft jetzt mit .NET 10, das Microsoft bis November 2028 mit Sicherheitsupdates versorgt\n" +
     "• Bugfixes: Eine kurz gesperrte Einstellungsdatei wird nicht mehr mit Standardwerten überschrieben",

@@ -64,6 +64,12 @@ public sealed class CoreLogicTests
     [DataRow("0.8.4", "0.8.5", false)]
     [DataRow("0.8.6-beta.10", "0.8.6-beta.9", true)]
     [DataRow("0.8.6-beta.9", "0.8.6-beta.10", false)]
+    [DataRow("0.8.6", "0.8.4.1", true)]
+    [DataRow("0.8.6", "0.8.5-beta.4", true)]
+    [DataRow("0.8.6", "0.8.6-beta.1", true)]
+    [DataRow("0.8.6", "0.8.6-beta.10", true)]
+    [DataRow("0.8.6-beta.10", "0.8.6", false)]
+    [DataRow("0.8.6", "0.8.6", false)]
     public void VersionComparisonOrdersStableAndPrereleaseCorrectly(
         string latest,
         string current,
