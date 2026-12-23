@@ -22,9 +22,9 @@ namespace WinVora
 
     public static class UpdateService
     {
-        // Öffentliches Downloads-Repo, nicht das private Quellcode-Repo.
-        private const string ReleasesApiUrl = "https://api.github.com/repos/WinVora/WinVora-Releases/releases/latest";
-        private const string AllReleasesApiUrl = "https://api.github.com/repos/WinVora/WinVora-Releases/releases?per_page=20";
+        // Ohne diese Grenze würde ein Download bei hängender Verbindung ewig warten:
+        // HttpClient.Timeout gilt nur bis zum Eintreffen der Antwortkopfzeilen.
+        internal static readonly TimeSpan DownloadStallTimeout = TimeSpan.FromSeconds(60);
 
         public static async Task<UpdateInfo?> CheckForUpdateAsync(
             string currentVersion,
@@ -37,7 +37,7 @@ namespace WinVora
             client.Timeout = TimeSpan.FromSeconds(15);
 
             var json = await client.GetStringAsync(
-                includePrerelease ? AllReleasesApiUrl : ReleasesApiUrl,
+                includePrerelease ? UpdateFeed.AllReleasesUrl : UpdateFeed.LatestReleaseUrl,
                 cancellationToken).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
             if (includePrerelease)
@@ -78,7 +78,7 @@ namespace WinVora
             client.DefaultRequestHeaders.UserAgent.ParseAdd("WinVora-UpdateChecker");
             client.Timeout = TimeSpan.FromSeconds(15);
 
-            var json = await client.GetStringAsync(ReleasesApiUrl, cancellationToken).ConfigureAwait(false);
+            var json = await client.GetStringAsync(UpdateFeed.LatestReleaseUrl, cancellationToken).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
             return ParseRelease(doc.RootElement, "0.0.0", allowPrerelease: false, requireNewer: false)
                 ?? throw new InvalidDataException("Es wurde keine stabile WinVora-Version mit Installer gefunden.");
@@ -220,8 +220,7 @@ namespace WinVora
             CancellationToken cancellationToken = default)
         {
             if (!Uri.TryCreate(update.DownloadUrl, UriKind.Absolute, out var downloadUri) ||
-                downloadUri.Scheme != Uri.UriSchemeHttps ||
-                !downloadUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+                !UpdateFeed.IsTrustedSource(downloadUri))
             {
                 throw new InvalidOperationException("Die Update-Adresse ist nicht vertrauenswürdig.");
             }
@@ -258,10 +257,7 @@ namespace WinVora
                     cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
 
-                var finalUri = response.RequestMessage?.RequestUri;
-                if (finalUri == null || finalUri.Scheme != Uri.UriSchemeHttps ||
-                    !(finalUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-                      finalUri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
+                if (!UpdateFeed.IsTrustedTarget(response.RequestMessage?.RequestUri))
                 {
                     throw new InvalidOperationException("Das Update wurde auf ein nicht vertrauenswürdiges Downloadziel umgeleitet.");
                 }
@@ -278,19 +274,9 @@ namespace WinVora
                     81920,
                     useAsync: true))
                 {
-                    var buffer = new byte[81920];
-                    long totalRead = 0;
-                    int bytesRead;
-
-                    while ((bytesRead = await contentStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-                    {
-                        await fileStream.WriteAsync(
-                            buffer.AsMemory(0, bytesRead),
-                            cancellationToken).ConfigureAwait(false);
-                        totalRead += bytesRead;
-                        progress?.Report(new DownloadProgressInfo(totalRead, totalBytes));
-                    }
-
+                    long totalRead = await CopyWithStallTimeoutAsync(
+                        contentStream, fileStream, totalBytes, DownloadStallTimeout, progress, cancellationToken)
+                        .ConfigureAwait(false);
                     Logger.Log($"Update-Download abgeschlossen: {totalRead} Bytes -> {tempPath}");
                 }
 
@@ -317,12 +303,51 @@ namespace WinVora
             }
         }
 
+        internal static async Task<long> CopyWithStallTimeoutAsync(
+            Stream source,
+            Stream destination,
+            long totalBytes,
+            TimeSpan stallTimeout,
+            IProgress<DownloadProgressInfo>? progress,
+            CancellationToken cancellationToken)
+        {
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var buffer = new byte[81920];
+            long totalRead = 0;
+            while (true)
+            {
+                int bytesRead;
+                stall.CancelAfter(stallTimeout);
+                try
+                {
+                    bytesRead = await source.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException("Der Update-Download liefert keine Daten mehr.");
+                }
+                if (bytesRead == 0) return totalRead;
+
+                await destination.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken).ConfigureAwait(false);
+                totalRead += bytesRead;
+                progress?.Report(new DownloadProgressInfo(totalRead, totalBytes));
+            }
+        }
+
         internal static async Task<string> VerifySha256Async(
             string filePath,
             string expectedHash,
             CancellationToken cancellationToken = default)
         {
             await using var verificationStream = File.OpenRead(filePath);
+            return await VerifySha256Async(verificationStream, expectedHash, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static async Task<string> VerifySha256Async(
+            Stream verificationStream,
+            string expectedHash,
+            CancellationToken cancellationToken)
+        {
             string actualHash = Convert.ToHexString(
                 await SHA256.HashDataAsync(verificationStream, cancellationToken).ConfigureAwait(false));
             if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
@@ -337,17 +362,41 @@ namespace WinVora
         // Der Installer übernimmt dank "CloseApplications=yes" automatisch das
         // Schließen von WinVora und aktualisiert die bestehende Installation
         // in-place, und startet WinVora danach automatisch neu.
-        public static void RunInstaller(string installerPath)
+        //
+        // Die Datei bleibt von der letzten Prüfung bis zum Start gegen Änderungen
+        // gesperrt, denn der Installer läuft gleich mit Administratorrechten.
+        public static async Task RunInstallerAsync(
+            UpdateInfo update,
+            string installerPath,
+            string currentVersion,
+            CancellationToken cancellationToken = default)
         {
-            var psi = new ProcessStartInfo
-            {
-                FileName = installerPath,
-                Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
-                UseShellExecute = true
-            };
+            await using var guard = new FileStream(
+                installerPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            await VerifySha256Async(guard, update.Sha256, cancellationToken).ConfigureAwait(false);
 
-            Process.Start(psi);
+            SelfUpdateTracker.Default.Begin(new PendingSelfUpdate(
+                currentVersion, update.Version, installerPath, DateTime.UtcNow));
+            try
+            {
+                // Wartet auf die Windows-Abfrage und darf die Oberfläche nicht blockieren.
+                using Process? started = await Task.Run(() => Process.Start(new ProcessStartInfo
+                {
+                    FileName = installerPath,
+                    Arguments = BuildInstallerArguments(SelfUpdateTracker.InstallerLogPath),
+                    UseShellExecute = true
+                }), CancellationToken.None).ConfigureAwait(false);
+                if (started == null) throw new InvalidOperationException("Der Installer wurde nicht gestartet.");
+            }
+            catch
+            {
+                SelfUpdateTracker.Default.Clear();
+                throw;
+            }
         }
+
+        internal static string BuildInstallerArguments(string logPath) =>
+            $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=\"{logPath}\"";
 
         public static void CleanupOldDownloads()
         {

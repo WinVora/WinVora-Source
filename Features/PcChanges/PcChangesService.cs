@@ -38,8 +38,7 @@ namespace WinVora
 
     internal static class PcChangesService
     {
-        private static string SnapshotPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinVora", "pc-state.json");
+        private static string SnapshotPath => AppDataPaths.File("pc-state.json");
 
         public static async Task<(PcStateSnapshot Current, PcChangeSummary Summary)> CaptureAndCompareAsync(
             IReadOnlyCollection<InstalledProgram> installedPrograms,

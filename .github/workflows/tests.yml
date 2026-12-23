@@ -1,0 +1,74 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Build and unit tests
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # Without this the newest SDK on the runner would be used instead of .NET 10.
+      - name: Use the .NET 10 SDK
+        run: |
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
+          dotnet --version
+
+      - name: Check version, README and checklist
+        shell: pwsh
+        run: .\scripts\Validate-Release.ps1
+
+      - name: Run automated tests
+        run: dotnet test Tests\WinVora.Tests.csproj -c Release -p:Platform=x64
+
+  self-update:
+    name: Update from inside the app
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Use the .NET 10 SDK
+        run: |
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
+          dotnet --version
+
+      - name: Install Inno Setup if it is missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress --yes
+          }
+
+      - name: Update an installed test edition through its own button
+        shell: pwsh
+        run: .\scripts\Test-SelfUpdate.ps1 -Verbose -ScreenshotDirectory self-update-screenshots
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: self-update-screenshots
+          path: self-update-screenshots
+          if-no-files-found: ignore
+          retention-days: 7

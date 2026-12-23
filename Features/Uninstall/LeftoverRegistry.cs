@@ -23,8 +23,7 @@ namespace WinVora
             @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
         };
 
-        public static string BackupFolder => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinVora", "RegistryBackups");
+        public static string BackupFolder => AppDataPaths.File("RegistryBackups");
 
         public static LeftoverActions CreateActions() => new(
             IsInUse, RecycleBinService.CanRecycle, RecycleBinService.Recycle, BackUp, Remove);

@@ -17,6 +17,12 @@ namespace WinVora
                 ["Update.IncomparableVersions"] = (
                     "{0}: Installiert ist {1}. WinGet nennt {2}, das ist die Nummer von Googles Installationsprogramm und kein neueres Update. Die App aktualisiert sich selbst über den Google Updater.",
                     "{0}: Version {1} is installed. WinGet lists {2}, which is the number of Google's installer and not a newer update. The app updates itself through Google Updater."),
+                ["SelfUpdate.Installed"] = (
+                    "WinVora wurde auf Version {0} aktualisiert.",
+                    "WinVora was updated to version {0}."),
+                ["SelfUpdate.Failed"] = (
+                    "Das WinVora-Update auf {0} wurde nicht abgeschlossen. Du nutzt weiterhin Version {1}. Versuche es in den Einstellungen noch einmal.",
+                    "The WinVora update to {0} was not completed. You are still using version {1}. Try again in Settings."),
                 ["Settings.IntervalSecond"] = ("{0} Sekunde", "{0} second"),
                 ["Settings.IntervalSeconds"] = ("{0} Sekunden", "{0} seconds"),
             };

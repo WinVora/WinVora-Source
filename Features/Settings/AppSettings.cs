@@ -143,11 +143,7 @@ namespace WinVora
         public int ChangelogWindowWidth { get; set; } = 560;
         public int ChangelogWindowHeight { get; set; } = 720;
 
-        private static string SettingsFilePath =>
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WinVora",
-                "settings.json");
+        private static string SettingsFilePath => AppDataPaths.File("settings.json");
 
         private static readonly SettingsStore Store = new(SettingsFilePath, Parse, (message, ex) =>
         {

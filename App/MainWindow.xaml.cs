@@ -1503,6 +1503,7 @@ namespace WinVora
                 if (!_settings.IntroductionDone) await ShowIntroductionAsync();
             }
 
+            ShowSelfUpdateNotice();
             ShowSettingsLoadNotice();
 
             // Läuft bewusst NICHT awaited hier - der Start soll dadurch nicht
@@ -1954,6 +1955,23 @@ namespace WinVora
             {
                 _historyFilter = filter;
                 RenderHistoryPage();
+            }
+        }
+
+        // Sagt nach dem Neustart, ob das eigene Update angekommen ist.
+        private void ShowSelfUpdateNotice()
+        {
+            var (outcome, update) = SelfUpdateTracker.Default.Resolve(CurrentVersion);
+            if (outcome == SelfUpdateOutcome.Installed)
+            {
+                Logger.Log($"WinVora-Update abgeschlossen: {update!.FromVersion} -> {CurrentVersion}.");
+                ShowInfo(Localization.F("SelfUpdate.Installed", CurrentVersion), InfoBarSeverity.Success);
+            }
+            else if (outcome == SelfUpdateOutcome.Failed)
+            {
+                Logger.Log($"WinVora-Update auf {update!.TargetVersion} nicht abgeschlossen, installiert ist {CurrentVersion}. " +
+                    $"Installer-Protokoll: {SelfUpdateTracker.InstallerLogPath}");
+                ShowInfo(Localization.F("SelfUpdate.Failed", update.TargetVersion, CurrentVersion), InfoBarSeverity.Warning);
             }
         }
 

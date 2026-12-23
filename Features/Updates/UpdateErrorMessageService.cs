@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 
@@ -24,6 +25,12 @@ namespace WinVora
 
         public static string ForInstall(Exception error, bool english) => error switch
         {
+            Win32Exception { NativeErrorCode: ElevatedActionService.UserCancelledExitCode } => english
+                ? "You declined the Windows prompt. Nothing was changed."
+                : "Du hast die Windows-Abfrage abgelehnt. Es wurde nichts geändert.",
+            TimeoutException or TaskCanceledException => english
+                ? "The download stalled and was stopped. Please try again."
+                : "Der Download kam nicht mehr voran und wurde beendet. Bitte versuche es erneut.",
             InvalidDataException => english
                 ? "The download is damaged or incomplete and was removed."
                 : "Der Download ist beschädigt oder unvollständig und wurde entfernt.",

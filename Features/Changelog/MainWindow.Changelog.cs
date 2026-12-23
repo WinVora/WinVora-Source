@@ -72,6 +72,18 @@ namespace WinVora
 
             panel.Children.Add(MakeChangelogCard(
     $"Version {CurrentVersion}",
+    "• Verbesserungen: Nach einem WinVora-Update sagt dir WinVora beim nächsten Start, ob es geklappt hat\n" +
+    "• Verbesserungen: Lehnst du die Windows-Abfrage beim Update ab, erklärt WinVora das verständlich\n" +
+    "• Verbesserungen: Der Installer wird direkt vor dem Start noch einmal auf Veränderungen geprüft\n" +
+    "• Bugfixes: Ein Update-Download ohne Verbindung bleibt nicht mehr endlos hängen",
+    "• Improvements: After a WinVora update, WinVora tells you at the next start whether it worked\n" +
+    "• Improvements: If you decline the Windows prompt during an update, WinVora explains this clearly\n" +
+    "• Improvements: The installer is checked for changes once more right before it starts\n" +
+    "• Bug fixes: An update download that loses its connection no longer hangs forever"
+));
+
+            panel.Children.Add(MakeChangelogCard(
+    "Version 0.8.6",
     "• Neue Funktionen: Suche mit Strg+K findet Seiten, Funktionen, Einstellungen, Programme und verfügbare Updates\n" +
     "• Neue Funktionen: Speicherplatz-Übersicht, Suche nach doppelten Dateien und Reste-Suche nach einer Deinstallation\n" +
     "• Neue Funktionen: Netzwerk-Check, PC-Bericht, PC-Umzug und Wiederherstellungspunkte\n" +

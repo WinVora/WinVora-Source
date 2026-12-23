@@ -12,10 +12,7 @@ namespace WinVora
             public SystemInfoSnapshot Snapshot { get; set; } = new();
         }
 
-        private static string CachePath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WinVora",
-            "system-snapshot-cache.json");
+        private static string CachePath => AppDataPaths.File("system-snapshot-cache.json");
 
         public static bool TryLoad(out SystemInfoSnapshot snapshot, out DateTime savedUtc)
         {

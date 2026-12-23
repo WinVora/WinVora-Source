@@ -445,7 +445,7 @@ namespace WinVora
                         _startupCancellation.Token);
                     Logger.Log($"Update auf Version {update.Version} heruntergeladen, starte Installer.");
 
-                    UpdateService.RunInstaller(installerPath);
+                    await UpdateService.RunInstallerAsync(update, installerPath, CurrentVersion, _startupCancellation.Token);
 
                     // App schließt sich selbst, damit der Installer die Dateien
                     // ungehindert überschreiben kann.
@@ -543,7 +543,8 @@ namespace WinVora
                         _settings.UpdateChannel = "Stable";
                         _settings.Save();
                         Logger.Log($"Rückkehr zur stabilen Version {stableRelease.Version}: Installer wird gestartet.");
-                        UpdateService.RunInstaller(installerPath);
+                        await UpdateService.RunInstallerAsync(
+                            stableRelease, installerPath, CurrentVersion, _startupCancellation.Token);
                         ExitForInstaller();
                     }
                     catch (Exception ex)
@@ -551,9 +552,7 @@ namespace WinVora
                         _settings.UpdateChannel = previousChannel;
                         _settings.Save();
                         Logger.LogError("ReturnToStable", ex);
-                        updateStatusText.Text = updateUiEnglish
-                            ? "The stable version could not be installed. Please try again later."
-                            : "Die stabile Version konnte nicht installiert werden. Bitte versuche es später erneut.";
+                        updateStatusText.Text = UpdateErrorMessageService.ForInstall(ex, updateUiEnglish);
                         updateProgressBar.IsIndeterminate = false;
                         updateProgressBar.Visibility = Visibility.Collapsed;
                         returnToStableButton.IsEnabled = true;

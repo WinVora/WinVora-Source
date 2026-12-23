@@ -39,6 +39,17 @@ if ($runtimeConfig -notmatch 'Microsoft\.NETCore\.App') {
     throw 'Runtime configuration does not identify the .NET runtime.'
 }
 
+# Die Testfassung aus Test-SelfUpdate.ps1 sucht Updates auf dem eigenen PC und
+# darf nie bei Nutzern landen.
+$assemblyText = [System.Text.Encoding]::Unicode.GetString(
+    [System.IO.File]::ReadAllBytes((Join-Path $publish 'WinVora.dll')))
+$assemblyTextShifted = [System.Text.Encoding]::Unicode.GetString(
+    [System.IO.File]::ReadAllBytes((Join-Path $publish 'WinVora.dll')), 1,
+    (Get-Item -LiteralPath (Join-Path $publish 'WinVora.dll')).Length - 1)
+if ($assemblyText.Contains('WINVORA_UPDATE_TEST') -or $assemblyTextShifted.Contains('WINVORA_UPDATE_TEST')) {
+    throw 'This publish is the self-update test build and must not be released.'
+}
+
 if ($InstallerPath) {
     $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
     $signature = Get-AuthenticodeSignature -LiteralPath $installer

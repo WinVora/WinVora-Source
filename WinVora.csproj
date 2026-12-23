@@ -9,7 +9,7 @@
 
 		<RootNamespace>WinVora</RootNamespace>
 		<AssemblyName>WinVora</AssemblyName>
-		<Version>0.8.6</Version>
+		<Version>0.8.7-beta.1</Version>
 		<InformationalVersion>$(Version)</InformationalVersion>
 		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<ApplicationIcon>Assets\app.ico</ApplicationIcon>
@@ -25,6 +25,10 @@
 		     als Buildwarnung geführt. Korrektheits-, Interop- und Async-Analyzer
 		     bleiben aktiv und müssen warnungsfrei sein. -->
 		<NoWarn>$(NoWarn);CA1068;CA1507;CA1822;CA1859;CA1861;CA1865;CA1870</NoWarn>
+
+		<!-- Nur für scripts\Test-SelfUpdate.ps1: sucht Updates auf dem eigenen PC
+		     statt auf GitHub. Test-PublishReadiness.ps1 lehnt solche Builds ab. -->
+		<DefineConstants Condition="'$(WinVoraUpdateTest)' == 'true'">$(DefineConstants);WINVORA_UPDATE_TEST</DefineConstants>
 
 		<!-- Architektur fix -->
 		<PlatformTarget>x64</PlatformTarget>
@@ -133,7 +137,7 @@
 		<Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\scripts\Test-UiQuality.ps1&quot; -ProjectRoot &quot;$(MSBuildProjectDirectory)&quot;" />
 	</Target>
 
-	<Target Name="ArchiveReleaseSymbols" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+	<Target Name="ArchiveReleaseSymbols" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release' and '$(WinVoraUpdateTest)' != 'true'">
 		<PropertyGroup>
 			<SymbolArchiveDir>$(MSBuildProjectDirectory)\artifacts\symbols\$(Version)</SymbolArchiveDir>
 		</PropertyGroup>

@@ -7,9 +7,7 @@ namespace WinVora
 {
     internal static class LegacyFeatureCleanup
     {
-        private static readonly string MarkerPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WinVora", ".legacy-maintenance-task-cleaned-v1");
+        private static readonly string MarkerPath = AppDataPaths.File(".legacy-maintenance-task-cleaned-v1");
 
         public static async Task RemoveMaintenanceTasksOnceAsync()
         {

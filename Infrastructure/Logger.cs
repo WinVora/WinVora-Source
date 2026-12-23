@@ -14,11 +14,7 @@ namespace WinVora
         private static readonly object _lock = new();
         private static readonly ConcurrentDictionary<string, byte> _reportedOnce = new();
 
-        private static string LogFilePath =>
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WinVora",
-                "log.txt");
+        private static string LogFilePath => AppDataPaths.File("log.txt");
 
         public static string GetLogFilePath() => LogFilePath;
 
