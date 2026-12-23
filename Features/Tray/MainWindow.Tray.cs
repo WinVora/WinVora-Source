@@ -164,6 +164,7 @@ namespace WinVora
         private void ExitForInstaller()
         {
             _exitRequested = true;
+            CloseSecondaryWindows();
             _tray?.Dispose();
             _tray = null;
             Application.Current.Exit();

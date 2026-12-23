@@ -358,8 +358,11 @@ namespace WinVora
 
         private void SaveSecondaryWindowPlacement(Window window, bool settingsWindow)
         {
-            var position = window.AppWindow.Position;
-            var size = window.AppWindow.Size;
+            // Beendet sich die App für ein Update, kann das Fenster intern schon weg
+            // sein. Dann bleibt die zuletzt gespeicherte Position.
+            if (window.AppWindow is not { } appWindow) return;
+            var position = appWindow.Position;
+            var size = appWindow.Size;
             if (settingsWindow)
             {
                 _settings.SettingsWindowX = position.X;

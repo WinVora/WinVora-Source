@@ -264,6 +264,11 @@ function Request-Update([System.Diagnostics.Process]$Process) {
     Invoke-Element $confirm
 }
 
+function Assert-NoCrash {
+    $log = Get-Content -LiteralPath (Join-Path $dataDirectory 'log.txt') -Raw
+    Assert-That ($log -notmatch 'UnhandledException') 'WinVora closed without a crash'
+}
+
 function Get-InstalledVersion { (Get-Item -LiteralPath $testExe).VersionInfo.ProductVersion }
 
 function Test-Success {
@@ -274,6 +279,7 @@ function Test-Success {
         Assert-That ((Get-InstalledVersion) -eq $OldVersion) "old version $OldVersion is installed"
         Request-Update $old
         Assert-That ($old.WaitForExit(60000)) 'WinVora closes for the installer'
+        Assert-NoCrash
         $new = Wait-Until 'WinVora to come back' 120 {
             Get-TestProcess | Where-Object { $_.Id -ne $old.Id } | Select-Object -First 1
         }
@@ -319,6 +325,7 @@ function Test-InstallerFails {
         $old = Install-OldVersion
         Request-Update $old
         Assert-That ($old.WaitForExit(60000)) 'WinVora closes for the installer'
+        Assert-NoCrash
         Wait-Until 'the failing installer to finish' 60 { -not (Get-Process -Name "WinVora-Setup-$NewVersion*" -ErrorAction SilentlyContinue) } | Out-Null
         $again = Start-TestEdition
         $message = Wait-Until 'the failure message' 60 { Find-TextLike $again.Id "*$NewVersion wurde nicht abgeschlossen*" }
@@ -414,8 +421,10 @@ try {
         $script:currentScenario = $name
         try { & "Test-$name" }
         catch {
-            $log = Join-Path $dataDirectory 'log.txt'
-            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 40 | Write-Host }
+            foreach ($file in 'log.txt', 'update-install.log') {
+                $log = Join-Path $dataDirectory $file
+                if (Test-Path -LiteralPath $log) { Write-Host "--- $file ---"; Get-Content -LiteralPath $log -Tail 40 | Write-Host }
+            }
             throw
         }
     }

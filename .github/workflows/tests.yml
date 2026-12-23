@@ -63,7 +63,8 @@ jobs:
 
       - name: Update an installed test edition through its own button
         shell: pwsh
-        run: .\scripts\Test-SelfUpdate.ps1 -Verbose -ScreenshotDirectory self-update-screenshots
+        # The update runs several times because closing for the installer depends on timing.
+        run: .\scripts\Test-SelfUpdate.ps1 -Verbose -ScreenshotDirectory self-update-screenshots -Scenario BadChecksum, InstallerFails, Success, Success, Success, Success, Pages
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
