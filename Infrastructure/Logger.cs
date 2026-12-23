@@ -18,6 +18,16 @@ namespace WinVora
 
         public static string GetLogFilePath() => LogFilePath;
 
+        // Für Selbsttests, die Fehler absichtlich auslösen. Gilt nur für den eigenen Thread.
+        [ThreadStatic] private static bool _muted;
+
+        internal static void RunMuted(Action action)
+        {
+            _muted = true;
+            try { action(); }
+            finally { _muted = false; }
+        }
+
         public static string ReadForDiagnostics(int archivedFiles = 2)
         {
             var content = new StringBuilder();
@@ -57,6 +67,7 @@ namespace WinVora
 
         public static void Log(string message)
         {
+            if (_muted) return;
             try
             {
                 lock (_lock)

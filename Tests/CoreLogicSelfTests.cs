@@ -37,7 +37,7 @@ namespace WinVora
             Debug.Assert(Localization.F("Autostart.Count", 3) == "3 startup programs");
             Debug.Assert(Localization.T("Nav.Processes") == "Processes");
             string deliberatelyMissingKey = string.Join('.', "Definitely", "Missing", "Key");
-            Debug.Assert(Localization.T(deliberatelyMissingKey) == "Text unavailable");
+            Logger.RunMuted(() => Debug.Assert(Localization.T(deliberatelyMissingKey) == "Text unavailable"));
             Localization.CurrentLanguage = originalLanguage;
             var package = WingetTableParser.Parse(
                 "Demo App            Vendor.Demo       1.0       2.0       winget",

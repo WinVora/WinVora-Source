@@ -12,6 +12,16 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Verbesserungen: WinVora startet schneller, der Startbildschirm bleibt nur noch etwa eine Sekunde stehen\n" +
+                "• Verbesserungen: Die Systeminfo wartet nicht mehr auf das Datum des letzten Windows-Updates, es wird nachgereicht\n" +
+                "• Verbesserungen: Die Sicherheitsdetails warten ohne Adminrechte nicht mehr fünf Sekunden auf TPM und BitLocker\n" +
+                "• Verbesserungen: Veränderungen am PC werden nach dem Start deutlich schneller geprüft",
+                "• Improvements: WinVora starts faster, the start screen only stays for about one second\n" +
+                "• Improvements: System info no longer waits for the date of the last Windows update, it is filled in afterwards\n" +
+                "• Improvements: Without administrator rights, security details no longer wait five seconds for TPM and BitLocker\n" +
+                "• Improvements: Changes on the PC are checked much faster after starting"),
+            new(
+                "Version 0.8.7-beta.2",
                 "• Neue Funktionen: WinVora erkennt Updates, nach denen die Version gleich bleibt, sagt dir das und bietet sie nicht immer wieder an\n" +
                 "• Neue Funktionen: Auf der Seite Rückgängig siehst du Änderungen an Autostart und Einstellungen und kannst sie zurücknehmen\n" +
                 "• Neue Funktionen: Der Wochenbericht unter Veränderungen zeigt, was aktualisiert und bereinigt wurde und was sich am PC geändert hat\n" +

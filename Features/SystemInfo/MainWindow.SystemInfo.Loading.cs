@@ -24,6 +24,9 @@ namespace WinVora
 {
     public sealed partial class MainWindow
     {
+        private SystemInfoSnapshot? _lastUpdateSnapshot;
+        private Task _lastUpdateLoad = Task.CompletedTask;
+
         private async Task LoadSystemSnapshotIfNeededAsync(string loadingText, string errorPrefix)
         {
             bool needsFullSnapshot = _currentPageKey == "System";
@@ -45,9 +48,10 @@ namespace WinVora
             try
             {
                 _cachedSnapshot = needsFullSnapshot
-                    ? await EnsureFullSystemSnapshotAsync(_startupCancellation.Token)
+                    ? await EnsureSystemPageSnapshotAsync(_startupCancellation.Token)
                     : await SystemInfoProvider.GetDashboardSnapshotAsync(_startupCancellation.Token);
                 _fullSystemSnapshotLoaded = needsFullSnapshot;
+                if (needsFullSnapshot) _ = EnsureLastUpdateAsync(_cachedSnapshot);
                 ApplySnapshot(_cachedSnapshot);
                 // Inzwischen kann eine andere Seite mit eigenem Untertitel offen sein.
                 if (_currentPageKey == "Übersicht") PageSubtitle.Text = GetPageHint(_currentPageKey);
@@ -70,7 +74,40 @@ namespace WinVora
             }
         }
 
+        // Für Berichte und Exporte: wartet auch auf das langsamere Update-Datum.
         private async Task<SystemInfoSnapshot> EnsureFullSystemSnapshotAsync(CancellationToken cancellationToken)
+        {
+            SystemInfoSnapshot snapshot = await EnsureSystemPageSnapshotAsync(cancellationToken);
+            await EnsureLastUpdateAsync(snapshot).WaitAsync(cancellationToken);
+            return snapshot;
+        }
+
+        // Lädt das Update-Datum je Systemstand nur einmal, auch wenn Seite und Bericht es zugleich brauchen.
+        private Task EnsureLastUpdateAsync(SystemInfoSnapshot snapshot)
+        {
+            if (!ReferenceEquals(_lastUpdateSnapshot, snapshot))
+            {
+                _lastUpdateSnapshot = snapshot;
+                _lastUpdateLoad = LoadLastUpdateAsync(snapshot);
+            }
+            return _lastUpdateLoad;
+        }
+
+        private async Task LoadLastUpdateAsync(SystemInfoSnapshot snapshot)
+        {
+            try { await SystemInfoProvider.LoadLastUpdateAsync(snapshot, _startupCancellation.Token); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception ex) { Logger.LogError("Letztes Windows-Update laden", ex); }
+            if (string.IsNullOrEmpty(snapshot.LastUpdate)) snapshot.LastUpdate = "N/A";
+            if (ReferenceEquals(snapshot, _cachedSnapshot)) ShowLastUpdate(snapshot);
+        }
+
+        private void ShowLastUpdate(SystemInfoSnapshot snapshot) =>
+            SysLastUpdate.Text = string.IsNullOrEmpty(snapshot.LastUpdate)
+                ? Localization.T("Common.Loading")
+                : snapshot.LastUpdate;
+
+        private async Task<SystemInfoSnapshot> EnsureSystemPageSnapshotAsync(CancellationToken cancellationToken)
         {
             if (_cachedSnapshot != null && _fullSystemSnapshotLoaded)
                 return _cachedSnapshot;
@@ -154,6 +191,12 @@ namespace WinVora
                 await Task.WhenAll(openSections.Select(section => SystemInfoProvider.RefreshSectionAsync(
                     _cachedSnapshot, section, _startupCancellation.Token)));
                 ApplySnapshot(_cachedSnapshot);
+                if (openSections.Contains(SystemInfoSection.OperatingSystem))
+                {
+                    await SystemInfoProvider.RefreshSectionAsync(
+                        _cachedSnapshot, SystemInfoSection.LastUpdate, _startupCancellation.Token);
+                    ApplySnapshot(_cachedSnapshot);
+                }
             }
             catch (Exception ex)
             {

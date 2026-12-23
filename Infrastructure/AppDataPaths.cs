@@ -6,7 +6,10 @@ namespace WinVora
     // Gemeinsamer Ordner für Einstellungen, Protokoll und Zwischenstände.
     internal static class AppDataPaths
     {
-        public static string Root { get; } = ResolveRoot();
+        public static string Root { get; private set; } = ResolveRoot();
+
+        // Automatische Tests dürfen weder das echte Protokoll noch echte Einstellungen anfassen.
+        internal static void UseTestRoot(string directory) => Root = directory;
 
         public static string File(string name) => Path.Combine(Root, name);
 

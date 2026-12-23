@@ -48,6 +48,7 @@ namespace WinVora
                 var snapshot = (_cachedSnapshot ?? new SystemInfoSnapshot()).Clone();
                 await Task.WhenAll(
                     SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.OperatingSystem, token),
+                    SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.LastUpdate, token),
                     SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.Security, token),
                     SystemInfoProvider.RefreshSectionAsync(snapshot, SystemInfoSection.Battery, token));
                 var result = await PerformanceAnalysisService.AnalyzeAsync(

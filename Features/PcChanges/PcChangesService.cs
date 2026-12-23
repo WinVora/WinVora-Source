@@ -15,6 +15,8 @@ namespace WinVora
         public HashSet<string> StartupEntries { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, long> DriveFreeBytes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, long> WatchedFolderBytes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        // 0: Dateilängen (bis 0.8.7-beta.2), 1: belegter Platz. Nur gleich gemessene Größen sind vergleichbar.
+        public int FolderSizeMethod { get; set; }
     }
 
     internal sealed record StorageGrowth(string Name, string Path, long GrowthBytes, long CurrentBytes);
@@ -38,6 +40,7 @@ namespace WinVora
 
     internal static class PcChangesService
     {
+        internal const int AllocatedFolderSize = 1;
         private static string SnapshotPath => AppDataPaths.File("pc-state.json");
 
         public static async Task<(PcStateSnapshot Current, PcChangeSummary Summary, IReadOnlyList<PcStateSnapshot> History)> CaptureAndCompareAsync(
@@ -63,7 +66,7 @@ namespace WinVora
             var updated = current.Programs.Count(pair => previous.Programs.TryGetValue(pair.Key, out string? oldVersion) &&
                                                          !string.Equals(oldVersion, pair.Value, StringComparison.OrdinalIgnoreCase));
             var growth = current.WatchedFolderBytes
-                .Where(pair => previous.WatchedFolderBytes.TryGetValue(pair.Key, out long oldSize) && pair.Value - oldSize >= growthWarningBytes)
+                .Where(pair => previous.FolderSizeMethod == current.FolderSizeMethod && previous.WatchedFolderBytes.TryGetValue(pair.Key, out long oldSize) && pair.Value - oldSize >= growthWarningBytes)
                 .Select(pair => new StorageGrowth(Path.GetFileName(pair.Key.TrimEnd(Path.DirectorySeparatorChar)), pair.Key,
                     pair.Value - previous.WatchedFolderBytes[pair.Key], pair.Value))
                 .OrderByDescending(item => item.GrowthBytes).ToList();
@@ -91,7 +94,7 @@ namespace WinVora
         private static PcStateSnapshot Capture(IReadOnlyCollection<InstalledProgram> programs, CancellationToken token,
             IReadOnlyCollection<string>? customWatchedFolders)
         {
-            var snapshot = new PcStateSnapshot { CapturedUtc = DateTime.UtcNow };
+            var snapshot = new PcStateSnapshot { CapturedUtc = DateTime.UtcNow, FolderSizeMethod = AllocatedFolderSize };
             foreach (var program in programs.Where(p => !string.IsNullOrWhiteSpace(p.DisplayName)))
             {
                 string key = $"{program.DisplayName}|{program.Publisher}";
@@ -105,7 +108,7 @@ namespace WinVora
                          .Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists))
             {
                 token.ThrowIfCancellationRequested();
-                snapshot.WatchedFolderBytes[folder] = GetFolderSize(folder, token);
+                if (MeasureFolder(folder, token) is { } size) snapshot.WatchedFolderBytes[folder] = size;
             }
             return snapshot;
         }
@@ -118,32 +121,13 @@ namespace WinVora
             yield return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         }
 
-        private static long GetFolderSize(string root, CancellationToken token)
+        // Belegter Platz ohne Verknüpfungen und reine Online-Dateien. null: Der Ordner
+        // selbst war nicht lesbar. Eine 0 sähe beim nächsten Start wie Wachstum aus.
+        internal static long? MeasureFolder(string root, CancellationToken token)
         {
-            long total = 0;
-            var pending = new Stack<string>();
-            pending.Push(root);
-            while (pending.Count > 0)
-            {
-                token.ThrowIfCancellationRequested();
-                string directory = pending.Pop();
-                try
-                {
-                    foreach (string file in Directory.EnumerateFiles(directory))
-                    {
-                        try { total += new FileInfo(file).Length; }
-                        catch (Exception ex) { Logger.LogErrorOnce("Dateigröße für PC-Veränderungen lesen", ex); }
-                    }
-                    foreach (string child in Directory.EnumerateDirectories(directory)) pending.Push(child);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // Geschützte Verknüpfungen wie "Eigene Videos" werden
-                    // übersprungen und sollen das normale Startprotokoll nicht füllen.
-                }
-                catch (IOException ex) { Logger.LogErrorOnce("Ordnergröße für PC-Veränderungen lesen", ex); }
-            }
-            return total;
+            DiskUsageResult result = DiskUsageScanner.Scan(root, progress: null, token);
+            token.ThrowIfCancellationRequested();
+            return result.Root.Unreadable ? null : result.Root.Size;
         }
 
         private static PcStateSnapshot? Load()

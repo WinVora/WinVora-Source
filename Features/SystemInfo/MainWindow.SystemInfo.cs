@@ -92,7 +92,7 @@ namespace WinVora
             SysEdition.Text = s.WindowsEdition;
             SysVersionBuild.Text = $"{s.WindowsVersion} (Build {s.BuildNumber})";
             SysInstallDate.Text = s.InstallDate;
-            SysLastUpdate.Text = string.IsNullOrEmpty(s.LastUpdate) ? "N/A" : s.LastUpdate;
+            ShowLastUpdate(s);
             SysActivation.Text = s.ActivationStatus;
             SysUptime.Text = s.Uptime;
             SysDotNet.Text = s.DotNetVersion;

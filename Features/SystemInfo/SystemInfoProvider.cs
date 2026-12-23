@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 namespace WinVora
 {
-    public enum SystemInfoSection { Device, OperatingSystem, Cpu, Ram, Board, Security, Gpu, Drives, Network, Battery }
+    public enum SystemInfoSection { Device, OperatingSystem, Cpu, Ram, Board, Security, Gpu, Drives, Network, Battery, LastUpdate }
 
     [SupportedOSPlatform("windows")]
     public static partial class SystemInfoProvider
@@ -94,11 +94,19 @@ namespace WinVora
             // TPM/BitLocker-WMI rund fünf Sekunden dauern. Für das Dashboard
             // läuft bereits die schnelle, unabhängige Sicherheitsprüfung.
             // Detailwerte werden deshalb erst beim Öffnen der Kategorie geladen.
+            // Das Datum des letzten Windows-Updates braucht rund zwei Sekunden und
+            // folgt über LoadLastUpdateAsync, damit die übrigen Angaben nicht warten.
             var sections = Enum.GetValues<SystemInfoSection>()
-                .Where(section => section != SystemInfoSection.Security);
+                .Where(section => section is not (SystemInfoSection.Security or SystemInfoSection.LastUpdate));
             await Task.WhenAll(sections.Select(section => RefreshSectionCoreAsync(
                 CachedSnapshot, section, force: false, cancellationToken)));
             lock (SnapshotLock) return CachedSnapshot.Clone();
+        }
+
+        public static async Task LoadLastUpdateAsync(SystemInfoSnapshot snapshot, CancellationToken cancellationToken = default)
+        {
+            await RefreshSectionCoreAsync(CachedSnapshot, SystemInfoSection.LastUpdate, force: false, cancellationToken);
+            lock (SnapshotLock) snapshot.CopySectionFrom(CachedSnapshot, SystemInfoSection.LastUpdate);
         }
 
         public static async Task RefreshSectionAsync(SystemInfoSnapshot snapshot, SystemInfoSection section,
@@ -135,7 +143,8 @@ namespace WinVora
                     switch (section)
                     {
                         case SystemInfoSection.Device: FillBasic(sectionSnapshot); FillSystemInfo(sectionSnapshot); break;
-                        case SystemInfoSection.OperatingSystem: FillOS(sectionSnapshot); FillLastUpdate(sectionSnapshot); FillDirectX(sectionSnapshot); break;
+                        case SystemInfoSection.OperatingSystem: FillOS(sectionSnapshot); FillDirectX(sectionSnapshot); break;
+                        case SystemInfoSection.LastUpdate: FillLastUpdate(sectionSnapshot); break;
                         case SystemInfoSection.Cpu: FillCpu(sectionSnapshot); break;
                         case SystemInfoSection.Ram: FillRam(sectionSnapshot); break;
                         case SystemInfoSection.Board: FillBoardAndBios(sectionSnapshot); break;

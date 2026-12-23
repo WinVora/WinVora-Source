@@ -73,7 +73,7 @@ namespace WinVora
                 case SystemInfoSection.Device:
                     ComputerName=source.ComputerName; UserName=source.UserName; Manufacturer=source.Manufacturer; Model=source.Model; SerialNumber=source.SerialNumber; Architecture=source.Architecture; Virtualization=source.Virtualization; DotNetVersion=source.DotNetVersion; break;
                 case SystemInfoSection.OperatingSystem:
-                    WindowsEdition=source.WindowsEdition; WindowsVersion=source.WindowsVersion; BuildNumber=source.BuildNumber; InstallDate=source.InstallDate; LastUpdate=source.LastUpdate; ActivationStatus=source.ActivationStatus; DirectXVersion=source.DirectXVersion; Uptime=source.Uptime; break;
+                    WindowsEdition=source.WindowsEdition; WindowsVersion=source.WindowsVersion; BuildNumber=source.BuildNumber; InstallDate=source.InstallDate; ActivationStatus=source.ActivationStatus; DirectXVersion=source.DirectXVersion; Uptime=source.Uptime; break;
                 case SystemInfoSection.Cpu: CpuName=source.CpuName; CpuCores=source.CpuCores; CpuThreads=source.CpuThreads; CpuClock=source.CpuClock; break;
                 case SystemInfoSection.Ram: RamTotal=source.RamTotal; RamFree=source.RamFree; RamUsed=source.RamUsed; break;
                 case SystemInfoSection.Board: Mainboard=source.Mainboard; BiosVersion=source.BiosVersion; SerialNumber=source.SerialNumber; break;
@@ -82,6 +82,7 @@ namespace WinVora
                 case SystemInfoSection.Drives: Drives=source.Drives.Select(d => new DriveSummary { Name=d.Name, TotalSize=d.TotalSize, FreeSpace=d.FreeSpace, TotalBytes=d.TotalBytes, FreeBytes=d.FreeBytes }).ToArray(); break;
                 case SystemInfoSection.Network: NetworkAdapters=source.NetworkAdapters.Select(n => new NetworkSummary { Name=n.Name, IPv4=n.IPv4, IPv6=n.IPv6, MacAddress=n.MacAddress, Gateway=n.Gateway, Dns=n.Dns }).ToArray(); break;
                 case SystemInfoSection.Battery: BatteryStatus=source.BatteryStatus; break;
+                case SystemInfoSection.LastUpdate: LastUpdate=source.LastUpdate; break;
             }
         }
     }

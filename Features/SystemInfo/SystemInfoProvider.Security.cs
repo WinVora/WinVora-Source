@@ -43,6 +43,14 @@ namespace WinVora
 
         private static void FillTpm(SystemInfoSnapshot s, bool en)
         {
+            // Ohne Administratorrechte wartet diese Abfrage fünf Sekunden und
+            // scheitert dann. Die Geräteliste zeigt das TPM auch so.
+            if (!ElevatedRestart.IsElevated)
+            {
+                s.TpmVersion = DetectTpmFromAcpi(en);
+                return;
+            }
+
             try
             {
                 using var tpm = CreateWmiSearcher(@"root\CIMV2\Security\MicrosoftTpm", "SELECT SpecVersion FROM Win32_Tpm");
@@ -252,6 +260,13 @@ namespace WinVora
 
         private static void FillBitLocker(SystemInfoSnapshot s, bool en)
         {
+            // Wie beim TPM: ohne Administratorrechte nur fünf Sekunden Wartezeit.
+            if (!ElevatedRestart.IsElevated)
+            {
+                s.BitLockerStatus = en ? "Not available (admin rights required)" : "Nicht verfügbar (Adminrechte nötig)";
+                return;
+            }
+
             try
             {
                 using var bl = CreateWmiSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption",

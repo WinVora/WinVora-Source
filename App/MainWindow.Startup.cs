@@ -78,11 +78,10 @@ namespace WinVora
 
             await LoadInitialDataAsync();
 
-            // Nach der Startoptimierung ist WinVora häufig schon nach gut einer
-            // Sekunde fertig. Der Ladebildschirm bleibt mindestens drei Sekunden
-            // sichtbar, damit Logo, Animation und Abschlusszustand nicht nur
-            // kurz aufblitzen. Langsame Starts werden dadurch nicht verlängert.
-            TimeSpan minimumStartupOverlayTime = TimeSpan.FromSeconds(3);
+            // Die Startdaten sind meist sofort da. Der Ladebildschirm bleibt
+            // trotzdem eine Sekunde sichtbar, damit er nicht nur kurz
+            // aufblitzt. Langsame Starts werden dadurch nicht verlängert.
+            TimeSpan minimumStartupOverlayTime = TimeSpan.FromSeconds(1);
             TimeSpan remainingOverlayTime = minimumStartupOverlayTime - _startupOverlayLifetime.Elapsed;
             if (remainingOverlayTime > TimeSpan.Zero)
             {
