@@ -12,8 +12,8 @@ param(
     [string]$WorkDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) 'WinVora-SelfUpdateTest'),
     [string]$OldVersion = '0.0.1',
     [string]$NewVersion = '0.0.2',
-    [ValidateSet('Success', 'BadChecksum', 'InstallerFails')]
-    [string[]]$Scenario = @('BadChecksum', 'InstallerFails', 'Success'),
+    [ValidateSet('Success', 'BadChecksum', 'InstallerFails', 'Pages')]
+    [string[]]$Scenario = @('BadChecksum', 'InstallerFails', 'Success', 'Pages'),
     [switch]$SkipBuild,
     [string]$ScreenshotDirectory
 )
@@ -315,6 +315,31 @@ function Test-InstallerFails {
         Assert-That ([bool]$message) "the next start explains the failed update: $message"
         Assert-That ((Get-InstalledVersion) -eq $OldVersion) 'the old version still works'
         Save-Screenshot 'installer-fails'
+    }
+    finally { Stop-TestProcess; Stop-Feed $feed }
+}
+
+# Opens every page and window once. Nothing on them is pressed.
+function Test-Pages {
+    $feed = Start-Feed $newInstaller (Get-FileHash -LiteralPath $newInstaller).Hash
+    $env:WINVORA_UPDATE_TEST_FEED = $feed.Url
+    try {
+        $process = Install-OldVersion
+        foreach ($page in 'Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Cleaner',
+            'Changes', 'History', 'Overview', 'Settings', 'Changelog') {
+            $button = Find-Element $process.Id AutomationId "Nav${page}Button"
+            if (-not $button) { throw "FAILED: the sidebar entry for $page is missing" }
+            Invoke-Element $button
+            Start-Sleep -Milliseconds 1200
+            if ($process.HasExited) { throw "FAILED: WinVora closed on page $page" }
+            Save-Screenshot "page-$page"
+        }
+        Assert-That ([bool](Find-TextLike $process.Id '*Wartung*')) 'the settings window is complete'
+        Assert-That ([bool](Find-TextLike $process.Id 'Version 0.8.6')) 'the changelog lists earlier versions'
+        $log = Get-Content -LiteralPath (Join-Path $dataDirectory 'log.txt') -Raw
+        $errors = [regex]::Matches($log, 'FEHLER in (.+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Sort-Object -Unique
+        if ($errors) { Write-Host "  logged: $($errors -join ' | ')" }
+        Assert-That (-not ($errors -match 'UnhandledException|Logiktests')) 'all pages open without a crash'
     }
     finally { Stop-TestProcess; Stop-Feed $feed }
 }
