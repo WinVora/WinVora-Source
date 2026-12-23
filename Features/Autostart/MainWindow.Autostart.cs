@@ -249,6 +249,7 @@ namespace WinVora
                 switch (result)
                 {
                     case StartupToggleResult.Success:
+                        RecordStartupToggle(item, requested);
                         ScheduleDashboardRefresh();
                         ShowInfo(Localization.F(requested ? "Autostart.EnabledMessage" : "Autostart.DisabledMessage", item.Name), InfoBarSeverity.Success);
                         break;
@@ -338,7 +339,7 @@ namespace WinVora
                 Localization.T("Autostart.RemoveMissing"),
                 respectDeleteConfirmationSetting: false);
             if (!confirmed) return;
-            if (!AutostartService.RemoveEntry(new AutostartEntry(item.Name, item.Command, item.Enabled)))
+            if (!RemoveStartupEntryWithUndo(new AutostartEntry(item.Name, item.Command, item.Enabled)))
             {
                 ShowInfo(Localization.T("Autostart.RemoveFailed"), InfoBarSeverity.Error);
                 return;

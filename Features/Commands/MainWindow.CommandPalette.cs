@@ -38,6 +38,7 @@ namespace WinVora
             Page("storage", "\uE8B7", Localization.T("PageTitle.Storage"), "Speicher bereinigen Temp Papierkorb storage cleanup", Clicked(Cleaner_Click));
             Page("changes", "\uE9D2", Localization.T("Nav.Changes"), "Vergleich Unterschiede comparison", Clicked(Changes_Click));
             Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Clicked(History_Click));
+            Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Clicked(Undo_Click));
 
             void Function(string key, string glyph, string de, string english, string keywords, Func<Task> run, string shortcut = "") =>
                 entries.Add(new SearchEntry(key, SearchKind.Function, en ? english : de, glyph, run, Keywords: keywords, Shortcut: shortcut));
@@ -81,6 +82,13 @@ namespace WinVora
             Function("diagnostics", "\uE9D9", "WinVora-Status prüfen", "Check WinVora status", "Diagnose", ShowInternalDiagnosticsAsync);
             Function("support-report", "\uE8A5", "Diagnosebericht erstellen", "Create diagnostic report", "Support Log", () => ExportDiagnosticReportAsync(this));
             Function("pc-report", "\uE9F9", "PC-Bericht erstellen", "Create PC report", "HTML", CreatePcReportAsync);
+            Function("weekly-report", "\uE787", "Wochenbericht ansehen", "View weekly report", "Woche Zusammenfassung Bericht week summary",
+                async () =>
+                {
+                    Changes_Click(this, new RoutedEventArgs());
+                    await Task.Delay(120);
+                    if (_currentPageKey == "Changes") WeeklyReportPanel.StartBringIntoView();
+                });
             Function("transfer-export", "\uE8DE", "PC-Umzug: Umzugsdatei erstellen", "PC transfer: create transfer file", "neuer PC new", () => RunTransferAsync(ExportPcTransferAsync));
             Function("transfer-import", "\uE8B5", "PC-Umzug: Umzugsdatei öffnen", "PC transfer: open transfer file", "neuer PC new", () => RunTransferAsync(ImportPcTransferAsync));
             Function("program-export", "\uE74E", "Programmliste exportieren", "Export program list", "TXT CSV",

@@ -88,7 +88,7 @@ namespace WinVora
             foreach (var button in new[]
             {
                 NavSearchButton, NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton,
+                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavUndoButton,
                 NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton
             })
             {
@@ -164,7 +164,7 @@ namespace WinVora
             foreach (var label in new[]
             {
                 LblNavDashboard, LblNavSystem, LblNavUpdates, LblNavFiles, LblNavUninstall,
-                LblNavChanges, LblNavPerformance, LblNavProcesses, LblNavAutostart, LblNavHistory, LblNavSettings
+                LblNavChanges, LblNavPerformance, LblNavProcesses, LblNavAutostart, LblNavHistory, LblNavUndo, LblNavSettings
             })
                 label.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
 
@@ -195,7 +195,7 @@ namespace WinVora
             foreach (var button in new[]
             {
                 NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavSettingsButton, NavChangelogButton
+                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavUndoButton, NavSettingsButton, NavChangelogButton
             })
             {
                 button.HorizontalContentAlignment = iconOnly
@@ -244,6 +244,7 @@ namespace WinVora
             ToolTipService.SetToolTip(NavProcessesButton, iconOnly ? LblNavProcesses.Text : null);
             ToolTipService.SetToolTip(NavAutostartButton, iconOnly ? LblNavAutostart.Text : null);
             ToolTipService.SetToolTip(NavHistoryButton, iconOnly ? LblNavHistory.Text : null);
+            ToolTipService.SetToolTip(NavUndoButton, iconOnly ? LblNavUndo.Text : null);
             ToolTipService.SetToolTip(NavSettingsButton, iconOnly ? LblNavSettings.Text : null);
             ToolTipService.SetToolTip(NavSearchButton, iconOnly ? $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})" : null);
             ToolTipService.SetToolTip(NavChangelogButton, iconOnly ? $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}" : null);

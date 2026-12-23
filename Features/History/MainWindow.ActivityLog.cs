@@ -24,7 +24,8 @@ namespace WinVora
 {
     public sealed partial class MainWindow
     {
-        private void LogActivity(string iconGlyph, string textDe, string textEn, string result = "Successful")
+        private void LogActivity(string iconGlyph, string textDe, string textEn, string result = "Successful",
+            string? category = null, long? freedBytes = null)
         {
             _settings.ActivityLog.Insert(0, new ActivityLogEntry
             {
@@ -32,7 +33,9 @@ namespace WinVora
                 IconGlyph = iconGlyph,
                 TextDe = textDe,
                 TextEn = textEn,
-                Result = result
+                Result = result,
+                Category = category,
+                FreedBytes = freedBytes
             });
 
             // Genug Historie für Diagnose und Filter behalten, ohne die

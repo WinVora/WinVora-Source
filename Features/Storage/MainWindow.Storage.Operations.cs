@@ -160,7 +160,8 @@ namespace WinVora
                 LogActivity("\uE74D",
                     $"{selected.Count} Bereich(e) bereinigt ({freedDisplay})",
                     $"Cleaned {selected.Count} area(s) ({freedDisplay})",
-                    anyFailure ? "Failed" : "Successful");
+                    anyFailure ? "Failed" : "Successful",
+                    WeeklyReportBuilder.CleanupCategory, totalFreedBytes);
             }
             else
             {

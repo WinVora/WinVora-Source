@@ -10,6 +10,9 @@ namespace WinVora
 {
     internal sealed record AutostartEntry(string Name, string Command, bool Enabled);
 
+    // Befehl so, wie er in der Registrierung steht, also mit nicht aufgelösten Variablen.
+    internal sealed record StoredStartupCommand(string Command, bool Expand);
+
     internal static class AutostartService
     {
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -55,6 +58,34 @@ namespace WinVora
             catch (Exception ex)
             {
                 Logger.LogError($"AutostartService.SetEnabled({entry.Name})", ex);
+                return false;
+            }
+        }
+
+        public static StoredStartupCommand? ReadStored(string name)
+        {
+            foreach (string keyPath in new[] { RunKey, DisabledKey })
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(keyPath);
+                if (key?.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames)?.ToString() is { } command)
+                    return new StoredStartupCommand(command, key.GetValueKind(name) == RegistryValueKind.ExpandString);
+            }
+            return null;
+        }
+
+        // Legt einen entfernten Eintrag wieder an. Ein inzwischen neu vorhandener bleibt unberührt.
+        public static bool Restore(string name, StoredStartupCommand stored, bool enabled)
+        {
+            try
+            {
+                if (ReadStored(name) != null) return false;
+                using var key = Registry.CurrentUser.CreateSubKey(enabled ? RunKey : DisabledKey, writable: true);
+                key.SetValue(name, stored.Command, stored.Expand ? RegistryValueKind.ExpandString : RegistryValueKind.String);
+                return ReadStored(name) != null;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"AutostartService.Restore({name})", ex);
                 return false;
             }
         }

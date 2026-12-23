@@ -31,7 +31,7 @@ namespace WinVora
                         SetWingetCardStatus(item.Package.Id, english ? "Cancelled" : "Abgebrochen", "AppNeutralStatusBrush");
                         break;
                     case WingetUpdateStatus.Unverified:
-                        SetWingetCardStatus(item.Package.Id, english ? "Not confirmed" : "Nicht bestätigt", "AppWarningBrush");
+                        SetWingetCardStatus(item.Package.Id, english ? "Version unchanged" : "Version unverändert", "AppWarningBrush");
                         break;
                 }
             }
@@ -65,7 +65,7 @@ namespace WinVora
                     discovery = await WingetDiscoveryService.GetUpgradesAsync(cancellationToken);
 
                     bool unchangedSuccessfulPackageRemains = results.Any(item =>
-                        item.Result.Status is WingetUpdateStatus.Successful or WingetUpdateStatus.RestartRequired &&
+                        item.Result.Status == WingetUpdateStatus.Successful &&
                         WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.AllPackages));
                     if (!unchangedSuccessfulPackageRemains)
                         break;
@@ -87,17 +87,25 @@ namespace WinVora
                         continue;
 
                     if (!WingetUpdateVerifier.IsStillUnchanged(item.Package, discovery.AllPackages))
+                    {
+                        IneffectiveUpdates.Forget(_settings.IneffectiveUpdates, item.Package.Id);
                         continue;
+                    }
+
+                    bool awaitingRestart = item.Result.Status == WingetUpdateStatus.RestartRequired;
+                    IneffectiveUpdates.Remember(_settings.IneffectiveUpdates, item.Package, awaitingRestart, DateTime.UtcNow);
+                    // Vor dem Neustart ist die alte Version noch kein Fehlschlag.
+                    if (awaitingRestart) continue;
 
                     results[index] = (item.Package, item.Result with
                     {
                         Status = WingetUpdateStatus.Unverified,
                         RestartRequired = false,
                         Message = english
-                            ? "The installer completed successfully, but WinGet still compares different version values. The result could not be confirmed; repeated installation is not recommended."
-                            : "Der Installer wurde erfolgreich beendet, aber WinGet vergleicht weiterhin unterschiedliche Versionswerte. Das Ergebnis konnte nicht bestätigt werden; eine wiederholte Installation wird nicht empfohlen."
+                            ? "The installer finished without an error, but the installed version stayed the same. WinVora will offer this update again only when one of the version numbers changes."
+                            : "Der Installer lief ohne Fehler durch, die installierte Version ist aber gleich geblieben. WinVora bietet dieses Update erst wieder an, wenn sich eine der Versionsnummern ändert."
                     });
-                    Logger.Log($"Update-Nachprüfung nicht eindeutig: {item.Package.Name} [{item.Package.Id}] wird weiterhin mit unveränderter installierter Version angeboten.");
+                    Logger.Log($"Update ohne Wirkung: {item.Package.Name} [{item.Package.Id}] bleibt bei Version {item.Package.Version}.");
                 }
             }
             catch (OperationCanceledException)
@@ -122,7 +130,7 @@ namespace WinVora
                 WingetUpdateStatus.Successful => "Erfolgreich",
                 WingetUpdateStatus.RestartRequired => "Neustart erforderlich",
                 WingetUpdateStatus.Cancelled => "Abgebrochen",
-                WingetUpdateStatus.Unverified => "Nicht bestätigt",
+                WingetUpdateStatus.Unverified => "Version unverändert",
                 _ => "Fehlgeschlagen"
             };
             string resultEn = result.Status switch
@@ -130,7 +138,7 @@ namespace WinVora
                 WingetUpdateStatus.Successful => "Successful",
                 WingetUpdateStatus.RestartRequired => "Restart required",
                 WingetUpdateStatus.Cancelled => "Cancelled",
-                WingetUpdateStatus.Unverified => "Not confirmed",
+                WingetUpdateStatus.Unverified => "Version unchanged",
                 _ => "Failed"
             };
 
@@ -168,8 +176,8 @@ namespace WinVora
             int unverified = results.Count(item => item.Result.Status == WingetUpdateStatus.Unverified);
             string detailLines = string.Join("\n", results.Select(item =>
                 $"{item.Package.Name}: {item.Package.Version} → {item.Package.Available} · {item.Result.Status} · {item.Result.Message}"));
-            string summaryDe = $"{successful} erfolgreich · {failed} fehlgeschlagen · {unverified} nicht bestätigt · {cancelled} abgebrochen · {restart} Neustart";
-            string summaryEn = $"{successful} successful · {failed} failed · {unverified} not confirmed · {cancelled} cancelled · {restart} restart";
+            string summaryDe = $"{successful} erfolgreich · {failed} fehlgeschlagen · {unverified} unverändert · {cancelled} abgebrochen · {restart} Neustart";
+            string summaryEn = $"{successful} successful · {failed} failed · {unverified} unchanged · {cancelled} cancelled · {restart} restart";
 
             _settings.ActivityLog.Insert(0, new ActivityLogEntry
             {
@@ -223,7 +231,7 @@ namespace WinVora
             AddSummary(en ? $"{successful} successful" : $"{successful} erfolgreich", "AppSuccessBrush");
             if (failed > 0) AddSummary(en ? $"{failed} failed" : $"{failed} fehlgeschlagen", "AppErrorBrush");
             if (restartRequired > 0) AddSummary(en ? $"{restartRequired} restart" : $"{restartRequired} Neustart", "AppWarningBrush");
-            if (unverified > 0) AddSummary(en ? $"{unverified} not confirmed" : $"{unverified} nicht bestätigt", "AppWarningBrush");
+            if (unverified > 0) AddSummary(en ? $"{unverified} unchanged" : $"{unverified} unverändert", "AppWarningBrush");
             if (cancelled > 0) AddSummary(en ? $"{cancelled} cancelled" : $"{cancelled} abgebrochen", "AppNeutralStatusBrush");
             panel.Children.Add(new Border
             {
@@ -237,8 +245,8 @@ namespace WinVora
                 panel.Children.Add(new TextBlock
                 {
                     Text = en
-                        ? "Not confirmed means the installer finished, but WinGet still reports the previous version. WinVora does not repeat the installation automatically."
-                        : "Nicht bestätigt bedeutet: Der Installer wurde beendet, WinGet meldet aber weiterhin die vorherige Version. WinVora wiederholt die Installation nicht automatisch.",
+                        ? "Unchanged means the installer finished, but the program still has its previous version. WinVora does not keep retrying such an update. You can find it at the end of the Updates page."
+                        : "Unverändert bedeutet: Der Installer wurde beendet, das Programm hat aber weiterhin die vorherige Version. WinVora versucht ein solches Update nicht immer wieder. Du findest es am Ende der Updates-Seite.",
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
@@ -343,10 +351,14 @@ namespace WinVora
                             _incomparablePackages = discovery.IncomparablePackages;
                             _wingetColumns = discovery.Columns;
                             verifyButton.Content = unchanged
-                                ? (en ? "Still not confirmed" : "Weiterhin nicht bestätigt")
+                                ? (en ? "Still unchanged" : "Weiterhin unverändert")
                                 : (en ? "✓ Version confirmed" : "✓ Version bestätigt");
                             if (!unchanged)
+                            {
+                                IneffectiveUpdates.Forget(_settings.IneffectiveUpdates, item.Package.Id);
+                                _settings.Save();
                                 SetWingetCardStatus(item.Package.Id, en ? "✓ Installed" : "✓ Installiert", "AppSuccessBrush");
+                            }
                         }
                         catch (Exception ex)
                         {

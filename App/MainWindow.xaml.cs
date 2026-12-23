@@ -121,6 +121,7 @@ namespace WinVora
                 // steht im Protokoll und die App bleibt praktisch testbar.
                 Logger.LogError("Interne Logiktests", ex);
             }
+            SetupChangeTracking();
             SetupSystemInfoCopyButtons();
             SetupCompactTooltips();
             SetupCaretScrolling();

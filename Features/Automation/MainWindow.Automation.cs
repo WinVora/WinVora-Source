@@ -68,6 +68,7 @@ namespace WinVora
             var german = new List<string>();
             var english = new List<string>();
             bool failed = false;
+            long? freedBytes = null;
 
             if (_settings.AutomationCheckUpdates)
             {
@@ -104,7 +105,11 @@ namespace WinVora
                     string size = StorageService.FormatBytes(result.FreedBytes);
                     german.Add($"{result.DeletedFiles} alte temporäre Dateien entfernt ({size})");
                     english.Add($"{result.DeletedFiles} old temporary files removed ({size})");
-                    if (result.DeletedFiles > 0) _settings.LastCleanupUtc = DateTime.UtcNow;
+                    if (result.DeletedFiles > 0)
+                    {
+                        _settings.LastCleanupUtc = DateTime.UtcNow;
+                        freedBytes = result.FreedBytes;
+                    }
                 }
                 finally { _storageOperations.CompleteDelete(); }
             }
@@ -123,7 +128,8 @@ namespace WinVora
             LogActivity("\uE823",
                 $"Automatik: {string.Join(", ", german)}",
                 $"Automation: {string.Join(", ", english)}",
-                failed ? "Failed" : "Successful");
+                failed ? "Failed" : "Successful",
+                freedBytes.HasValue ? WeeklyReportBuilder.CleanupCategory : null, freedBytes);
             if (_currentPageKey == "History") RenderHistoryPage();
             bool en = Localization.CurrentLanguage == "en";
             string text = string.Join(", ", en ? english : german);

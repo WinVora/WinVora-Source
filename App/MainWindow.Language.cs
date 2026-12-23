@@ -36,6 +36,7 @@ namespace WinVora
             LblNavFiles.Text = Localization.T("Nav.Files");
             LblNavUninstall.Text = Localization.T("Nav.Uninstall");
             LblNavHistory.Text = Localization.T("Nav.History");
+            LblNavUndo.Text = Localization.T("Nav.Undo");
             LblNavAutostart.Text = "Autostart";
             LblNavChanges.Text = Localization.T("Nav.Changes");
             LblNavPerformance.Text = Localization.T("Nav.Performance");
@@ -302,6 +303,14 @@ namespace WinVora
             else if (_currentPageKey == "Autostart")
             {
                 _ = ObserveBackgroundTaskAsync(RenderAutostartPageAsync(), "Autostart in neuer Sprache anzeigen");
+            }
+            else if (_currentPageKey == "Undo")
+            {
+                _ = ObserveBackgroundTaskAsync(RenderUndoPageAsync(), "Rückgängig in neuer Sprache anzeigen");
+            }
+            else if (_currentPageKey == "Changes")
+            {
+                RenderPcChanges();
             }
         }
     }

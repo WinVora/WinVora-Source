@@ -180,6 +180,9 @@
                         <Button x:Name="NavHistoryButton" Click="History_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="17"/><TextBlock x:Name="LblNavHistory" Text="Verlauf" VerticalAlignment="Center"/></StackPanel>
                         </Button>
+                        <Button x:Name="NavUndoButton" Click="Undo_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7A7;" FontSize="17"/><TextBlock x:Name="LblNavUndo" Text="Rückgängig" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
                     </StackPanel>
                     </Grid>
                 </ScrollViewer>
@@ -1259,6 +1262,10 @@
                             <StackPanel x:Name="AutostartListPanel" Spacing="10"/>
                         </StackPanel>
 
+                        <StackPanel x:Name="UndoPanel" Visibility="Collapsed">
+                            <StackPanel x:Name="UndoListPanel" Spacing="12"/>
+                        </StackPanel>
+
                         <StackPanel x:Name="ChangesPanel" Spacing="18" Visibility="Collapsed">
                             <Border CornerRadius="18" Padding="24" local:SoftEdge.Kind="Card" Background="{StaticResource AppAccentOverlay10}">
                                 <Grid ColumnSpacing="16">
@@ -1275,6 +1282,7 @@
                             <Grid x:Name="ChangesSummaryPanel" ColumnSpacing="12" RowSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             </Grid>
+                            <StackPanel x:Name="WeeklyReportPanel" Spacing="12" Margin="0,8,0,0"/>
                             <Grid Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Spacing="4">

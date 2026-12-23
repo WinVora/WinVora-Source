@@ -217,7 +217,7 @@ namespace WinVora
                         WingetUpdateStatus.Successful => en ? "✓ Installed" : "✓ Installiert",
                         WingetUpdateStatus.RestartRequired => en ? "Restart required" : "Neustart erforderlich",
                         WingetUpdateStatus.Cancelled => en ? "Cancelled" : "Abgebrochen",
-                        WingetUpdateStatus.Unverified => en ? "Not confirmed" : "Nicht bestätigt",
+                        WingetUpdateStatus.Unverified => en ? "Version unchanged" : "Version unverändert",
                         _ => en ? "Failed" : "Fehlgeschlagen"
                     },
                     result.Status switch
@@ -276,7 +276,7 @@ namespace WinVora
                 : failedCount > 0
                     ? (en ? $"Finished with {failedCount} error(s)." : $"Mit {failedCount} Fehler(n) beendet.")
                     : cancelledCount > 0 || unverifiedCount > 0
-                        ? (en ? "Finished. Not every update was installed or confirmed." : "Beendet. Nicht jedes Update wurde installiert oder bestätigt.")
+                        ? (en ? "Finished. Not every update took effect." : "Beendet. Nicht jedes Update hat gewirkt.")
                         : install != null
                             ? (en ? "All selected programs were installed." : "Alle ausgewählten Programme wurden installiert.")
                             : (en ? "All selected updates were installed." : "Alle ausgewählten Updates wurden installiert.");

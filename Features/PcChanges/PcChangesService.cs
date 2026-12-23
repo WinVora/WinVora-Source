@@ -40,7 +40,7 @@ namespace WinVora
     {
         private static string SnapshotPath => AppDataPaths.File("pc-state.json");
 
-        public static async Task<(PcStateSnapshot Current, PcChangeSummary Summary)> CaptureAndCompareAsync(
+        public static async Task<(PcStateSnapshot Current, PcChangeSummary Summary, IReadOnlyList<PcStateSnapshot> History)> CaptureAndCompareAsync(
             IReadOnlyCollection<InstalledProgram> installedPrograms,
             CancellationToken cancellationToken,
             IReadOnlyCollection<string>? customWatchedFolders = null,
@@ -50,7 +50,7 @@ namespace WinVora
             PcStateSnapshot? previous = Load();
             var summary = Compare(previous, current, growthWarningBytes);
             Save(current);
-            return (current, summary);
+            return (current, summary, PcStateHistory.Update(previous, current));
         }
 
         internal static PcChangeSummary Compare(PcStateSnapshot? previous, PcStateSnapshot current,

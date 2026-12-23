@@ -20,6 +20,8 @@ namespace WinVora
                     () => PcChangesService.CaptureAndCompareAsync(_installedPrograms, _startupCancellation.Token,
                         _settings.WatchedFolders, _settings.StorageGrowthWarningBytes));
                 _pcChangeSummary = result.Summary;
+                _pcCurrentState = result.Current;
+                _pcStateHistory = result.History;
                 RenderPcChanges();
                 if (result.Summary.StorageGrowth.Count > 0)
                 {
@@ -47,6 +49,7 @@ namespace WinVora
             bool en = Localization.CurrentLanguage == "en";
             ChangesSummaryPanel.Children.Clear();
             StorageGrowthPanel.Children.Clear();
+            RenderWeeklyReport();
             var summary = _pcChangeSummary;
             if (summary == null || !summary.HasBaseline)
             {

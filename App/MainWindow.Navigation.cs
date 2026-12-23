@@ -102,6 +102,7 @@ namespace WinVora
                 (NavPerformanceButton, "Performance"),
                 (NavProcessesButton, "Processes"),
                 (NavHistoryButton, "History"),
+                (NavUndoButton, "Undo"),
                 (NavAutostartButton, "Autostart"),
             };
 
@@ -124,6 +125,7 @@ namespace WinVora
             "Storage" => Localization.T("PageTitle.Storage"),
             "Uninstall" => Localization.T("PageTitle.Uninstall"),
             "History" => Localization.CurrentLanguage == "en" ? "History" : "Verlauf",
+            "Undo" => Localization.T("Nav.Undo"),
             "Autostart" => "Autostart",
             "Changes" => Localization.CurrentLanguage == "en" ? "Changes" : "Veränderungen",
             "Performance" => Localization.T("PageTitle.Performance"),
@@ -136,6 +138,7 @@ namespace WinVora
         {
             "Übersicht" => Localization.T("PageHint.Dashboard"),
             "Changes" => Localization.T("PageHint.Changes"),
+            "Undo" => Localization.T("PageHint.Undo"),
             "Performance" => Localization.T("PageHint.Performance"),
             "Processes" => Localization.T("PageHint.Processes"),
             "Autostart" => Localization.T("Autostart.Intro"),
@@ -171,6 +174,7 @@ namespace WinVora
             UninstallPanel.Visibility = title == "Uninstall" ? Visibility.Visible : Visibility.Collapsed;
             HistoryPanel.Visibility = title == "History" ? Visibility.Visible : Visibility.Collapsed;
             AutostartPanel.Visibility = title == "Autostart" ? Visibility.Visible : Visibility.Collapsed;
+            UndoPanel.Visibility = title == "Undo" ? Visibility.Visible : Visibility.Collapsed;
             ChangesPanel.Visibility = title == "Changes" ? Visibility.Visible : Visibility.Collapsed;
             PerformancePanel.Visibility = title == "Performance" ? Visibility.Visible : Visibility.Collapsed;
             ProcessesPanel.Visibility = title == "Processes" ? Visibility.Visible : Visibility.Collapsed;
@@ -208,6 +212,7 @@ namespace WinVora
                 "History" => HistoryPanel,
                 "Autostart" => AutostartPanel,
                 "Changes" => ChangesPanel,
+                "Undo" => UndoPanel,
                 "Performance" => PerformancePanel,
                 "Processes" => ProcessesPanel,
                 _ => null
@@ -298,7 +303,7 @@ namespace WinVora
                 (NavOverviewButton, LblNavDashboard), (NavUpdatesButton, LblNavUpdates), (NavUninstallButton, LblNavUninstall),
                 (NavAutostartButton, LblNavAutostart), (NavSystemButton, LblNavSystem), (NavPerformanceButton, LblNavPerformance),
                 (NavProcessesButton, LblNavProcesses), (NavCleanerButton, LblNavFiles), (NavChangesButton, LblNavChanges),
-                (NavHistoryButton, LblNavHistory), (NavContactButton, LblNavContact)
+                (NavHistoryButton, LblNavHistory), (NavUndoButton, LblNavUndo), (NavContactButton, LblNavContact)
             })
                 AutomationProperties.SetName(button, label.Text);
             AutomationProperties.SetName(NavKofiButton, Localization.T("Nav.Kofi"));

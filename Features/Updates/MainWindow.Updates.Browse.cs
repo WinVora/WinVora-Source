@@ -313,7 +313,7 @@ namespace WinVora
             if (_currentPageKey == "Updates") RenderWingetPackages(_cachedPackages);
         }
 
-        // Anzahl der angebotenen Updates ohne zurückgestellte und ignorierte.
+        // Anzahl der angebotenen Updates ohne zurückgestellte, ignorierte und wirkungslose.
         // null bedeutet: Es liegt noch kein erfolgreiches Prüfergebnis vor.
         private int? GetVisibleUpdateCount()
         {
@@ -324,7 +324,8 @@ namespace WinVora
                 .Select(entry => entry.PackageId)
                 .Concat(_settings.IgnoredUpdateIds)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return _cachedPackages.Count(package => !hiddenIds.Contains(package.Id));
+            return _cachedPackages.Count(package => !hiddenIds.Contains(package.Id) &&
+                IneffectiveUpdates.Find(_settings.IneffectiveUpdates, package) == null);
         }
 
     }

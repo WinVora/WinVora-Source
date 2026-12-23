@@ -12,6 +12,16 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Neue Funktionen: WinVora erkennt Updates, nach denen die Version gleich bleibt, sagt dir das und bietet sie nicht immer wieder an\n" +
+                "• Neue Funktionen: Auf der Seite Rückgängig siehst du Änderungen an Autostart und Einstellungen und kannst sie zurücknehmen\n" +
+                "• Neue Funktionen: Der Wochenbericht unter Veränderungen zeigt, was aktualisiert und bereinigt wurde und was sich am PC geändert hat\n" +
+                "• Bugfixes: Ein Update, das noch auf einen Windows-Neustart wartet, gilt nicht mehr als unbestätigt",
+                "• New features: WinVora recognizes updates that leave the version unchanged, tells you and no longer offers them over and over\n" +
+                "• New features: The Undo page lists changes to startup and settings and lets you take them back\n" +
+                "• New features: The weekly report under Changes shows what was updated and cleaned and what changed on the PC\n" +
+                "• Bug fixes: An update that is still waiting for a Windows restart no longer counts as unconfirmed"),
+            new(
+                "Version 0.8.7-beta.1",
                 "• Verbesserungen: Nach einem WinVora-Update sagt dir WinVora beim nächsten Start, ob es geklappt hat\n" +
                 "• Verbesserungen: Lehnst du die Windows-Abfrage beim Update ab, erklärt WinVora das verständlich\n" +
                 "• Verbesserungen: Der Installer wird direkt vor dem Start noch einmal auf Veränderungen geprüft\n" +

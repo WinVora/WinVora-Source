@@ -233,6 +233,16 @@ function Install-OldVersion {
     '{ "HasChosenLanguage": true, "IntroductionDone": true, "ShowSensorHint": false }' |
         Set-Content -LiteralPath (Join-Path $dataDirectory 'settings.json')
     '' | Set-Content -LiteralPath (Join-Path $dataDirectory '.legacy-maintenance-task-cleaned-v1')
+    # Sample data for the Undo page and the weekly report. The startup entry is only shown, never restored.
+    $earlier = [DateTime]::UtcNow.AddDays(-3).ToString('o')
+    ConvertTo-Json @(
+        @{ TimestampUtc = $earlier; Kind = 0; Target = 'NotifyRestartRequired'; Name = 'NotifyRestartRequired'; OldValue = 'false'; NewValue = 'true' }
+        @{ TimestampUtc = $earlier; Kind = 2; Target = 'WinVora Selbsttest Beispiel'; Name = 'WinVora Selbsttest Beispiel'; OldValue = 'C:\gibt-es-nicht.exe' }
+    ) | Set-Content -LiteralPath (Join-Path $dataDirectory 'changes.json')
+    ConvertTo-Json @(@{
+        CapturedUtc = $earlier; Programs = @{ 'Altes Beispielprogramm|WinVora' = '1.0' }
+        StartupEntries = @('Alter Beispieleintrag|C:\gibt-es-nicht.exe'); DriveFreeBytes = @{ 'C:\' = 1GB }; WatchedFolderBytes = @{}
+    }) -Depth 4 -AsArray | Set-Content -LiteralPath (Join-Path $dataDirectory 'pc-history.json')
     Invoke-Setup (Join-Path $installerDirectory "WinVora-Setup-$OldVersion.exe") "/DIR=`"$installDirectory`""
     # The installer starts WinVora when it finishes.
     Wait-Until 'the installer to start WinVora' 30 { Get-TestProcess } | Out-Null
@@ -319,20 +329,33 @@ function Test-InstallerFails {
     finally { Stop-TestProcess; Stop-Feed $feed }
 }
 
-# Opens every page and window once. Nothing on them is pressed.
+# Opens every page and window once. The only thing pressed on them is one undo button.
 function Test-Pages {
     $feed = Start-Feed $newInstaller (Get-FileHash -LiteralPath $newInstaller).Hash
     $env:WINVORA_UPDATE_TEST_FEED = $feed.Url
     try {
         $process = Install-OldVersion
         foreach ($page in 'Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Cleaner',
-            'Changes', 'History', 'Overview', 'Settings', 'Changelog') {
+            'Changes', 'History', 'Undo', 'Overview', 'Settings', 'Changelog') {
             $button = Find-Element $process.Id AutomationId "Nav${page}Button"
             if (-not $button) { throw "FAILED: the sidebar entry for $page is missing" }
             Invoke-Element $button
             Start-Sleep -Milliseconds 1200
             if ($process.HasExited) { throw "FAILED: WinVora closed on page $page" }
             Save-Screenshot "page-$page"
+            if ($page -eq 'Changes') {
+                Wait-Until 'the weekly report to compare with an earlier day' 60 { Find-TextLike $process.Id '*neu · 1 entfernt · *' } | Out-Null
+                Save-Screenshot 'weekly-report'
+            }
+            if ($page -eq 'Undo') {
+                Invoke-Element (Wait-Until 'the undo button' 20 { Find-Element $process.Id Name 'Neustart-Benachrichtigungen zurücknehmen' })
+                Wait-Until 'the setting to be restored' 20 {
+                    (Get-Content -LiteralPath (Join-Path $dataDirectory 'settings.json') -Raw | ConvertFrom-Json).NotifyRestartRequired -eq $false
+                } | Out-Null
+                Wait-Until 'the page to show it' 20 { Find-TextLike $process.Id 'Zurückgenommen' } | Out-Null
+                Assert-That (@(Get-Content -LiteralPath (Join-Path $dataDirectory 'changes.json') -Raw | ConvertFrom-Json).Count -eq 2) 'undoing is not recorded as a new change'
+                Save-Screenshot 'undo-done'
+            }
         }
         Assert-That ([bool](Find-TextLike $process.Id '*Wartung*')) 'the settings window is complete'
         Assert-That ([bool](Find-TextLike $process.Id 'Version 0.8.6')) 'the changelog lists earlier versions'

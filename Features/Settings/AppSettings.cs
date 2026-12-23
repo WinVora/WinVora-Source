@@ -24,6 +24,9 @@ namespace WinVora
         public string? SessionId { get; set; }
         public string? DetailsDe { get; set; }
         public string? DetailsEn { get; set; }
+        // Nur für Einträge, die der Wochenbericht auswertet.
+        public string? Category { get; set; }
+        public long? FreedBytes { get; set; }
     }
 
     public class DeferredUpdateEntry
@@ -112,6 +115,7 @@ namespace WinVora
         public System.Collections.Generic.List<ActivityLogEntry> ActivityLog { get; set; } = new();
         public System.Collections.Generic.List<DeferredUpdateEntry> DeferredUpdates { get; set; } = new();
         public System.Collections.Generic.List<string> IgnoredUpdateIds { get; set; } = new();
+        public System.Collections.Generic.List<IneffectiveUpdateEntry> IneffectiveUpdates { get; set; } = new();
         public System.Collections.Generic.List<string> ElevatedUpdateIds { get; set; } = new();
         public System.Collections.Generic.List<string> ShutdownUpdateIds { get; set; } = new();
         public System.Collections.Generic.List<string> HiddenDashboardCards { get; set; } = new();
@@ -216,6 +220,8 @@ namespace WinVora
                     DashboardCardOrder.Add(key);
             DeferredUpdates ??= new();
             IgnoredUpdateIds ??= new();
+            IneffectiveUpdates ??= new();
+            IneffectiveUpdates.RemoveAll(entry => string.IsNullOrWhiteSpace(entry?.PackageId) || entry.Version == null || entry.Available == null);
             ElevatedUpdateIds ??= new();
             ShutdownUpdateIds ??= new();
             DeferredUpdates.RemoveAll(entry => string.IsNullOrWhiteSpace(entry.PackageId));
@@ -231,10 +237,27 @@ namespace WinVora
 
         public static string GetSettingsFilePath() => SettingsFilePath;
 
-        public void Save() => Store.Save(this);
+        // Meldet jeden Speichervorgang, damit Änderungen auf der Rückgängig-Seite landen.
+        internal static Action<AppSettings>? Saved { get; set; }
+
+        public void Save()
+        {
+            Store.Save(this);
+            NotifySaved();
+        }
 
         // Ersetzt den gespeicherten Stand samt Sicherung, etwa beim Zurücksetzen.
-        internal void SaveAsReplacement() => Store.Replace(this);
+        internal void SaveAsReplacement()
+        {
+            Store.Replace(this);
+            NotifySaved();
+        }
+
+        private void NotifySaved()
+        {
+            try { Saved?.Invoke(this); }
+            catch (Exception ex) { Logger.LogErrorOnce("Geänderte Einstellungen aufzeichnen", ex); }
+        }
 
         internal void SaveCopy(string path)
         {

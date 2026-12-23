@@ -110,7 +110,7 @@ namespace WinVora
                 var statusBrush = (SolidColorBrush)RootGrid.Resources[normalizedResult switch
                 {
                     "Successful" => "AppSuccessBrush",
-                    "RestartRequired" => "AppWarningBrush",
+                    "RestartRequired" or "Unverified" => "AppWarningBrush",
                     "Failed" => "AppErrorBrush",
                     _ => "AppNeutralStatusBrush"
                 }];
@@ -128,6 +128,7 @@ namespace WinVora
                         "RestartRequired" => Localization.CurrentLanguage == "en" ? "Restart required" : "Neustart erforderlich",
                         "Cancelled" => Localization.CurrentLanguage == "en" ? "Cancelled" : "Abgebrochen",
                         "Failed" => Localization.CurrentLanguage == "en" ? "Failed" : "Fehlgeschlagen",
+                        "Unverified" => Localization.T("Update.IneffectiveBadge"),
                         _ => Localization.CurrentLanguage == "en" ? "Information" : "Information"
                     };
                     var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };

@@ -16,8 +16,8 @@ namespace WinVora
         {
             bool en = Localization.CurrentLanguage == "en";
             string body = en
-                ? $"Successful: {successful} · Failed: {failed} · Not confirmed: {unverified} · Cancelled: {cancelled} · Restart required: {restartRequired}"
-                : $"Erfolgreich: {successful} · Fehlgeschlagen: {failed} · Nicht bestätigt: {unverified} · Abgebrochen: {cancelled} · Neustart erforderlich: {restartRequired}";
+                ? $"Successful: {successful} · Failed: {failed} · Unchanged: {unverified} · Cancelled: {cancelled} · Restart required: {restartRequired}"
+                : $"Erfolgreich: {successful} · Fehlgeschlagen: {failed} · Unverändert: {unverified} · Abgebrochen: {cancelled} · Neustart erforderlich: {restartRequired}";
 
             return Show(en ? "WinVora updates completed" : "WinVora-Updates abgeschlossen", body);
         }

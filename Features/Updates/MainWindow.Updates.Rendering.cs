@@ -32,6 +32,11 @@ namespace WinVora
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             int hiddenCount = packages.Count(package => hiddenIds.Contains(package.Id));
             packages = packages.Where(package => !hiddenIds.Contains(package.Id)).ToList();
+            IneffectiveUpdates.Prune(_settings.IneffectiveUpdates, allPackages);
+            var ineffective = packages
+                .Select(package => (Package: package, Entry: IneffectiveUpdates.Find(_settings.IneffectiveUpdates, package)))
+                .Where(item => item.Entry != null).ToList();
+            packages = packages.Except(ineffective.Select(item => item.Package)).ToList();
             _settings.Save();
 
             if (hiddenCount > 0)
@@ -102,7 +107,9 @@ namespace WinVora
 
             if (packages.Count == 0)
             {
-                PageSubtitle.Text = en ? "No updates available" : "Keine Updates verfügbar";
+                PageSubtitle.Text = ineffective.Count > 0
+                    ? Localization.T("Update.NoOther")
+                    : en ? "No updates available" : "Keine Updates verfügbar";
                 HealthUpdatesText.Text = Localization.T("Common.None");
                 UpdateDashboardStatusSummary();
                 _wingetSelectAllState = false;
@@ -110,10 +117,11 @@ namespace WinVora
 
                 ContentArea.Children.Add(MakeEmptyState(
                     "\uE895",
-                    en ? "Everything is up to date" : "Alles ist aktuell",
-                    en ? "No program updates were found." : "Es wurden keine Programm-Updates gefunden.",
+                    ineffective.Count > 0 ? Localization.T("Update.NoOther") : en ? "Everything is up to date" : "Alles ist aktuell",
+                    ineffective.Count > 0 ? Localization.T("Update.NoOtherHint") : en ? "No program updates were found." : "Es wurden keine Programm-Updates gefunden.",
                     en ? "Check again" : "Erneut prüfen",
                     async () => await LoadWinget(forceRefresh: true)));
+                AddIneffectiveUpdates(ineffective);
                 AddIncomparableVersionNotes();
                 return;
             }
@@ -260,6 +268,7 @@ namespace WinVora
                 Localization.T("Search.NoUpdates"), Localization.T("Search.TryOther"));
             _wingetNoResultsText.Visibility = Visibility.Collapsed;
             ContentArea.Children.Add(_wingetNoResultsText);
+            AddIneffectiveUpdates(ineffective);
             AddIncomparableVersionNotes();
             ListGroup.Refresh(ContentArea);
             UpdateWingetSelectionButton();
@@ -272,6 +281,46 @@ namespace WinVora
             // Programme (es werden nur Updates aufgelistet) - wir suchen sie anhand
             // des Namens in der Registry und extrahieren ihr echtes Icon.
             _ = LoadWingetIconsInBackground(_wingetRows.ToList());
+        }
+
+        // Updates, nach denen die Version gleich blieb, stehen getrennt und werden
+        // weder vorausgewählt noch mitgezählt.
+        private void AddIneffectiveUpdates(IReadOnlyList<(WingetPackage Package, IneffectiveUpdateEntry? Entry)> updates)
+        {
+            if (updates.Count == 0) return;
+            ContentArea.Children.Add(new TextBlock
+            {
+                Text = Localization.T("Update.IneffectiveTitle"),
+                FontSize = 17,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(2, 20, 0, 8)
+            });
+            DateTime windowsStartedUtc = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
+            foreach (var (package, entry) in updates)
+            {
+                bool waiting = IneffectiveUpdates.IsWaitingForRestart(entry!, windowsStartedUtc);
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                actions.Children.Add(CommonUiBuilder.CreateStatusBadge(
+                    Localization.T(waiting ? "Update.WaitingBadge" : "Update.IneffectiveBadge"), warning: true, RootGrid.Resources));
+                var offerAgain = new Button { Content = Localization.T("Update.OfferAgain") };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(offerAgain, Localization.F("Update.OfferAgainFor", package.Name));
+                offerAgain.Click += (_, __) =>
+                {
+                    if (_isUpdatingWinget || _isLoadingWinget) return;
+                    IneffectiveUpdates.Forget(_settings.IneffectiveUpdates, package.Id);
+                    _settings.Save();
+                    if (_cachedPackages != null) RenderWingetPackagesPreservingState(_cachedPackages);
+                };
+                actions.Children.Add(offerAgain);
+                ContentArea.Children.Add(new ToolkitControls.SettingsCard
+                {
+                    Header = package.Name,
+                    Description = Localization.F(waiting ? "Update.WaitingDescription" : "Update.IneffectiveDescription",
+                        package.Version, package.Available, entry!.RecordedUtc.ToLocalTime().ToString("g")),
+                    HeaderIcon = new FontIcon { Glyph = waiting ? "\uE777" : "\uE7BA" },
+                    Content = actions
+                });
+            }
         }
 
         // Diese Programme stehen nicht in der Liste, sollen aber nicht wortlos fehlen.

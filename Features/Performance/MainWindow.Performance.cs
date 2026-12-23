@@ -234,7 +234,7 @@ namespace WinVora
                     respectDeleteConfirmationSetting: false);
                 if (!confirmed) return;
 
-                if (AutostartService.RemoveEntry(startupEntry))
+                if (RemoveStartupEntryWithUndo(startupEntry))
                 {
                     ShowInfo(Localization.F("Performance.RemoveStartupSuccess", startupEntry.Name));
                     await AnalyzePerformanceAsync();
