@@ -27,6 +27,12 @@ namespace WinVora
         public StorageActionType ActionType { get; set; } = StorageActionType.Folder;
         public bool RequiresAdmin { get; set; } = false;
 
+        // Eigene Dateien, Fehlerberichte oder der Weg zurück zur alten Windows-Version.
+        // „Alle auswählen“ und „PC pflegen“ lassen diese Bereiche aus.
+        public bool NeedsCare => Key is "recycle_bin" or "prefetch" or "minidump" or "crash_dumps" or "logs" or "setup_logs"
+            or "upgrade_logs" or "old_install_files";
+        public bool IsReset => ActionType is StorageActionType.DnsFlush or StorageActionType.StoreCacheReset;
+
         public long SizeBytes { get; set; }
         public string SizeDisplay { get; set; } = "Wird berechnet...";
     }
@@ -40,17 +46,9 @@ namespace WinVora
             string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
             string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             string systemDrive = Path.GetPathRoot(windows) ?? "C:\\";
-            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
             return new List<StorageCategory>
             {
-                new StorageCategory
-                {
-                    Key = "downloads",
-                    Name = "Downloads",
-                    Description = Localization.T("Storage.FilesInYourDownloadsFolder"),
-                    Paths = new[] { downloads }
-                },
                 new StorageCategory
                 {
                     Key = "user_temp",
@@ -61,7 +59,7 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "windows_temp",
-                    Name = "Windows Temp",
+                    Name = Localization.T("Storage.Name.WindowsTemp"),
                     Description = Localization.T("Storage.TemporarySystemFilesFromWindows"),
                     Paths = new[] { Path.Combine(windows, "Temp") },
                     RequiresAdmin = true
@@ -84,14 +82,14 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "dx_shader_cache",
-                    Name = "DirectX Shader Cache",
+                    Name = Localization.T("Storage.Name.Shaders"),
                     Description = Localization.T("Storage.CachedGraphicsShaders"),
                     Paths = new[] { Path.Combine(localAppData, "D3DSCache") }
                 },
                 new StorageCategory
                 {
                     Key = "update_cache",
-                    Name = "Windows Update Cache",
+                    Name = Localization.T("Storage.Name.UpdateCache"),
                     Description = Localization.T("Storage.DownloadedUpdateFilesIncludingOld"),
                     Paths = new[] { Path.Combine(windows, "SoftwareDistribution", "Download") },
                     RequiresAdmin = true
@@ -114,7 +112,7 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "wer",
-                    Name = "Windows Error Reporting",
+                    Name = Localization.T("Storage.Name.ErrorReports"),
                     Description = Localization.T("Storage.CrashReportsSentToMicrosoft"),
                     Paths = new[] { Path.Combine(programData, "Microsoft", "Windows", "WER") },
                     RequiresAdmin = true
@@ -130,14 +128,14 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "crash_dumps",
-                    Name = "Crash Dumps",
+                    Name = Localization.T("Storage.Name.CrashDumps"),
                     Description = Localization.T("Storage.FullCrashMemoryDumpsFrom"),
                     Paths = new[] { Path.Combine(localAppData, "CrashDumps") }
                 },
                 new StorageCategory
                 {
                     Key = "thumbnail_cache",
-                    Name = "Thumbnail Cache",
+                    Name = Localization.T("Storage.Name.Thumbnails"),
                     Description = Localization.T("Storage.CachedThumbnailPreviewsFromExplorer"),
                     Paths = new[] { Path.Combine(localAppData, "Microsoft", "Windows", "Explorer") },
                     FilePattern = "thumbcache_*.db"
@@ -145,18 +143,14 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "browser_cache",
-                    Name = "Browser Cache",
+                    Name = Localization.T("Storage.Name.BrowserCache"),
                     Description = Localization.T("Storage.CacheFromChromeAndEdge"),
-                    Paths = new[]
-                    {
-                        Path.Combine(localAppData, "Google", "Chrome", "User Data", "Default", "Cache"),
-                        Path.Combine(localAppData, "Microsoft", "Edge", "User Data", "Default", "Cache")
-                    }
+                    Paths = GetBrowserCachePaths(localAppData)
                 },
                 new StorageCategory
                 {
                     Key = "logs",
-                    Name = "Logs",
+                    Name = Localization.T("Storage.Name.Logs"),
                     Description = Localization.T("Storage.GeneralWindowsLogFiles"),
                     Paths = new[] { Path.Combine(windows, "Logs") },
                     RequiresAdmin = true
@@ -164,7 +158,7 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "setup_logs",
-                    Name = "Setup Logs",
+                    Name = Localization.T("Storage.Name.SetupLogs"),
                     Description = Localization.T("Storage.LogsFromWindowsSetupAnd"),
                     Paths = new[] { Path.Combine(windows, "Panther") },
                     RequiresAdmin = true
@@ -180,28 +174,28 @@ namespace WinVora
                 new StorageCategory
                 {
                     Key = "inet_cache",
-                    Name = "Temporary Internet Files",
+                    Name = Localization.T("Storage.Name.InternetFiles"),
                     Description = Localization.T("Storage.CachedWebContentFromInternet"),
                     Paths = new[] { Path.Combine(localAppData, "Microsoft", "Windows", "INetCache") }
                 },
                 new StorageCategory
                 {
                     Key = "store_cache",
-                    Name = "Microsoft Store Cache",
+                    Name = Localization.T("Storage.Name.StoreCache"),
                     Description = Localization.T("Storage.ResetsMicrosoftStoreCache"),
                     ActionType = StorageActionType.StoreCacheReset
                 },
                 new StorageCategory
                 {
                     Key = "dns_cache",
-                    Name = "DNS Cache",
+                    Name = Localization.T("Storage.Name.DnsCache"),
                     Description = Localization.T("Storage.CachedDNSResolutions"),
                     ActionType = StorageActionType.DnsFlush
                 },
                 new StorageCategory
                 {
                     Key = "upgrade_logs",
-                    Name = "Windows Upgrade Logs",
+                    Name = Localization.T("Storage.Name.UpgradeLogs"),
                     Description = Localization.T("Storage.LogsFromPreviousWindowsFeature"),
                     Paths = new[] { Path.Combine(systemDrive, "$WINDOWS.~BT") },
                     RequiresAdmin = true
@@ -217,9 +211,33 @@ namespace WinVora
             };
         }
 
-        public static async Task<List<StorageCategory>> GetCategoriesWithSizesAsync(CancellationToken cancellationToken = default)
+        // Jedes Browserprofil hat einen eigenen Zwischenspeicher. Cookies und Anmeldungen liegen woanders.
+        internal static string[] GetBrowserCachePaths(string localAppData)
+        {
+            static IEnumerable<string> Profiles(string root, string pattern)
+            {
+                try { return Directory.Exists(root) ? Directory.GetDirectories(root, pattern) : []; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+            }
+
+            string[] chromium =
+            [
+                Path.Combine(localAppData, "Google", "Chrome", "User Data"),
+                Path.Combine(localAppData, "Microsoft", "Edge", "User Data"),
+                Path.Combine(localAppData, "BraveSoftware", "Brave-Browser", "User Data")
+            ];
+            return chromium.SelectMany(root => Profiles(root, "Default").Concat(Profiles(root, "Profile *")))
+                .SelectMany(profile => new[] { Path.Combine(profile, "Cache"), Path.Combine(profile, "Code Cache") })
+                .Concat(Profiles(Path.Combine(localAppData, "Mozilla", "Firefox", "Profiles"), "*")
+                    .Select(profile => Path.Combine(profile, "cache2")))
+                .ToArray();
+        }
+
+        public static async Task<List<StorageCategory>> GetCategoriesWithSizesAsync(
+            CancellationToken cancellationToken = default, params string[] onlyKeys)
         {
             var categories = GetCategoryDefinitions();
+            if (onlyKeys.Length > 0) categories.RemoveAll(category => !onlyKeys.Contains(category.Key));
             using var scanGate = new SemaphoreSlim(3, 3);
             var tasks = categories.Select(async c =>
             {
@@ -237,7 +255,7 @@ namespace WinVora
                             _ => c.Paths.Sum(p => GetDirectorySize(p, c.FilePattern, cancellationToken))
                         };
 
-                        c.SizeDisplay = c.ActionType is StorageActionType.DnsFlush or StorageActionType.StoreCacheReset
+                        c.SizeDisplay = c.IsReset
                             ? Localization.T("Common.Action")
                             : FormatBytes(c.SizeBytes);
                     }, cancellationToken).ConfigureAwait(false);

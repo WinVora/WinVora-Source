@@ -9,7 +9,7 @@ param(
     [string]$WorkDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) 'WinVora-LayoutTest'),
     # Display scale / text size / window size in pixels
     [string[]]$Layout = @('100/100/1920x1032', '125/100/1920x1032', '150/100/1920x1032', '100/150/1920x1032', '150/150/1920x1032', '125/200/1920x1032', '150/100/1280x900'),
-    [string[]]$Page = @('Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Cleaner', 'Changes', 'History', 'Undo', 'Overview'),
+    [string[]]$Page = @('Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Tab:Usage', 'Cleaner', 'Tab:DiskUsage', 'Tab:Duplicates', 'History', 'Tab:Undo', 'Tab:Changes', 'Overview'),
     [int]$TabLimit = 70,
     [switch]$SkipBuild,
     [switch]$SkipKeyboard,
@@ -161,7 +161,19 @@ function Test-Window([System.Diagnostics.Process]$Process, [string]$Where, [IntP
     }
 }
 
+# A tab belongs to the page opened before it.
+function Test-Tab([System.Diagnostics.Process]$Process, [string]$Name, [string]$Where) {
+    $tab = Find-Element $Process.Id AutomationId "PageTab$Name"
+    if (-not $tab -or $tab.Current.IsOffscreen) { Add-Problem "$Where`: tab $Name is missing or not visible"; return }
+    $box = $tab.Current.BoundingRectangle
+    [WinVoraTest.Desk]::Click([int]($box.Left + $box.Width / 2), [int]($box.Top + $box.Height / 2))
+    Start-Sleep -Milliseconds 900
+    $tab = Find-Element $Process.Id AutomationId "PageTab$Name"
+    if (-not $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) { Add-Problem "$Where`: a click on tab $Name does not open it" }
+}
+
 function Test-Mouse([System.Diagnostics.Process]$Process, [string]$Name, [string]$Where) {
+    if ($Name -like 'Tab:*') { Test-Tab $Process $Name.Substring(4) $Where; return }
     $button = Find-Element $Process.Id AutomationId "Nav${Name}Button"
     if (-not $button) { Add-Problem "$Where`: sidebar entry $Name is missing"; return }
     if ($button.Current.IsOffscreen) { $button.SetFocus(); Start-Sleep -Milliseconds 300 }
@@ -200,7 +212,7 @@ function Test-Keyboard([System.Diagnostics.Process]$Process, [string]$Name, [Int
         if ($box.IsEmpty -or $box.Bottom -le $area.Top -or $box.Top -ge $area.Bottom -or $box.Right -gt $area.Right + 1) { Add-Problem "Tab on $Name`: focus is outside the window: $(Get-Describe $info) $box" }
     }
     # The list measures again every two seconds, which must not throw the focus out of it.
-    if ($Name -eq 'Processes' -and @($order -like "Button 'Details: *").Count -lt 30) { Add-Problem 'Tab on Processes: the focus does not get through the live list' }
+    if ($Name -eq 'Processes' -and @($order | Where-Object { $_ -match "^Button '(Details: |\d+ Prozesse zeigen)" }).Count -lt 25) { Add-Problem 'Tab on Processes: the focus does not get through the live list' }
     Write-Host "  Tab order on $Name ($($order.Count) stops): $(($order | Select-Object -First 45) -join ' > ')"
 }
 
@@ -289,6 +301,37 @@ function Open-Page([System.Diagnostics.Process]$Process, [string]$Name) {
     Start-Sleep -Milliseconds 1500
 }
 
+# "PC care" deletes files, so only build machines confirm it.
+function Test-Care([System.Diagnostics.Process]$Process) {
+    if ($env:GITHUB_ACTIONS -ne 'true') { return }
+    $old = Join-Path ([System.IO.Path]::GetTempPath()) 'winvora-care-old.bin'
+    $new = Join-Path ([System.IO.Path]::GetTempPath()) 'winvora-care-new.bin'
+    foreach ($file in $old, $new) { [System.IO.File]::WriteAllBytes($file, [byte[]]::new(5MB)) }
+    [System.IO.File]::SetCreationTimeUtc($old, [DateTime]::UtcNow.AddDays(-30))
+    [System.IO.File]::SetLastWriteTimeUtc($old, [DateTime]::UtcNow.AddDays(-30))
+    Invoke-Element (Find-Element $Process.Id AutomationId DashCareButton)
+    # The search for program updates can take a while on a fresh machine.
+    $start = Wait-Until 'the PC care dialog' 120 { Find-Element $Process.Id AutomationId PrimaryButton }
+    Start-Sleep -Milliseconds 700
+    Save-Screenshot "$label-dialog-care"
+    $window = $automation::FromHandle($Process.MainWindowHandle)
+    Test-English $window 'Dialog care'
+    $boxes = @($window.FindAll('Descendants', [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox)))
+    Write-Host "  PC care offers: $($boxes.Current.Name -join ' | ')"
+    foreach ($box in $boxes | Where-Object { $_.Current.Name -match 'Update|Papierkorb|Recycle' }) {
+        $toggle = $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($box.Current.Name -match 'Papierkorb|Recycle' -and $toggle.Current.ToggleState -eq 'On') { Add-Problem 'care: the recycle bin is ticked from the start' }
+        if ($toggle.Current.ToggleState -eq 'On') { $toggle.Toggle() }
+    }
+    Invoke-Element $start
+    for ($try = 0; $try -lt 60 -and (Test-Path $old); $try++) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Seconds 2
+    Assert-Alive $Process 'PC care'
+    if (Test-Path $old) { Add-Problem 'care: the old temporary file is still there' }
+    if (-not (Test-Path $new)) { Add-Problem 'care: a new temporary file was deleted' }
+    Save-Screenshot "$label-care-done"
+}
+
 function Test-Dialogs([System.Diagnostics.Process]$Process, [string]$Entry) {
     $id = $Process.Id
     # For comparison: the same window closed with its close button
@@ -331,6 +374,8 @@ function Test-Dialogs([System.Diagnostics.Process]$Process, [string]$Entry) {
     }
     Open-Page $Process Overview
     Test-Dialog $Process 'customize' (Find-Element $id AutomationId DashboardCustomizeHeaderButton)
+    Test-Care $Process
+    Open-Page $Process Overview
     # Moving a card rebuilds the rows, the focus has to stay on the same arrow of the same card.
     $opener = Find-Element $id AutomationId DashboardCustomizeHeaderButton
     $opener.SetFocus()
@@ -419,14 +464,14 @@ try {
         foreach ($name in $(if (-not $SkipPages) { $Page })) {
             Test-Mouse $process $name "$entry $name"
             Test-Window $process "$entry $name"
-            Save-Screenshot "$label-$name"
+            Save-Screenshot ("$label-$name" -replace ':', '-')
             if ($entry -eq $Layout[0] -and -not $SkipKeyboard) { Test-Keyboard $process $name }
         }
         if ($Dialogs) { Test-Dialogs $process $entry; Stop-TestProcess; continue }
         if ($entry -eq $Layout[0] -and -not $SkipKeyboard) {
             Invoke-Element (Find-Element $process.Id AutomationId NavOverviewButton)
             Start-Sleep -Milliseconds 800
-            $card = Find-Element $process.Id Name 'Dateibereinigung öffnen'
+            $card = Find-Element $process.Id Name 'Speicher öffnen'
             if ($card) { $card.SetFocus(); Start-Sleep -Milliseconds 200; [WinVoraTest.Desk]::Key(13); Start-Sleep -Milliseconds 900 }
             if (-not (Find-Element $process.Id AutomationId NavCleanerButton).Current.ItemStatus) { Add-Problem 'Enter on the storage card of the dashboard does not open the page' }
         }

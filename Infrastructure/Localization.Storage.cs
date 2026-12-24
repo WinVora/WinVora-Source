@@ -9,40 +9,24 @@ namespace WinVora
             {
                 ["Storage.Never"] = ("noch nie", "never"),
                 ["Storage.JustNow"] = ("gerade eben", "just now"),
-                ["Storage.MinuteAgo"] = ("vor {0} Minute(n)", "{0} minute(s) ago"),
-                ["Storage.HourAgo"] = ("vor {0} Stunde(n)", "{0} hour(s) ago"),
-                ["Storage.DayAgo"] = ("vor {0} Tag(en)", "{0} day(s) ago"),
+                ["Storage.MinuteAgo"] = ("vor {0} Minute", "{0} minute ago"),
+                ["Storage.HourAgo"] = ("vor {0} Stunde", "{0} hour ago"),
+                ["Storage.DayAgo"] = ("vor {0} Tag", "{0} day ago"),
                 ["Storage.AnalyzingStorage"] = ("Speicher wird analysiert...", "Analyzing storage..."),
                 ["Storage.LastCleaned"] = ("Zuletzt bereinigt: {0}", "Last cleaned: {0}"),
-                ["Storage.PotentialStorageGain"] = ("Möglicher Speichergewinn", "Potential storage gain"),
+                ["Storage.PotentialStorageGain"] = ("Ohne Bedenken freizugeben", "Safe to free up"),
                 ["Storage.CleanupWasCancelled"] = ("Die Bereinigung wurde abgebrochen.", "The cleanup was cancelled."),
                 ["Storage.CleanupEndedUnexpectedlyWinVoraHas"] = (
                     "Die Bereinigung wurde unerwartet beendet. WinVora hat die Steuerung zurückgesetzt.",
                     "Cleanup ended unexpectedly. WinVora has reset the cleanup controls."),
                 ["Storage.NoCategoriesSelected"] = ("Keine Bereiche ausgewählt.", "No categories selected."),
                 ["Storage.DeleteSelectedCategories"] = ("Ausgewählte Bereiche löschen?", "Delete selected categories?"),
-                ["Storage.CategoryCategoriesWillBeCleaned"] = (
-                    "{0} Bereich(e) werden bereinigt: {1}. Das kann nicht rückgängig gemacht werden. Fortfahren?",
-                    "{0} category/categories will be cleaned: {1}. This cannot be undone. Continue?"),
+                ["Storage.CategoryCategoriesWillBeCleaned"] = ("Folgendes wird bereinigt ({0}): {1}. Das kann nicht rückgängig gemacht werden. Fortfahren?", "The following will be cleaned ({0}): {1}. This cannot be undone. Continue?"),
                 ["Storage.Deleting"] = ("Lösche {0} ({1}/{2})...", "Deleting {0} ({1}/{2})..."),
-                ["Storage.Error"] = ("Fehler", "Error"),
-                ["Storage.DeletingAdministratorCategoryCategoriesApproval"] = (
-                    "Lösche {0} Admin-Bereich(e)... (Admin-Bestätigung nötig)",
-                    "Deleting {0} administrator category/categories... (approval required)"),
-                ["Storage.CleanupComplete"] = ("Bereinigung abgeschlossen: ", "Cleanup complete: "),
-                ["Storage.CleanedArea"] = ("{0} Bereich(e) bereinigt ({1})", "Cleaned {0} area(s) ({1})"),
+                ["Storage.DeletingAdministratorCategoryCategoriesApproval"] = ("Lösche geschützte Bereiche ({0}). Windows fragt nach Administratorrechten.", "Deleting protected areas ({0}). Windows will ask for administrator rights."),
+                ["Storage.CleanedArea"] = ("{0} Bereiche bereinigt ({1})", "Cleaned {0} areas ({1})"),
                 ["Storage.CleanupFailed"] = ("Bereinigung fehlgeschlagen", "Cleanup failed"),
-                ["Storage.UseCaution"] = ("Mit Vorsicht", "Use caution"),
-                ["Storage.SafeCleanup"] = ("Unbedenklich", "Safe cleanup"),
-                ["Storage.OptionalCleanupOfWindowsDiagnostic"] = (
-                    "Optionale Bereinigung von Windows-, Diagnose- oder Startdaten. Vor dem Löschen kurz prüfen.",
-                    "Optional cleanup of Windows, diagnostic, or startup data. Review it before deleting."),
-                ["Storage.NormallyRemovesOnlyTemporaryOr"] = (
-                    "Entfernt normalerweise nur temporäre oder automatisch neu erstellte Dateien.",
-                    "Normally removes only temporary or automatically recreated files."),
-                ["Storage.ExpectedGain"] = ("Speichergewinn", "Expected gain"),
                 ["Storage.AdministratorRightsRequired"] = ("  •  Administratorrechte erforderlich", "  •  Administrator rights required"),
-                ["Storage.ReviewBeforeDeleting"] = ("  •  Vor dem Löschen prüfen", "  •  Review before deleting"),
                 ["Storage.And"] = (" und ", " and "),
                 ["Storage.NoteIsCurrentlyRunningSome"] = (
                     "\n\nHinweis: {0} läuft gerade - einige Cache-Dateien sind dadurch in Benutzung und werden übersprungen. Für eine vollständige Bereinigung den Browser vorher schließen.",
@@ -50,15 +34,11 @@ namespace WinVora
                 ["Storage.WindowsRollbackFilesWillBe"] = (
                     "Windows-Rollback-Dateien werden endgültig entfernt; die Rückkehr zur vorherigen Windows-Version ist danach möglicherweise nicht mehr möglich",
                     "Windows rollback files will be permanently removed; returning to the previous Windows version may no longer be possible"),
-                ["Storage.DownloadsMayContainPersonalFiles"] = ("Downloads können persönliche Dateien enthalten", "Downloads may contain personal files"),
                 ["Storage.RecycleBinFilesWillBe"] = ("Dateien im Papierkorb werden endgültig gelöscht", "Recycle Bin files will be permanently deleted"),
                 ["Storage.BrowserDataMayAffectSign"] = (
                     "Browserdaten können Anmeldungen oder Offline-Inhalte beeinflussen",
                     "Browser data may affect sign-ins or offline content"),
                 ["Storage.ProtectedCleanup"] = ("\n\nBesonders geschützt: ", "\n\nProtected cleanup: "),
-                ["Storage.FilesInYourDownloadsFolder"] = (
-                    "Dateien im Downloads-Ordner (kann persönliche Dateien enthalten)",
-                    "Files in your Downloads folder (personal files may be included)"),
                 ["Storage.UserTemp"] = ("Benutzer Temp", "User Temp"),
                 ["Storage.TemporaryFilesOfCurrentUser"] = ("Temporäre Dateien des aktuellen Benutzerkontos", "Temporary files of the current user account"),
                 ["Storage.TemporarySystemFilesFromWindows"] = ("Temporäre Systemdateien von Windows", "Temporary system files from Windows"),
@@ -86,7 +66,7 @@ namespace WinVora
                 ["Storage.CachedThumbnailPreviewsFromExplorer"] = (
                     "Zwischengespeicherte Miniaturansichten des Explorers",
                     "Cached thumbnail previews from Explorer"),
-                ["Storage.CacheFromChromeAndEdge"] = ("Zwischenspeicher von Chrome und Edge", "Cache from Chrome and Edge"),
+                ["Storage.CacheFromChromeAndEdge"] = ("Zwischenspeicher von Chrome, Edge, Brave und Firefox in allen Profilen. Anmeldungen bleiben erhalten.", "Cache of Chrome, Edge, Brave and Firefox in all profiles. Sign-ins are kept."),
                 ["Storage.GeneralWindowsLogFiles"] = ("Allgemeine Windows-Protokolldateien", "General Windows log files"),
                 ["Storage.LogsFromWindowsSetupAnd"] = ("Protokolle von Windows-Setup und Feature-Updates", "Logs from Windows Setup and feature updates"),
                 ["Storage.DefenderTemporaryFiles"] = ("Defender temporäre Dateien", "Defender Temporary Files"),

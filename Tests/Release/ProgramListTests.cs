@@ -47,7 +47,7 @@ public sealed class ProgramListTests
         {
             Assert.IsFalse(string.IsNullOrWhiteSpace(de) || string.IsNullOrWhiteSpace(en), key);
             // Bekommt je Sprache eine eigene Liste.
-            if (key == "Automation.Automation") continue;
+            if (key is "Automation.Automation" or "Care.Activity") continue;
             Assert.AreEqual(Placeholders(de), Placeholders(en), key);
         }
     }

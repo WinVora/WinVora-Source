@@ -40,44 +40,19 @@ namespace WinVora
 
         private void SetupOverviewCardHoverEffects()
         {
-            // Nur anklickbare Karten reagieren auf die Maus und sind auch mit
-            // der Tastatur erreichbar.
-            foreach (var card in new[] { StatCardUpdates, StatCardSecurity, DashCardDisk, DashChangesCard })
-                AttachCardHoverEffect(card);
-
-            foreach (var card in new[] { StatCardUpdates, StatCardSecurity, DashCardDisk, DashCardPrograms, DashCardCleanup })
-            {
-                if (card.Child is StackPanel content)
-                {
-                    // Karten einer Reihe sind gleich hoch. Am unteren Rand sitzt der
-                    // Hinweis überall gleich, egal wie viel Inhalt darüber steht.
-                    card.Child = null;
-                    var layout = new Grid();
-                    layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                    layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    layout.Children.Add(content);
-                    var openLabel = new TextBlock
-                    {
-                        Text = Localization.T("Dash.OpenCard"),
-                        FontSize = 12,
-                        Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"],
-                        Margin = new Thickness(0, 3 + content.Spacing, 0, 0)
-                    };
-                    _cardOpenLabels.Add(openLabel);
-                    Grid.SetRow(openLabel, 1);
-                    layout.Children.Add(openLabel);
-                    card.Child = layout;
-                }
-            }
-
             foreach (var (card, nameKey, open) in new (Border, string, Action)[]
             {
-                (StatCardUpdates, "App.OpenProgramUpdates", () => Updates_Click(this, new RoutedEventArgs())),
+                (StatCardUpdates, "App.OpenProgramUpdates", () => OpenPage("Updates")),
                 (StatCardSecurity, "App.StatusOfWindowsDefenderAnd", ShowSecurityDetails),
-                (DashCardDisk, "App.OpenFileCleanup", () => Cleaner_Click(this, new RoutedEventArgs())),
-                (DashChangesCard, "Changes.SinceLastCheck", () => Changes_Click(this, new RoutedEventArgs()))
+                (DashCardDisk, "App.OpenFileCleanup", () => OpenPage("Storage")),
+                (StatCardCpu, "App.CurrentCPUUsageInPercent", () => OpenPage("Usage")),
+                (StatCardRam, "App.CurrentRAMUsageUsedTotal", () => OpenPage("Usage")),
+                (StatCardGpu, "App.CurrentGPUUsageIfSupported", () => OpenPage("Usage")),
+                (DashChangesCard, "Changes.SinceLastCheck", () => OpenPage("Changes"))
             })
             {
+                AttachCardHoverEffect(card);
+                card.Tapped += (_, __) => open();
                 // Ein Border bleibt für Vorleseprogramme stumm. Der unsichtbare Knopf nimmt den
                 // Fokus an und ist auslösbar, Mausklicks gehen wie bisher an die Karte.
                 var button = new Button
@@ -92,62 +67,14 @@ namespace WinVora
                 };
                 button.Click += (_, __) => open();
                 var content = (Grid)card.Child;
-                Grid.SetRowSpan(button, Math.Max(1, content.RowDefinitions.Count));
                 Grid.SetColumnSpan(button, Math.Max(1, content.ColumnDefinitions.Count));
                 content.Children.Add(button);
                 _cardButtons.Add((button, nameKey));
             }
         }
 
-        private void BuildDashboardHierarchy()
-        {
-            // Wichtigste Informationen zuerst: Gesamtstatus, Updates,
-            // Sicherheit und Speicher. CPU/RAM/GPU bilden darunter einen
-            // klar getrennten Systemleistungsbereich.
-            LiveDashboardGrid.Children.Remove(DashCardStatus);
-            LiveDashboardGrid.Children.Remove(DashCardDisk);
-            DashboardStatusGrid.Children.Remove(StatCardUpdates);
-            DashboardStatusGrid.Children.Remove(StatCardSecurity);
-            while (DashboardStatusGrid.ColumnDefinitions.Count > 3)
-                DashboardStatusGrid.ColumnDefinitions.RemoveAt(DashboardStatusGrid.ColumnDefinitions.Count - 1);
-            OverviewPanel.Children.Remove(LiveDashboardCard);
-            OverviewPanel.Children.Remove(DashboardStatusGrid);
-
-            _dashboardPrimaryGrid = new Grid { ColumnSpacing = 16, RowSpacing = 16 };
-            // Zeilen und Spalten vergibt ApplyDashboardCustomizationLayout.
-            _dashboardPrimaryGrid.Children.Add(DashCardStatus);
-            _dashboardPrimaryGrid.Children.Add(StatCardUpdates);
-            _dashboardPrimaryGrid.Children.Add(StatCardSecurity);
-            _dashboardPrimaryGrid.Children.Add(DashCardDisk);
-
-            var systemSection = new StackPanel { Spacing = 12 };
-            var performanceHeading = new StackPanel { Spacing = 2 };
-            _dashboardPerformanceTitleText = new TextBlock
-            {
-                Text = Localization.T("Dash.SystemPerformance"),
-                FontSize = 17,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"]
-            };
-            performanceHeading.Children.Add(_dashboardPerformanceTitleText);
-            _dashboardPerformanceDescriptionText = new TextBlock
-            {
-                Text = Localization.T("Dash.SystemPerformanceDescription"),
-                FontSize = 12,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-            };
-            performanceHeading.Children.Add(_dashboardPerformanceDescriptionText);
-            systemSection.Children.Add(performanceHeading);
-            systemSection.Children.Add(DashboardStatusGrid);
-            OverviewPanel.Spacing = 18;
-            OverviewPanel.Children.Insert(0, _dashboardPrimaryGrid);
-            OverviewPanel.Children.Insert(1, systemSection);
-            ApplyDashboardCustomizationLayout();
-        }
-
         private void ApplyDashboardCustomizationLayout()
         {
-            if (_dashboardPrimaryGrid == null) return;
             bool Hidden(string key) => _settings.HiddenDashboardCards.Contains(key, StringComparer.OrdinalIgnoreCase);
             var primary = new[]
             {
@@ -199,19 +126,18 @@ namespace WinVora
             Grid.SetRow(DashCardStatus, 0);
             Grid.SetColumn(DashCardStatus, 0);
             Grid.SetColumnSpan(DashCardStatus, primaryColumns);
-            Layout(_dashboardPrimaryGrid, primary, 1);
+            Layout(DashboardPrimaryGrid, primary, 1);
             Layout(DashboardStatusGrid, performance, 0);
         }
 
         private void RunUpDashboardValues()
         {
             foreach (var value in new[] { HealthCpuText, HealthRamText, HealthGpuText }) Motion.CountUp(value);
-            Motion.FillUp(DashDiskBar);
+            foreach (var bar in new[] { DashDiskBar, HealthCpuBar, HealthRamBar, HealthGpuBar }) Motion.FillUp(bar);
         }
 
-        private async void Overview_Click(object sender, RoutedEventArgs e)
+        private async Task LoadOverviewAsync()
         {
-            if (!TrySetPage("Übersicht")) return;
             await LoadSystemSnapshotIfNeededAsync(
                 Localization.T("Dashboard.LoadingSystemStatus"),
                 Localization.T("Dash.LoadError"));
@@ -237,8 +163,8 @@ namespace WinVora
             }
             catch (Exception ex)
             {
-                PageSubtitle.Text = $"{Localization.T("Dash.LoadError")}: {ex.Message}";
-                Logger.LogError("Overview_Click/LoadWinget", ex);
+                if (_currentPageKey == "Übersicht") PageSubtitle.Text = $"{Localization.T("Dash.LoadError")}: {ex.Message}";
+                Logger.LogError("Übersicht/LoadWinget", ex);
                 return;
             }
 

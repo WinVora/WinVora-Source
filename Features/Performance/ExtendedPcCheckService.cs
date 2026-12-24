@@ -92,21 +92,9 @@ namespace WinVora
         private static void AnalyzeNetwork(List<PerformanceFinding> findings, List<string> passed,
             ref int checks, CancellationToken token)
         {
-            var adapters = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).ToList();
-            if (adapters.Count == 0) return;
+            token.ThrowIfCancellationRequested();
+            if (ReadNetworkErrorCount() is not { } errors) return;
             checks++;
-            long errors = 0;
-            foreach (var adapter in adapters)
-            {
-                token.ThrowIfCancellationRequested();
-                try
-                {
-                    var stats = adapter.GetIPStatistics();
-                    errors += stats.IncomingPacketsWithErrors + stats.OutgoingPacketsWithErrors;
-                }
-                catch (NetworkInformationException) { }
-            }
             if (errors > 100)
                 findings.Add(Finding("Performance.NetworkErrorsTitle", "Performance.NetworkErrorsDetail",
                     PerformanceFindingSeverity.Warning, "Performance.OpenNetworkSettings", "NetworkSettings", "\uE968", errors));
@@ -135,11 +123,8 @@ namespace WinVora
             ref int checks, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            double design = ReadFirstWmiNumber(@"root\WMI", "SELECT DesignedCapacity FROM BatteryStaticData", "DesignedCapacity");
-            double full = ReadFirstWmiNumber(@"root\WMI", "SELECT FullChargedCapacity FROM BatteryFullChargedCapacity", "FullChargedCapacity");
-            if (design <= 0 || full <= 0) return;
+            if (ReadBatteryHealthPercent() is not { } health) return;
             checks++;
-            double health = Math.Clamp(full / design * 100, 0, 100);
             if (health < 60)
                 findings.Add(Finding("Performance.BatteryWearTitle", "Performance.BatteryWearDetail",
                     PerformanceFindingSeverity.Warning, "Performance.OpenBatterySettings", "BatterySettings", "\uE850", health));

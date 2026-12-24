@@ -31,7 +31,7 @@ namespace WinVora
                 ["Chart.Minutes"] = ("{0} min", "{0} min"),
                 ["Chart.RangeName"] = ("Zeitraum {0} Minuten", "Range {0} minutes"),
                 ["Chart.Summary"] = ("Min {0:0} {3} · Durchschnitt {1:0} {3} · Max {2:0} {3}", "Min {0:0} {3} · Average {1:0} {3} · Max {2:0} {3}"),
-                ["Chart.Hint"] = ("Aufgezeichnet wird nur, solange Dashboard oder Systeminfo geöffnet ist. Pausen bleiben als Lücke sichtbar. Nach dem Beenden wird nichts gespeichert.", "Values are only recorded while the dashboard or system info is open. Breaks remain visible as gaps. Nothing is saved after closing."),
+                ["Chart.Hint"] = ("Aufgezeichnet wird, solange Übersicht, Leistung oder Systeminfo geöffnet ist. Pausen bleiben als Lücke sichtbar. Nach dem Beenden wird nichts gespeichert.", "Values are recorded while Overview, Performance or System Info is open. Pauses stay visible as gaps. Nothing is kept after closing."),
                 ["Chart.Waiting"] = ("Noch keine Messwerte", "No readings yet"),
                 ["Chart.NoTemperature"] = ("Keine Temperatur verfügbar", "No temperature available"),
                 ["Chart.Temperature"] = ("Temperatur", "Temperature"),

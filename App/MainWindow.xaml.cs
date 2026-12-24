@@ -92,15 +92,9 @@ namespace WinVora
         // das Einstellungen-Fenster nicht nochmal extra suchen muss.
         private UpdateInfo? _pendingUpdateInfo;
         private string _currentPageKey = "Übersicht";
-        private string _historyFilter = "All";
-        private readonly HashSet<string> _expandedHistoryEntries = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _pageScrollOffsets = new();
         private PcChangeSummary? _pcChangeSummary;
-        private Grid? _dashboardPrimaryGrid;
-        private readonly List<TextBlock> _cardOpenLabels = new();
         private readonly List<(Button Button, string NameKey)> _cardButtons = new();
-        private TextBlock? _dashboardPerformanceTitleText;
-        private TextBlock? _dashboardPerformanceDescriptionText;
         private bool? _narrowLayoutState;
         private bool? _compactHeightState;
         private bool _securityDetailsLoaded;
@@ -122,6 +116,7 @@ namespace WinVora
                 // steht im Protokoll und die App bleibt praktisch testbar.
                 Logger.LogError("Interne Logiktests", ex);
             }
+            BuildPageTable();
             SetupChangeTracking();
             SetupSystemInfoCopyButtons();
             SetupCaretScrolling();
@@ -199,7 +194,6 @@ namespace WinVora
             // Mica und Glas, RequestedTheme für Standard-Controls wie Buttons/Toggles).
             ApplyConfiguredColorScheme(persist: false);
 
-            BuildDashboardHierarchy();
             BuildHistoryCharts();
             NormalizeCardMetrics();
             SetupOverviewCardHoverEffects();

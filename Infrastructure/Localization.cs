@@ -14,11 +14,11 @@ namespace WinVora
         private static readonly Dictionary<string, (string De, string En)> Strings = new Dictionary<string, (string De, string En)>
         {
             // ---- Sidebar-Navigation ----
-            ["Nav.Dashboard"] = ("Dashboard", "Dashboard"),
+            ["Nav.Dashboard"] = ("Übersicht", "Overview"),
             ["Nav.System"] = ("Systeminfo", "System Info"),
             ["Nav.Updates"] = ("Updates", "Updates"),
-            ["Nav.Files"] = ("Dateien", "Files"),
-            ["Nav.Uninstall"] = ("Deinstallieren", "Uninstall"),
+            ["Nav.Files"] = ("Speicher", "Storage"),
+            ["Nav.Uninstall"] = ("Programme", "Programs"),
             ["Nav.Settings"] = ("Einstellungen", "Settings"),
             ["Nav.Contact"] = ("Kontakt", "Contact"),
             ["Nav.Kofi"] = ("Ko-fi", "Ko-fi"),
@@ -27,24 +27,14 @@ namespace WinVora
             ["Nav.Changes"] = ("Veränderungen", "Changes"),
 
             // ---- Große Seiten-Überschrift ----
-            ["PageTitle.Dashboard"] = ("Dashboard", "Dashboard"),
-            ["PageTitle.System"] = ("Systeminfo", "System Info"),
             ["PageTitle.Updates"] = ("Programm-Updates", "Program Updates"),
-            ["PageTitle.Storage"] = ("Dateien", "Files"),
-            ["PageTitle.Uninstall"] = ("Deinstallieren", "Uninstall"),
 
             // ---- Schnellzugriff ----
-            ["Quick.Header"] = ("Schnellzugriff", "Quick Access"),
-            ["Quick.Hardware"] = ("Hardware anzeigen", "View Hardware"),
-            ["Quick.UpdatePrograms"] = ("Programme aktualisieren", "Update Programs"),
-            ["Quick.Clean"] = ("System bereinigen", "Clean System"),
-            ["Quick.Settings"] = ("Einstellungen öffnen", "Open Settings"),
 
             // ---- Einstellungen-Fenster ----
             ["Settings.Title"] = ("Einstellungen", "Settings"),
             ["Settings.WindowTitle"] = ("WinVora Einstellungen", "WinVora Settings"),
             ["Settings.Appearance"] = ("Darstellung", "Appearance"),
-            ["Settings.LightMode"] = ("Heller Modus", "Light Mode"),
             ["Settings.ColorScheme"] = ("Farbschema", "Color scheme"),
             ["Settings.UseMica"] = ("Mica-Hintergrund verwenden", "Use Mica background"),
             ["Settings.Glass"] = ("Glaseffekt", "Glass effect"),
@@ -55,18 +45,14 @@ namespace WinVora
             ["Settings.Animations"] = ("App-Animationen", "App animations"),
             ["Settings.On"] = ("An", "On"),
             ["Settings.Off"] = ("Aus", "Off"),
-            ["Settings.Behavior"] = ("Verhalten", "Behavior"),
             ["Settings.StartupPage"] = ("Startseite", "Startup Page"),
             ["Settings.UpdateInterval"] = ("Aktualisierungsintervall (CPU/RAM/GPU)", "Update Interval (CPU/RAM/GPU)"),
             ["Settings.AutoStart"] = ("Mit Windows starten", "Start with Windows"),
             ["Settings.DeleteConfirm"] = ("Bestätigung vor dem Löschen", "Confirm before deleting"),
-            ["Settings.Language"] = ("Sprache", "Language"),
             ["Settings.LanguageLabel"] = ("Sprache der Oberfläche", "Interface Language"),
-            ["Settings.Maintenance"] = ("Wartung", "Maintenance"),
             ["Settings.OpenLog"] = ("Log-Datei öffnen", "Open Log File"),
             ["Settings.ClearLog"] = ("Log leeren", "Clear Log"),
             ["Settings.CheckUpdate"] = ("Nach Updates suchen", "Check for Updates"),
-            ["Settings.UpdateSection"] = ("Update", "Update"),
             ["Settings.UpdateNow"] = ("Jetzt aktualisieren", "Update Now"),
             ["Settings.ResetSettings"] = ("Einstellungen zurücksetzen", "Reset Settings"),
             ["Settings.Close"] = ("Schließen", "Close"),
@@ -75,11 +61,6 @@ namespace WinVora
             ["Changelog.WindowTitle"] = ("WinVora Changelog", "WinVora Changelog"),
 
             // ---- Erststart Sprachauswahl ----
-            ["FirstRun.Title"] = ("Sprache wählen", "Choose Language"),
-            ["FirstRun.Message"] = ("In welcher Sprache soll WinVora angezeigt werden?",
-                                     "In which language should WinVora be displayed?"),
-            ["FirstRun.German"] = ("Deutsch", "German"),
-            ["FirstRun.English"] = ("Englisch", "English"),
 
             // ---- Allgemein ----
             ["Common.SelectAll"] = ("Alle auswählen", "Select All"),
@@ -89,33 +70,23 @@ namespace WinVora
             ["Common.Checking"] = ("Prüfe...", "Checking..."),
             ["Common.Loading"] = ("Wird geladen...", "Loading..."),
             ["Common.LoadingSystemInfo"] = ("Systeminfos werden geladen...", "Loading system info..."),
-            ["Common.CheckingUpdates"] = ("Updates werden geprüft...", "Checking for updates..."),
             ["Common.Cancel"] = ("Abbrechen", "Cancel"),
             ["Common.Close"] = ("Schließen", "Close"),
             ["Common.Export"] = ("Exportieren", "Export"),
-            ["Common.Open"] = ("Öffnen", "Open"),
             ["Common.Action"] = ("Aktion", "Action"),
             ["System.LoadError"] = ("Fehler beim Laden der Systeminfos", "Could not load system information"),
             ["Uninstall.LoadError"] = ("Fehler beim Laden der installierten Programme: {0}", "Could not load installed programs: {0}"),
 
             // ---- Verlauf ----
-            ["History.All"] = ("Alle", "All"),
             ["History.Successful"] = ("Erfolgreich", "Successful"),
-            ["History.Failed"] = ("Fehler", "Failed"),
             ["History.Cancelled"] = ("Abgebrochen", "Cancelled"),
-            ["History.Restart"] = ("Neustart", "Restart"),
-            ["History.ResetFilters"] = ("Filter zurücksetzen", "Reset filters"),
             ["History.Clear"] = ("Verlauf leeren", "Clear history"),
             ["History.ExportText"] = ("Verlauf als Textdatei", "History as text file"),
             ["History.ExportSystem"] = ("Systembericht als Textdatei", "System report as text file"),
             ["History.Search"] = ("Verlauf durchsuchen...", "Search history..."),
-            ["History.From"] = ("Von", "From"),
-            ["History.To"] = ("Bis", "To"),
 
             // ---- Weitere Seiten ----
-            ["Changes.Title"] = ("Was hat sich verändert?", "What has changed?"),
             ["Changes.SinceLastCheck"] = ("Seit der letzten Prüfung", "Since the last check"),
-            ["Changes.Details"] = ("Details", "Details"),
             ["Changes.StorageGrowth"] = ("Speicherfresser", "Storage growth"),
             ["Changes.StorageGrowthDescription"] = ("Auffälliges Wachstum in Downloads, Desktop und Dokumenten ab 1 GB.", "Unusual growth of 1 GB or more in Downloads, Desktop, and Documents."),
 
@@ -175,11 +146,6 @@ namespace WinVora
             ["Winget.StartUpdate"] = ("Updates installieren", "Install updates"),
 
             // ---- Storage-Seite: Gruppen + Action-Bar ----
-            ["Storage.TempFiles"] = ("Temporäre Dateien", "Temporary Files"),
-            ["Storage.RecycleDownloads"] = ("Papierkorb & Windows-Updates", "Recycle Bin & Windows Updates"),
-            ["Storage.SystemCaches"] = ("System-Caches", "System Caches"),
-            ["Storage.ErrorLogs"] = ("Fehlerberichte & Logs", "Error Reports & Logs"),
-            ["Storage.Browser"] = ("Browser", "Browser"),
             ["Storage.DeleteSelected"] = ("Alle ausgewählten löschen", "Delete All Selected"),
 
             // ---- Deinstaller-Seite ----
@@ -191,7 +157,7 @@ namespace WinVora
             ["Uninstall.ExportCsvSemicolon"] = ("Als CSV für deutsches Excel (Semikolon)", "Export as CSV for German Excel (semicolon)"),
         }.Concat(GetDashboardStrings()).Concat(GetAutostartStrings()).Concat(GetDialogStrings())
          .Concat(GetPerformanceStrings()).Concat(GetProcessStrings()).Concat(GetUpdateStrings())
-         .Concat(GetAutomationStrings()).Concat(GetFileStrings()).Concat(GetMonitoringStrings()).Concat(GetTransferStrings()).Concat(GetSearchStrings())
+         .Concat(GetAutomationStrings()).Concat(GetFileStrings()).Concat(GetMonitoringStrings()).Concat(GetTransferStrings()).Concat(GetSearchStrings()).Concat(GetPageStrings())
          .Concat(GetProblemStrings()).Concat(GetSensorStrings()).Concat(GetSettingsFileStrings()).Concat(GetDiskUsageStrings())
                 .Concat(GetLeftoverStrings()).Concat(GetNetworkStrings()).Concat(GetIntroductionStrings()).Concat(GetUndoStrings())
          .Concat(GetAppTexts()).Concat(GetCommonTexts()).Concat(GetChangelogTexts()).Concat(GetCommandsTexts())

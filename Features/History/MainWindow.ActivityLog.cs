@@ -45,20 +45,5 @@ namespace WinVora
 
             _settings.Save();
         }
-
-        private void History_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("History")) return;
-            RenderHistoryPage();
-        }
-
-        private void HistoryChip_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button button && button.Tag is string filter)
-            {
-                _historyFilter = filter;
-                RenderHistoryPage();
-            }
-        }
     }
 }

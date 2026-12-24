@@ -73,16 +73,30 @@ namespace WinVora
 
         }
 
-        private async void System_Click(object sender, RoutedEventArgs e)
+        // Das Wichtigste steht schon in der geschlossenen Zeile. Aufklappen zeigt den Rest.
+        private void ApplySystemHeaders()
         {
-            if (!TrySetPage("System")) return;
-            await LoadSystemSnapshotIfNeededAsync(
-                Localization.T("Common.Loading"),
-                Localization.T("System.LoadError"));
+            SystemInfoSnapshot s = _cachedSnapshot ?? new SystemInfoSnapshot();
+            static string First(string value) => value.Split('\n', '•')[0].Trim();
+            SetSectionHeader(DeviceExpander, "\uE7F8", Localization.T("System.Device"), $"{s.Manufacturer} {s.Model}".Trim());
+            SetSectionHeader(OsExpander, "\uE770", Localization.T("System.Os"), First(s.WindowsEdition));
+            SetSectionHeader(CpuExpander, "\uE950", Localization.T("System.Cpu"), First(s.CpuName));
+            SetSectionHeader(RamExpander, "\uEEA1", Localization.T("System.Ram"), First(s.RamTotal));
+            SetSectionHeader(BoardExpander, "\uE964", Localization.T("System.Board"), First(s.Mainboard));
+            SetSectionHeader(SecurityExpander, "\uEA18", Localization.T("System.Security"), First(s.DefenderStatus));
+            SetSectionHeader(GpuExpander, "\uE7F4", Localization.T("System.Gpu"), First(s.Gpus.FirstOrDefault() ?? ""));
+            SetSectionHeader(DrivesExpander, "\uEDA2", Localization.T("System.Drives"),
+                string.Join(" · ", s.Drives.Take(3).Select(drive => $"{First(drive.Name)} {Localization.F("Dash.DetailFree", drive.FreeSpace)}")));
+            SetSectionHeader(NetworkExpander, "\uE774", Localization.T("System.Network"), First(s.NetworkAdapters.FirstOrDefault()?.Name ?? ""));
+            SetSectionHeader(BatteryExpander, "\uE83F", Localization.T("System.Battery"), First(s.BatteryStatus));
+            bool noBattery = s.BatteryStatus == Localization.In(false, "SystemInfo.NoBatteryDetected") ||
+                             s.BatteryStatus == Localization.In(true, "SystemInfo.NoBatteryDetected");
+            BatteryExpander.Visibility = noBattery ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void ApplySnapshot(SystemInfoSnapshot s)
         {
+            ApplySystemHeaders();
             SysComputerName.Text = s.ComputerName;
             SysUserName.Text = s.UserName;
             SysManufacturerModel.Text = $"{s.Manufacturer} {s.Model}".Trim();
@@ -309,55 +323,6 @@ namespace WinVora
         }
 
         // Gemeinsame Karte für Verlauf und weitere dynamische Inhalte.
-        private Border MakeInfoCard(
-            string header,
-            string description,
-            string? content = null)
-        {
-            var item = new Border
-            {
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                MinHeight = 105,
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-                Padding = new Thickness(22),
-                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
-                BackgroundTransition = new BrushTransition { Duration = TimeSpan.FromMilliseconds(UiMetrics.MotionDurationMs) }
-            };
-            item.PointerEntered += (_, __) => item.Background = (SolidColorBrush)RootGrid.Resources["AppCardHoverBrush"];
-            item.PointerExited += (_, __) => item.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
-
-            var panel = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
-            panel.Children.Add(new TextBlock
-            {
-                Text = header,
-                FontSize = 17,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"],
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                TextWrapping = TextWrapping.Wrap
-            });
-
-            if (!string.IsNullOrWhiteSpace(description))
-                panel.Children.Add(new TextBlock
-                {
-                    Text = description,
-                    FontSize = 15,
-                    Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundC0"],
-                    TextWrapping = TextWrapping.Wrap
-                });
-
-            if (!string.IsNullOrWhiteSpace(content))
-                panel.Children.Add(new TextBlock
-                {
-                    Text = content,
-                    FontSize = 15,
-                    Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundD8"],
-                    TextWrapping = TextWrapping.Wrap
-                });
-
-            item.Child = panel;
-            return item;
-        }
-
         // Schlichte Informationszeilen innerhalb der großen Systeminfo-Karte.
         // So entstehen bei GPU, Laufwerken und Netzwerk keine Karten-in-Karten.
         private Border MakeSystemInfoRow(

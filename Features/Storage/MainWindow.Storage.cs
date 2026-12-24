@@ -16,11 +16,24 @@ namespace WinVora
     {
         // ================= STORAGE =================
 
-        private async void Cleaner_Click(object sender, RoutedEventArgs e)
+        private DateTime _storageScannedUtc;
+
+        // Beim Zurückkehren steht die letzte Messung sofort da. Neu gemessen wird erst, wenn sie alt ist.
+        private async Task ShowStorageAsync()
         {
-            if (!TrySetPage("Storage")) return;
+            if (DateTime.UtcNow - _storageScannedUtc < TimeSpan.FromMinutes(5))
+            {
+                UpdateStorageSubtitle();
+                return;
+            }
             await LoadStorage();
             ScheduleDashboardRefresh();
+        }
+
+        private void UpdateStorageSubtitle()
+        {
+            if (_currentPageKey == "Storage")
+                PageSubtitle.Text = Localization.F("Storage.LastCleaned", FormatLastCleanup(_settings.LastCleanupUtc));
         }
 
         private async void StorageRefresh_Click(object sender, RoutedEventArgs e)
@@ -31,25 +44,26 @@ namespace WinVora
 
         private void StorageSelectAll_Click(object sender, RoutedEventArgs e)
         {
-            if (_storageRows.Count == 0) return;
-
-            bool allSelected = _storageRows.All(r => r.Toggle.IsChecked == true);
-            bool newState = !allSelected;
-
-            foreach (var row in _storageRows)
-                row.Toggle.IsChecked = newState;
-
+            var safe = _storageRows.Where(row => IsSafeSelection(row.Category)).ToList();
+            if (safe.Count == 0) return;
+            bool select = !safe.All(row => row.Toggle.IsChecked == true);
+            foreach (var row in select ? safe : _storageRows) row.Toggle.IsChecked = select;
             UpdateStorageSelectionSummary();
         }
+
+        // Nur, was ohne Nachdenken weg kann. Den Rest wählt man bewusst einzeln aus.
+        private static bool IsSafeSelection(StorageCategory category) => !category.NeedsCare && !category.IsReset;
 
         private void UpdateStorageSelectionSummary()
         {
             var selected = _storageRows.Where(row => row.Toggle.IsChecked == true).Select(row => row.Category).ToList();
             long bytes = selected.Sum(category => category.SizeBytes);
             bool en = Localization.CurrentLanguage == "en";
-            StorageSelectAllButton.Content = selected.Count == _storageRows.Count && selected.Count > 0
-                ? Localization.T("Common.DeselectAll")
-                : Localization.T("Common.SelectAll");
+            var safe = _storageRows.Where(row => IsSafeSelection(row.Category)).ToList();
+            StorageSelectAllButton.IsEnabled = safe.Count > 0;
+            StorageSelectAllButton.Content = Localization.T(safe.Count > 0 && safe.All(row => row.Toggle.IsChecked == true)
+                ? "Common.DeselectAll"
+                : "Storage.SelectSafe");
             StorageDeleteSelectedButton.Content = StorageUiBuilder.DeleteSelectionText(selected.Count, bytes, en);
             StorageDeleteSelectedButton.IsEnabled = selected.Count > 0 && !_isLoadingStorage && !_isDeletingStorage;
         }
@@ -64,21 +78,25 @@ namespace WinVora
             var diff = DateTime.UtcNow - lastCleanupUtc.Value;
 
             if (diff.TotalMinutes < 1) return Localization.T("Storage.JustNow");
-            if (diff.TotalMinutes < 60) return Localization.F("Storage.MinuteAgo", (int)diff.TotalMinutes);
-            if (diff.TotalHours < 24) return Localization.F("Storage.HourAgo", (int)diff.TotalHours);
-            if (diff.TotalDays < 30) return Localization.F("Storage.DayAgo", (int)diff.TotalDays);
+            static string Ago(string unit, double value) =>
+                Localization.F($"Storage.{unit}{((int)value == 1 ? "" : "s")}Ago", (int)value);
+            if (diff.TotalMinutes < 60) return Ago("Minute", diff.TotalMinutes);
+            if (diff.TotalHours < 24) return Ago("Hour", diff.TotalHours);
+            if (diff.TotalDays < 30) return Ago("Day", diff.TotalDays);
 
             return lastCleanupUtc.Value.ToLocalTime().ToString("d", System.Globalization.CultureInfo.GetCultureInfo(Localization.CultureName));
         }
 
-        private async Task LoadStorage()
+        // Liefert die gemessenen Größen oder null, wenn nicht gemessen wurde.
+        private async Task<IReadOnlyDictionary<string, long>?> LoadStorage()
         {
-            if (_isLoadingStorage || _isDeletingStorage) return;
-            if (!_storageOperations.TryBeginScan()) return;
+            if (_isLoadingStorage || _isDeletingStorage) return null;
+            if (!_storageOperations.TryBeginScan()) return null;
             SetGlobalStatus(Localization.T("Storage.AnalyzingStorage"));
             StoragePanel.Children.Clear();
             StoragePanel.Children.Add(LoadingStateUiBuilder.Create(RootGrid.Resources, 4, FullMotion));
             _storageRows.Clear();
+            _storageScannedUtc = default;
             _viewState.RetainStorage(StorageService.GetCategoryDefinitions().Select(category => category.Key)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase));
 
@@ -97,7 +115,7 @@ namespace WinVora
             catch (OperationCanceledException)
             {
                 StoragePanel.Children.Clear();
-                return;
+                return null;
             }
             catch (Exception ex)
             {
@@ -105,7 +123,7 @@ namespace WinVora
                 StoragePanel.Children.Clear();
                 StoragePanel.Children.Add(MakeEmptyState("\uEA39", Localization.T("Storage.LoadFailed"),
                     ex.Message, Localization.T("Common.Refresh"), LoadStorage));
-                return;
+                return null;
             }
             finally
             {
@@ -113,86 +131,33 @@ namespace WinVora
                 UpdatesLoadingRing.IsActive = false;
                 UpdatesLoadingRing.Visibility = Visibility.Collapsed;
                 StorageRefreshButton.IsEnabled = true;
-                StorageDeleteSelectedButton.IsEnabled = true;
                 SetGlobalStatus(null);
             }
 
-            var byKey = categories.ToDictionary(c => c.Key);
-
-            // Gruppiert die Kategorien thematisch, damit nicht 20 einzelne
-            // Karten untereinander stehen, sondern ausklappbare Abschnitte
-            // (gleiches Prinzip wie bei den Systeminfo-Kategorien).
-            var groups = new (string Glyph, string Title, string[] Keys)[]
-            {
-                ("\uE823", Localization.T("Storage.TempFiles"), new[] { "user_temp", "windows_temp", "prefetch", "inet_cache" }),
-                ("\uE74D", Localization.T("Storage.RecycleDownloads"), new[] { "recycle_bin", "update_cache", "delivery_optimization", "upgrade_logs", "old_install_files" }),
-                ("\uE950", Localization.T("Storage.SystemCaches"), new[] { "dx_shader_cache", "thumbnail_cache", "store_cache", "dns_cache" }),
-                ("\uE7BA", Localization.T("Storage.ErrorLogs"), new[] { "wer", "minidump", "crash_dumps", "logs", "setup_logs", "defender_temp" }),
-                ("\uE774", Localization.T("Storage.Browser"), new[] { "browser_cache" }),
-            };
-
-            // Nur zählen, was unten auch angezeigt und bereinigt werden kann. Der
-            // Downloads-Ordner hat keinen eigenen Eintrag und zählt deshalb nicht mit.
-            long totalBytes = groups.SelectMany(group => group.Keys)
-                .Where(byKey.ContainsKey)
-                .Sum(key => byKey[key].SizeBytes);
+            _storageScannedUtc = DateTime.UtcNow;
+            UpdateStorageSubtitle();
             StoragePanel.Children.Clear();
-            PageSubtitle.Text = Localization.F("Storage.LastCleaned", FormatLastCleanup(_settings.LastCleanupUtc));
-            StorageSelectAllButton.Content = Localization.T("Common.SelectAll");
 
-            StoragePanel.Children.Add(new Border
+            long safeBytes = categories.Where(IsSafeSelection).Sum(category => category.SizeBytes);
+            var summary = new StackPanel { Spacing = 2 };
+            summary.Children.Add(CreateMutedText(Localization.T("Storage.PotentialStorageGain")));
+            summary.Children.Add(new TextBlock
             {
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-                Padding = new Thickness(22),
-                Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"],
-                Child = new StackPanel
-                {
-                    Spacing = 5,
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = Localization.T("Storage.PotentialStorageGain"),
-                            Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
-                        },
-                        new TextBlock
-                        {
-                            Text = StorageService.FormatBytes(totalBytes),
-                            FontSize = 28,
-                            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                            Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"]
-                        }
-                    }
-                }
+                Text = StorageService.FormatBytes(safeBytes),
+                FontSize = 28,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
             });
+            StoragePanel.Children.Add(CommonUiBuilder.CreateCard(summary, RootGrid.Resources));
 
-            StoragePanel.Children.Add(GetDiskUsageSection());
-            StoragePanel.Children.Add(GetDuplicatesSection());
-
-            foreach (var group in groups)
-            {
-                var groupCategories = group.Keys.Where(byKey.ContainsKey).Select(k => byKey[k]).ToList();
-                if (groupCategories.Count == 0) continue;
-
-                long groupBytes = groupCategories.Sum(c => c.SizeBytes);
-
-                var expander = new Expander
-                {
-                    Header = CommonUiBuilder.CreateSectionHeader(group.Glyph, group.Title, RootGrid.Resources,
-                        StorageService.FormatBytes(groupBytes))
-                }.Named($"{group.Title}, {StorageService.FormatBytes(groupBytes)}");
-
-                var groupPanel = ListGroup.Create();
-
-                foreach (var category in groupCategories)
-                {
-                    groupPanel.Children.Add(MakeStorageCard(category));
-                }
-
-                expander.Content = groupPanel;
-                StoragePanel.Children.Add(expander);
-            }
+            bool IsEmpty(StorageCategory category) => !category.IsReset && category.SizeBytes == 0;
+            AddStorageGroup("Storage.GroupSafe", categories.Where(category => IsSafeSelection(category) && !IsEmpty(category)));
+            AddStorageGroup("Storage.GroupCare", categories.Where(category => category.NeedsCare && !IsEmpty(category)));
+            AddStorageGroup("Storage.GroupReset", categories.Where(category => category.IsReset));
+            var empty = categories.Where(IsEmpty).Select(category => category.Name).ToList();
+            if (empty.Count > 0)
+                StoragePanel.Children.Add(CreateMutedText(Localization.F("Storage.AlreadyEmpty", string.Join(", ", empty))));
             UpdateStorageSelectionSummary();
+            return categories.ToDictionary(category => category.Key, category => category.SizeBytes);
         }
     }
 }

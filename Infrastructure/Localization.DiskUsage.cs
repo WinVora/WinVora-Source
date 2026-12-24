@@ -7,7 +7,6 @@ namespace WinVora
         private static IReadOnlyDictionary<string, (string De, string En)> GetDiskUsageStrings() =>
             new Dictionary<string, (string De, string En)>
             {
-                ["Disk.Header"] = ("Speicherplatz-Übersicht", "Disk usage"),
                 ["Disk.Intro"] = ("Zeigt, welche Ordner und Dateien den meisten Platz belegen. Klicke auf einen Ordner, um hineinzusehen. Hier wird nichts gelöscht, und reine Online-Dateien werden nicht heruntergeladen.", "Shows which folders and files take up the most space. Click a folder to look inside. Nothing is deleted here, and online-only files are not downloaded."),
                 ["Disk.Target"] = ("Laufwerk oder Ordner", "Drive or folder"),
                 ["Disk.Drive"] = ("{0} · {1} von {2} frei", "{0} · {1} of {2} free"),

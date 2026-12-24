@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
@@ -15,18 +16,21 @@ namespace WinVora
             if (_currentPageKey == "History") RenderHistoryPage();
         }
 
-        private void HistoryDatePicker_DateChanged(object sender, DatePickerValueChangedEventArgs args)
+        private void HistoryFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_currentPageKey == "History") RenderHistoryPage();
         }
 
-        private void HistoryResetFilters_Click(object sender, RoutedEventArgs e)
+        private void ApplyHistoryLanguage()
         {
-            _historyFilter = "All";
-            HistorySearchBox.Text = "";
-            HistoryFromDatePicker.SelectedDate = null;
-            HistoryToDatePicker.SelectedDate = null;
-            RenderHistoryPage();
+            HistorySearchBox.PlaceholderText = Localization.T("History.Search");
+            HistoryClearItem.Text = Localization.T("History.Clear");
+            AutomationProperties.SetName(HistoryResultBox, Localization.T("History.Result"));
+            AutomationProperties.SetName(HistoryPeriodBox, Localization.T("History.Period"));
+            AutomationProperties.SetName(HistoryMoreButton, Localization.T("History.More"));
+            ToolTipService.SetToolTip(HistoryMoreButton, Localization.T("History.More"));
+            foreach (ComboBoxItem item in HistoryResultBox.Items) item.Content = Localization.T($"History.Result{item.Tag}");
+            foreach (ComboBoxItem item in HistoryPeriodBox.Items) item.Content = Localization.T($"History.Period{item.Tag}");
         }
 
         private async void HistoryClearAll_Click(object sender, RoutedEventArgs e)
@@ -45,31 +49,17 @@ namespace WinVora
         {
             HistoryListPanel.Children.Clear();
             string historyQuery = HistorySearchBox.Text?.Trim() ?? "";
-            DateTimeOffset? fromDate = HistoryFromDatePicker.SelectedDate;
-            DateTimeOffset? toDate = HistoryToDatePicker.SelectedDate;
-            var entries = _settings.ActivityLog.Where(entry =>
-                _historyFilter == "All" ||
-                (string.IsNullOrWhiteSpace(entry.Result) ? "Successful" : entry.Result) == _historyFilter)
+            string result = (HistoryResultBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "All";
+            int days = int.Parse((HistoryPeriodBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "0");
+            DateTime from = days == 0 ? DateTime.MinValue : DateTime.Today.AddDays(1 - days);
+            var entries = _settings.ActivityLog
+                .Where(entry => result == "All" || (string.IsNullOrWhiteSpace(entry.Result) ? "Successful" : entry.Result) == result)
                 .Where(entry => string.IsNullOrWhiteSpace(historyQuery) ||
                     entry.TextDe.Contains(historyQuery, StringComparison.OrdinalIgnoreCase) ||
                     entry.TextEn.Contains(historyQuery, StringComparison.OrdinalIgnoreCase) ||
                     (entry.PackageId?.Contains(historyQuery, StringComparison.OrdinalIgnoreCase) ?? false))
-                .Where(entry => !fromDate.HasValue || entry.TimestampUtc.ToLocalTime().Date >= fromDate.Value.Date)
-                .Where(entry => !toDate.HasValue || entry.TimestampUtc.ToLocalTime().Date <= toDate.Value.Date)
+                .Where(entry => entry.TimestampUtc.ToLocalTime() >= from)
                 .ToList();
-            foreach (var button in new[] { HistoryAllButton, HistorySuccessButton, HistoryFailedButton, HistoryCancelledButton, HistoryRestartButton })
-            {
-                bool active = Equals(button.Tag?.ToString(), _historyFilter);
-                button.Background = active
-                    ? (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"]
-                    : (SolidColorBrush)RootGrid.Resources["AppOverlay10"];
-                button.BorderBrush = active
-                    ? (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"]
-                    : (SolidColorBrush)RootGrid.Resources["AppOverlay28"];
-            }
-            HistoryResetFiltersButton.Visibility =
-                _historyFilter != "All" || historyQuery.Length > 0 || fromDate.HasValue || toDate.HasValue
-                    ? Visibility.Visible : Visibility.Collapsed;
             PageSubtitle.Text = Localization.F(entries.Count == 1 ? "History.OneEntry" : "History.Entries", entries.Count);
 
             DateTime? renderedDay = null;
@@ -85,203 +75,149 @@ namespace WinVora
                             ? Localization.T("History.Yesterday")
                             : localTime.ToString("D", System.Globalization.CultureInfo.GetCultureInfo(
                                 Localization.CultureName));
-                    HistoryListPanel.Children.Add(new TextBlock
-                    {
-                        Text = dayTitle,
-                        FontSize = 18,
-                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                        Margin = new Thickness(2, HistoryListPanel.Children.Count == 0 ? 4 : 20, 0, 8)
-                    });
+                    TextBlock heading = CreateGroupHeading(dayTitle);
+                    heading.Margin = new Thickness(4, HistoryListPanel.Children.Count == 0 ? 0 : 16, 0, 6);
+                    HistoryListPanel.Children.Add(heading);
                 }
-                string text = Localization.CurrentLanguage == "en" ? entry.TextEn : entry.TextDe;
-                string details = string.Join(" · ", new[]
-                {
-                    entry.PackageId,
-                    !string.IsNullOrWhiteSpace(entry.OldVersion) ? $"{entry.OldVersion} → {entry.NewVersion}" : null,
-                    entry.ExitCode is int exitCode && exitCode != 0 ? $"0x{unchecked((uint)exitCode):X8}" : null
-                }.Where(value => !string.IsNullOrWhiteSpace(value)));
-                string? savedReport = Localization.CurrentLanguage == "en" ? entry.DetailsEn : entry.DetailsDe;
-                if (!string.IsNullOrWhiteSpace(savedReport))
-                    details = savedReport.Split('\n')[0];
-                string normalizedResult = string.IsNullOrWhiteSpace(entry.Result) ? "Successful" : entry.Result;
-                var statusBrush = (SolidColorBrush)RootGrid.Resources[normalizedResult switch
-                {
-                    "Successful" => "AppSuccessBrush",
-                    "RestartRequired" or "Unverified" => "AppWarningBrush",
-                    "Failed" => "AppErrorBrush",
-                    _ => "AppNeutralStatusBrush"
-                }];
-                Windows.UI.Color color = statusBrush.Color;
-                var card = MakeInfoCard(text, details);
-                if (card.Child is StackPanel historyContent && historyContent.Children.FirstOrDefault() is TextBlock titleBlock)
-                {
-                    historyContent.Children.RemoveAt(0);
-                    var header = new Grid { ColumnSpacing = 12 };
-                    header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    string statusText = normalizedResult switch
-                    {
-                        "Successful" => Localization.T("History.Successful"),
-                        "RestartRequired" => Localization.T("Common.RestartRequired"),
-                        "Cancelled" => Localization.T("History.Cancelled"),
-                        "Failed" => Localization.T("Common.Failed"),
-                        "Unverified" => Localization.T("Update.IneffectiveBadge"),
-                        _ => "Information"
-                    };
-                    var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-                    meta.Children.Add(new Border
-                    {
-                        CornerRadius = new CornerRadius(UiMetrics.BadgeRadius),
-                        Padding = new Thickness(8, 4, 8, 4),
-                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(ThemeTones.BadgeAlpha, color.R, color.G, color.B)),
-                        Child = new TextBlock { Text = statusText, Foreground = statusBrush, FontSize = 12 }
-                    });
-                    meta.Children.Add(new TextBlock
-                    {
-                        // Der Tag steht bereits als Überschrift über der Gruppe.
-                        Text = entry.TimestampUtc.ToLocalTime().ToString("t"),
-                        Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"],
-                        VerticalAlignment = VerticalAlignment.Center,
-                        FontSize = 11
-                    });
-                    Grid.SetColumn(meta, 1);
-                    header.Children.Add(titleBlock);
-                    header.Children.Add(meta);
-                    historyContent.Children.Insert(0, header);
-                }
-                card.MinHeight = 72;
-                card.Padding = new Thickness(18, 12, 18, 12);
-                if (card.Child is StackPanel detailPanel &&
-                    (normalizedResult == "Failed" || entry.ExitCode is not null))
-                {
-                    var copyDetails = new Button
-                    {
-                        Content = Localization.T("Common.CopyTechnicalDetails"),
-                        HorizontalAlignment = HorizontalAlignment.Left,
-                        Padding = new Thickness(10, 5, 10, 5)
-                    };
-                    copyDetails.Click += async (_, __) =>
-                    {
-                        string technical = $"{text}\nPaket: {entry.PackageId}\nVersion: {entry.OldVersion} -> {entry.NewVersion}\nStatus: {normalizedResult}\nExit-Code: {(entry.ExitCode.HasValue ? $"0x{unchecked((uint)entry.ExitCode.Value):X8}" : "-")}\nZeitpunkt: {entry.TimestampUtc.ToLocalTime():O}";
-                        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                        data.SetText(technical);
-                        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
-                        ShowInfo(Localization.T("Common.TechnicalDetailsCopied"), InfoBarSeverity.Success);
-                        await Task.CompletedTask;
-                    };
-                    detailPanel.Children.Add(copyDetails);
-                }
-                if (card.Child is StackPanel entryPanel)
-                {
-                    if (!string.IsNullOrWhiteSpace(savedReport))
-                    {
-                        var showReport = new Button
-                        {
-                            Content = Localization.T("History.OpenSummary"),
-                            HorizontalAlignment = HorizontalAlignment.Left,
-                            Padding = new Thickness(10, 5, 10, 5)
-                        };
-                        showReport.Click += async (_, __) =>
-                        {
-                            var reportDialog = CommonUiBuilder.CreateConfirmation(
-                                RootGrid.XamlRoot,
-                                Localization.T("History.UpdateSession"),
-                                new ScrollViewer
-                                {
-                                    MaxHeight = 430,
-                                    Content = new TextBlock { Text = savedReport, TextWrapping = TextWrapping.Wrap }
-                                },
-                                null,
-                                Localization.T("Common.Close"));
-                            await reportDialog.ShowThemedAsync();
-                        };
-                        entryPanel.Children.Add(showReport);
-                    }
-                    var deleteEntry = new Button
-                    {
-                        Content = Localization.T("History.DeleteEntry"),
-                        HorizontalAlignment = HorizontalAlignment.Left,
-                        Padding = new Thickness(10, 5, 10, 5)
-                    };
-                    deleteEntry.Click += async (_, __) =>
-                    {
-                        if (!await ConfirmAsync(
-                            Localization.T("History.DeleteHistoryEntry"),
-                            text,
-                            Localization.T("Common.Delete"),
-                            respectDeleteConfirmationSetting: false)) return;
-                        int previousIndex = _settings.ActivityLog.IndexOf(entry);
-                        _settings.ActivityLog.Remove(entry);
-                        _settings.Save();
-                        RenderHistoryPage();
-                        ShowUndoInfo(Localization.T("History.HistoryEntryDeleted"), () =>
-                        {
-                            _settings.ActivityLog.Insert(Math.Clamp(previousIndex, 0, _settings.ActivityLog.Count), entry);
-                            _settings.Save();
-                            RenderHistoryPage();
-                        });
-                    };
-                    entryPanel.Children.Add(deleteEntry);
-
-                    // Sekundäre Aktionen bleiben eingeklappt, damit viele
-                    // Verlaufseinträge als kompakte Übersicht sichtbar sind.
-                    int fixedChildren = string.IsNullOrWhiteSpace(details) ? 1 : 2;
-                    if (entryPanel.Children.Count > fixedChildren)
-                    {
-                        var detailActions = new StackPanel
-                        {
-                            Spacing = 8,
-                            Visibility = Visibility.Collapsed
-                        };
-                        while (entryPanel.Children.Count > fixedChildren)
-                        {
-                            var child = entryPanel.Children[fixedChildren];
-                            entryPanel.Children.RemoveAt(fixedChildren);
-                            detailActions.Children.Add(child);
-                        }
-                        string expansionKey = $"{entry.TimestampUtc.Ticks}:{entry.TextDe}:{entry.PackageId}";
-                        bool initiallyExpanded = _expandedHistoryEntries.Contains(expansionKey);
-                        detailActions.Visibility = initiallyExpanded ? Visibility.Visible : Visibility.Collapsed;
-                        var toggleDetails = new Button
-                        {
-                            Content = initiallyExpanded
-                                ? Localization.T("History.HideDetails")
-                                : Localization.T("History.ShowDetails"),
-                            HorizontalAlignment = HorizontalAlignment.Left,
-                            Padding = new Thickness(10, 5, 10, 5),
-                            Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
-                        };
-                        toggleDetails.Click += (_, __) =>
-                        {
-                            bool show = detailActions.Visibility != Visibility.Visible;
-                            detailActions.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                            if (show) _expandedHistoryEntries.Add(expansionKey);
-                            else _expandedHistoryEntries.Remove(expansionKey);
-                            toggleDetails.Content = show
-                                ? Localization.T("History.HideDetails")
-                                : Localization.T("History.ShowDetails");
-                        };
-                        entryPanel.Children.Add(toggleDetails);
-                        entryPanel.Children.Add(detailActions);
-                    }
-                }
-                HistoryListPanel.Children.Add(card);
+                HistoryListPanel.Children.Add(CreateHistoryRow(entry));
             }
 
             if (entries.Count == 0)
                 HistoryListPanel.Children.Add(MakeEmptyState(
                     "\uE81C",
-                    Localization.T("History.NoMatchingEntries"),
-                    Localization.T("History.ChooseAnotherFilterToSee")));
+                    Localization.T(_settings.ActivityLog.Count == 0 ? "History.Empty" : "History.NoMatchingEntries"),
+                    Localization.T(_settings.ActivityLog.Count == 0 ? "History.EmptyDetail" : "History.ChooseAnotherFilterToSee")));
             ListGroup.Refresh(HistoryListPanel);
+        }
+
+        private Border CreateHistoryRow(ActivityLogEntry entry)
+        {
+            string text = Localization.CurrentLanguage == "en" ? entry.TextEn : entry.TextDe;
+            string? savedReport = Localization.CurrentLanguage == "en" ? entry.DetailsEn : entry.DetailsDe;
+            string result = string.IsNullOrWhiteSpace(entry.Result) ? "Successful" : entry.Result;
+            string details = !string.IsNullOrWhiteSpace(savedReport) ? savedReport.Split('\n')[0] : string.Join(" · ", new[]
+            {
+                entry.PackageId,
+                !string.IsNullOrWhiteSpace(entry.OldVersion) ? $"{entry.OldVersion} → {entry.NewVersion}" : null,
+                entry.ExitCode is int exitCode && exitCode != 0 ? $"0x{unchecked((uint)exitCode):X8}" : null
+            }.Where(value => !string.IsNullOrWhiteSpace(value)));
+            var statusBrush = (SolidColorBrush)RootGrid.Resources[result switch
+            {
+                "Successful" => "AppSuccessBrush",
+                "RestartRequired" or "Unverified" => "AppWarningBrush",
+                "Failed" => "AppErrorBrush",
+                _ => "AppNeutralStatusBrush"
+            }];
+
+            var row = new Grid { ColumnSpacing = UiMetrics.SpaceMd };
+            foreach (bool star in new[] { false, true, false, false, false })
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = star ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            void Place(FrameworkElement element, int column)
+            {
+                element.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(element, column);
+                row.Children.Add(element);
+            }
+
+            Place(new FontIcon { Glyph = entry.IconGlyph, FontSize = 16, Foreground = statusBrush }, 0);
+            var texts = new StackPanel { Spacing = 1 };
+            texts.Children.Add(new TextBlock { Text = text, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            if (details.Length > 0) texts.Children.Add(CreateMutedText(details));
+            Place(texts, 1);
+            // Der Normalfall braucht kein Schild. So fällt auf, was nicht geklappt hat.
+            if (result != "Successful")
+                Place(new TextBlock { Text = DescribeHistoryResult(result), FontSize = 12, Foreground = statusBrush }, 2);
+            Place(new TextBlock
+            {
+                // Der Tag steht bereits als Überschrift über der Gruppe.
+                Text = entry.TimestampUtc.ToLocalTime().ToString("t"),
+                FontSize = 12,
+                Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
+            }, 3);
+
+            var menu = new MenuFlyout();
+            void Add(string key, Action run)
+            {
+                var item = new MenuFlyoutItem { Text = Localization.T(key) };
+                item.Click += (_, __) => run();
+                menu.Items.Add(item);
+            }
+            if (!string.IsNullOrWhiteSpace(savedReport))
+                Add("History.OpenSummary", () => _ = ObserveBackgroundTaskAsync(ShowHistoryReportAsync(savedReport), "Abschlussbericht anzeigen"));
+            if (result == "Failed" || entry.ExitCode is not null)
+                Add("Common.CopyTechnicalDetails", () =>
+                {
+                    var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    data.SetText(DescribeHistoryEntry(entry, Environment.NewLine));
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+                    ShowInfo(Localization.T("Common.TechnicalDetailsCopied"), InfoBarSeverity.Success);
+                });
+            Add("History.DeleteEntry", () => DeleteHistoryEntry(entry));
+            var more = new Button
+            {
+                Content = new FontIcon { Glyph = "\uE712", FontSize = 14 },
+                Width = 34,
+                MinHeight = 32,
+                Padding = new Thickness(0),
+                Flyout = menu
+            };
+            AutomationProperties.SetName(more, $"{Localization.T("History.More")}: {text}");
+            Place(more, 4);
+
+            return new Border
+            {
+                Padding = new Thickness(18, 8, 12, 8),
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
+                Child = row
+            };
+        }
+
+        private static string DescribeHistoryResult(string? result) => result switch
+        {
+            null or "" or "Successful" => Localization.T("History.Successful"),
+            "RestartRequired" => Localization.T("Common.RestartRequired"),
+            "Cancelled" => Localization.T("History.Cancelled"),
+            "Failed" => Localization.T("Common.Failed"),
+            "Unverified" => Localization.T("Update.IneffectiveBadge"),
+            _ => result
+        };
+
+        private static string DescribeHistoryEntry(ActivityLogEntry entry, string separator) => string.Join(separator, new[]
+        {
+            entry.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
+            Localization.CurrentLanguage == "en" ? entry.TextEn : entry.TextDe,
+            DescribeHistoryResult(entry.Result),
+            entry.PackageId,
+            string.IsNullOrWhiteSpace(entry.OldVersion) ? null : $"{entry.OldVersion} → {entry.NewVersion}",
+            entry.ExitCode is int code ? $"Exit-Code 0x{unchecked((uint)code):X8}" : null
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+        private async Task ShowHistoryReportAsync(string report) => await CommonUiBuilder.CreateConfirmation(
+            RootGrid.XamlRoot,
+            Localization.T("History.UpdateSession"),
+            new ScrollViewer { MaxHeight = 430, Content = new TextBlock { Text = report, TextWrapping = TextWrapping.Wrap } },
+            null,
+            Localization.T("Common.Close")).ShowThemedAsync();
+
+        // Ohne Rückfrage, denn der Hinweis danach bietet „Rückgängig“ an.
+        private void DeleteHistoryEntry(ActivityLogEntry entry)
+        {
+            int previousIndex = _settings.ActivityLog.IndexOf(entry);
+            _settings.ActivityLog.Remove(entry);
+            _settings.Save();
+            RenderHistoryPage();
+            ShowUndoInfo(Localization.T("History.HistoryEntryDeleted"), () =>
+            {
+                _settings.ActivityLog.Insert(Math.Clamp(previousIndex, 0, _settings.ActivityLog.Count), entry);
+                _settings.Save();
+                RenderHistoryPage();
+            });
         }
 
         private async void ExportHistory_Click(object sender, RoutedEventArgs e)
         {
-            var lines = _settings.ActivityLog.Select(entry =>
-                $"{entry.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {entry.TextDe} | {entry.PackageId} | " +
-                $"{entry.OldVersion} -> {entry.NewVersion} | {entry.Result} | Exit={entry.ExitCode}");
-            if (await ReportExportService.SaveTextAsync(this, $"WinVora-Verlauf-{DateTime.Now:yyyyMMdd}", string.Join(Environment.NewLine, lines)))
+            var lines = _settings.ActivityLog.Select(entry => DescribeHistoryEntry(entry, " | "));
+            if (await ReportExportService.SaveTextAsync(this, $"WinVora-{Localization.T("Nav.History")}-{DateTime.Now:yyyyMMdd}", string.Join(Environment.NewLine, lines)))
                 ShowInfo(Localization.T("History.HistoryExported"), InfoBarSeverity.Success);
         }
 
@@ -290,18 +226,18 @@ namespace WinVora
             var s = await EnsureFullSystemSnapshotAsync(_startupCancellation.Token);
             string report = string.Join(Environment.NewLine + Environment.NewLine, new[]
             {
-                "WINVORA SYSTEMBERICHT",
-                $"Erstellt: {DateTime.Now:g}",
+                $"WinVora {Localization.T("History.SystemReport")}",
+                Localization.F("History.Created", DateTime.Now.ToString("g")),
                 SystemInfoFormatter.Device(s), SystemInfoFormatter.OperatingSystem(s),
                 SystemInfoFormatter.Cpu(s, Localization.CurrentLanguage == "en"),
                 SystemInfoFormatter.Ram(s, Localization.CurrentLanguage == "en"),
                 SystemInfoFormatter.Board(s), SystemInfoFormatter.Security(s),
-                "Grafik:" + Environment.NewLine + SystemInfoFormatter.Gpus(s),
-                "Laufwerke:" + Environment.NewLine + SystemInfoFormatter.Drives(s),
-                "Netzwerk:" + Environment.NewLine + SystemInfoFormatter.Network(s),
-                "Akku: " + SystemInfoFormatter.Battery(s)
+                Localization.T("History.Graphics") + ":" + Environment.NewLine + SystemInfoFormatter.Gpus(s),
+                Localization.T("History.Drives") + ":" + Environment.NewLine + SystemInfoFormatter.Drives(s),
+                Localization.T("History.Network") + ":" + Environment.NewLine + SystemInfoFormatter.Network(s),
+                Localization.T("History.Battery") + ": " + SystemInfoFormatter.Battery(s)
             });
-            if (await ReportExportService.SaveTextAsync(this, $"WinVora-Systembericht-{DateTime.Now:yyyyMMdd}", report))
+            if (await ReportExportService.SaveTextAsync(this, $"WinVora-{Localization.T("History.SystemReport")}-{DateTime.Now:yyyyMMdd}", report))
                 ShowInfo(Localization.T("History.SystemReportExported"), InfoBarSeverity.Success);
         }
     }

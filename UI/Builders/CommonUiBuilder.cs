@@ -48,6 +48,10 @@ namespace WinVora
                 var detailText = new TextBlock
                 {
                     Text = detail,
+                    FontSize = 13,
+                    MaxWidth = 380,
+                    TextWrapping = TextWrapping.NoWrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
                     Foreground = (SolidColorBrush)resources["AppMutedForegroundBrush"],
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, UiMetrics.SpaceSm, 0)

@@ -159,13 +159,5 @@ namespace WinVora
             Grid.SetRow(card, row); Grid.SetColumn(card, column);
             ChangesSummaryPanel.Children.Add(card);
         }
-
-        private void Changes_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Changes")) return;
-            RenderPcChanges();
-        }
-
-        private void DashChanges_Tapped(object sender, TappedRoutedEventArgs e) => Changes_Click(sender, e);
     }
 }

@@ -42,7 +42,6 @@ namespace WinVora
                     "At least one value could not be checked reliably without additional permissions."),
                 ["SystemInfo.SecurityDetails"] = ("Sicherheitsdetails", "Security details"),
                 ["SystemInfo.Antivirus"] = ("Virenschutz", "Antivirus"),
-                ["SystemInfo.WindowsVersion"] = ("Windows-Version", "Windows version"),
                 ["SystemInfo.CheckingSecurityDetails"] = ("Sicherheitsdetails werden geprüft...", "Checking security details..."),
                 ["SystemInfo.Refreshing"] = ("Wird aktualisiert...", "Refreshing..."),
                 ["SystemInfo.OpenSystemInformationCategoryFirst"] = ("Öffne zuerst eine Systeminfo-Kategorie.", "Open a system information category first."),

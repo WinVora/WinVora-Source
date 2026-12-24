@@ -21,7 +21,6 @@ namespace WinVora
                 ["Restore.OfferSkip"] = ("Ohne fortfahren", "Continue without"),
                 ["Restore.ProceedTitle"] = ("Ohne Wiederherstellungspunkt fortfahren?", "Continue without a restore point?"),
                 ["Restore.Proceed"] = ("Trotzdem fortfahren", "Continue anyway"),
-                ["Duplicates.Header"] = ("Doppelte Dateien", "Duplicate files"),
                 ["Duplicates.Intro"] = ("Findet Dateien mit genau gleichem Inhalt. Windows- und Programmordner, versteckte Dateien und reine Online-Dateien aus OneDrive werden übersprungen. Entfernt wird nur, was hier ausgewählt und bestätigt wird, und nur in den Papierkorb.", "Finds files with exactly the same content. Windows and program folders, hidden files and online-only OneDrive files are skipped. Only files selected and confirmed here are removed, and only to the Recycle Bin."),
                 ["Duplicates.NoFolder"] = ("Noch kein Ordner gewählt", "No folder selected yet"),
                 ["Duplicates.ChooseFolder"] = ("Ordner wählen", "Choose folder"),

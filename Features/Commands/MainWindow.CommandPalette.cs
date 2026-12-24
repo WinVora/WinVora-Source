@@ -19,59 +19,45 @@ namespace WinVora
 
         private List<SearchEntry> BuildSearchEntries()
         {
-            bool en = Localization.CurrentLanguage == "en";
             var entries = new List<SearchEntry>();
 
             void Page(string key, string glyph, string title, string keywords, Func<Task> open) =>
                 entries.Add(new SearchEntry(key, SearchKind.Page, title, glyph, open, Keywords: keywords));
+            Func<Task> Open(string page) => () => OpenPageAsync(page);
             Func<Task> Clicked(Action<object, RoutedEventArgs> handler) =>
                 () => { handler(this, new RoutedEventArgs()); return Task.CompletedTask; };
 
-            Page("dashboard", "\uE80F", Localization.T("Nav.Dashboard"), "Übersicht Start Home CPU RAM GPU", Clicked(Overview_Click));
+            // Reihenfolge und Namen wie in der Seitenleiste, Reiter stehen direkt dahinter.
+            Page("dashboard", "\uE80F", Localization.T("Nav.Dashboard"), "Dashboard Start Home CPU RAM GPU", Open("Übersicht"));
             Page("updates", "\uE895", Localization.T("PageTitle.Updates"), "winget Aktualisierung upgrade",
                 async () => { if (TrySetPage("Updates")) await LoadWinget(); });
-            Page("programs", "\uE74D", Localization.T("PageTitle.Uninstall"), "Programme entfernen Apps Reste Deinstallation programs remove leftovers", Clicked(Uninstaller_Click));
-            Page("autostart", "\uE768", "Autostart", "Systemstart Dienste Aufgaben startup services tasks", Clicked(Autostart_Click));
-            Page("system", "\uE950", Localization.T("PageTitle.System"), "Hardware Laufwerke SMART Netzwerk drives network", Clicked(System_Click));
-            Page("performance", "\uE9D9", Localization.T("PageTitle.Performance"), "Prüfen Diagnose Leistung Hardwarefehler WHEA Treiber Geräte performance check hardware errors drivers devices", Clicked(Performance_Click));
-            Page("processes", "\uE9F9", Localization.T("Nav.Processes"), "Taskmanager Auslastung task manager usage", Clicked(Processes_Click));
-            Page("storage", "\uE8B7", Localization.T("PageTitle.Storage"), "Speicher bereinigen Temp Papierkorb storage cleanup", Clicked(Cleaner_Click));
-            Page("changes", "\uE9D2", Localization.T("Nav.Changes"), "Vergleich Unterschiede comparison", Clicked(Changes_Click));
-            Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Clicked(History_Click));
-            Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Clicked(Undo_Click));
+            Page("programs", "\uE71D", Localization.T("Nav.Uninstall"), "Deinstallieren entfernen Apps Reste Deinstallation uninstall remove leftovers", Open("Uninstall"));
+            Page("autostart", "\uE768", Localization.T("Nav.Autostart"), "Systemstart Dienste Aufgaben startup services tasks", Open("Autostart"));
+            Page("storage", "\uEDA2", Localization.T("Nav.Files"), "Dateien bereinigen Temp Papierkorb files storage cleanup", Open("Storage"));
+            Page("performance", "\uE9D9", Localization.T("Nav.Performance"), "Prüfen Diagnose Leistung Hardwarefehler WHEA Treiber Geräte performance check hardware errors drivers devices", Open("Performance"));
+            Page("processes", "\uE9F9", Localization.T("Nav.Processes"), "Leistung Taskmanager task manager", Open("Processes"));
+            Page("usage", "\uE9D2", Localization.T("Tab.Usage"), "Leistung Verlauf Kurven Temperatur Diagramm charts temperature usage", Open("Usage"));
+            Page("system", "\uE950", Localization.T("Nav.System"), "Hardware Laufwerke SMART Netzwerk drives network", Open("System"));
+            Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Open("History"));
+            Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Open("Undo"));
+            Page("changes", "\uE9D2", Localization.T("Nav.Changes"), "Vergleich Unterschiede comparison", Open("Changes"));
 
             void Function(string key, string glyph, string label, string keywords, Func<Task> run, string shortcut = "") =>
                 entries.Add(new SearchEntry(key, SearchKind.Function, label, glyph, run, Keywords: keywords, Shortcut: shortcut));
 
+            Function("care", "\uE90F", Localization.T("Care.Title"), "Pflege Aufräumen Wartung Ein Klick maintenance clean one click", ShowCareAsync);
             Function("settings", "\uE713", Localization.T("Commands.OpenSettings"), "Optionen options",
                 Clicked(SettingsButton_Click));
             Function("updates-refresh", "\uE72C", Localization.T("Commands.SearchForProgramUpdatesAgain"), "winget",
                 async () => { if (TrySetPage("Updates")) await LoadWinget(forceRefresh: true); }, Localization.T("Commands.CtrlR"));
             Function("duplicates", "\uE8C8", Localization.T("Commands.FindDuplicateFiles"), "Duplikate duplicates",
-                async () =>
-                {
-                    if (!TrySetPage("Storage")) return;
-                    await LoadStorage();
-                    // GetDuplicatesSection hängt den Bereich zum Neueinfügen aus.
-                    if (_duplicatesSection is not { } section) return;
-                    section.IsExpanded = true;
-                    section.StartBringIntoView();
-                });
+                Open("Duplicates"));
             Function("disk-usage", "\uE9F9", Localization.T("Commands.OpenDiskUsage"), "Große Ordner Dateien Belegung Platz large folders files space",
-                async () =>
-                {
-                    if (!TrySetPage("Storage")) return;
-                    await LoadStorage();
-                    if (_diskUsageSection is not { } section) return;
-                    section.IsExpanded = true;
-                    section.StartBringIntoView();
-                });
+                Open("DiskUsage"));
             Function("network-check", "\uE774", Localization.T("Commands.OpenNetworkCheck"), "Internet WLAN Router DNS Ping Verbindung wifi connection",
                 async () =>
                 {
-                    System_Click(this, new RoutedEventArgs());
-                    await Task.Delay(120);
-                    if (_currentPageKey != "System") return;
+                    if (!await OpenPageAsync("System")) return;
                     NetworkExpander.IsExpanded = true;
                     NetworkExpander.StartBringIntoView();
                 });
@@ -85,9 +71,7 @@ namespace WinVora
             Function("weekly-report", "\uE787", Localization.T("Commands.ViewWeeklyReport"), "Woche Zusammenfassung Bericht week summary",
                 async () =>
                 {
-                    Changes_Click(this, new RoutedEventArgs());
-                    await Task.Delay(120);
-                    if (_currentPageKey == "Changes") WeeklyReportPanel.StartBringIntoView();
+                    if (await OpenPageAsync("Changes")) WeeklyReportPanel.StartBringIntoView();
                 });
             Function("transfer-export", "\uE8DE", Localization.T("Commands.PCTransferCreateTransferFile"), "neuer PC new", () => RunTransferAsync(ExportPcTransferAsync));
             Function("transfer-import", "\uE8B5", Localization.T("Commands.PCTransferOpenTransferFile"), "neuer PC new", () => RunTransferAsync(ImportPcTransferAsync));
@@ -99,7 +83,7 @@ namespace WinVora
             Function("contact", "\uE715", Localization.T("Commands.Contact"), "E-Mail Hilfe mail help", Clicked(ContactButton_Click));
             Function("kofi", "\uEB51", Localization.T("Commands.SupportWinVoraOnKoFi"), "Spende donate", Clicked(KofiButton_Click));
 
-            foreach (var (section, label, keywords) in GetSearchableSettings(en))
+            foreach (var (section, label, keywords) in GetSearchableSettings())
                 entries.Add(new SearchEntry($"setting:{keywords}", SearchKind.Setting, label, "\uE713",
                     () => { OpenSettingsAt(label); return Task.CompletedTask; }, section, keywords));
 
@@ -115,41 +99,42 @@ namespace WinVora
 
         // Die Bezeichnungen müssen genau so im Einstellungsfenster stehen, denn
         // ein Treffer öffnet das Fenster und filtert dort nach ihnen.
-        private static (string Section, string Label, string Keywords)[] GetSearchableSettings(bool en)
+        private static (string Section, string Label, string Keywords)[] GetSearchableSettings()
         {
-            string update = "Updates";
+            string general = Localization.T("Settings.General");
             string appearance = Localization.T("Settings.Appearance");
-            string behavior = Localization.T("Settings.Behavior");
-            string security = Localization.In(en, "Common.Security");
-            string maintenance = Localization.T("Settings.Maintenance");
+            string update = Localization.T("Nav.Updates");
+            string cleanup = Localization.T("Settings.Cleanup");
+            string monitoring = Localization.T("Settings.Monitoring");
+            string data = Localization.T("Settings.Data");
             return new[]
             {
-                (update, Localization.In(en, "Common.UpdateChannel"), "Beta Stabil stable"),
+                (general, Localization.T("Settings.LanguageLabel"), "Deutsch Englisch English German"),
+                (general, Localization.T("Settings.StartupPage"), "Startansicht"),
+                (general, Localization.T("Settings.AutoStart"), "Autostart startup"),
+                (general, Localization.T("Tray.StartMinimized"), "Tray minimiert minimized"),
+                (general, Localization.T("Tray.KeepRunning"), "Tray Hintergrund background"),
                 (appearance, Localization.T("Settings.ColorScheme"), "Dunkel Hell Design dark light theme"),
-                (appearance, Localization.T("Settings.UseMica"), "Transparenz transparency"),
                 (appearance, Localization.T("Settings.Glass"), "Transparenz Acryl Liquid glass transparency blur"),
                 (appearance, Localization.T("Settings.Animations"), "Bewegung motion"),
-                (behavior, Localization.T("Settings.StartupPage"), "Startansicht"),
-                (behavior, Localization.T("Settings.LanguageLabel"), "Deutsch Englisch English German"),
-                (behavior, Localization.T("Settings.UpdateInterval"), "Live Sekunden seconds"),
-                (behavior, Localization.T("Settings.AutoStart"), "Autostart startup"),
-                (behavior, Localization.T("Tray.KeepRunning"), "Tray Hintergrund background"),
-                (behavior, Localization.T("Tray.StartMinimized"), "Tray minimiert minimized"),
-                (behavior, Localization.T("Settings.DeleteConfirm"), "Nachfrage Dialog prompt"),
-                (behavior, Localization.In(en, "Common.NotificationAfterUpdates"), "Hinweis Meldung toast"),
-                (behavior, Localization.In(en, "Common.RestartNotifications"), "Reboot"),
-                (behavior, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
+                (appearance, Localization.T("Settings.UseMica"), "Transparenz transparency"),
+                (update, Localization.T("Common.UpdateChannel"), "Beta Stabil stable"),
+                (update, Localization.T("Common.NotificationAfterUpdates"), "Hinweis Meldung toast"),
+                (update, Localization.T("Common.RestartNotifications"), "Reboot"),
+                (update, Localization.T("Common.PermanentlyIgnoredUpdates"), "ausblenden hidden"),
+                (cleanup, Localization.T("Settings.DeleteConfirm"), "Nachfrage Dialog prompt"),
+                (cleanup, Localization.T("Common.ProtectRecycleBin"), "Schutz protection bin"),
+                (cleanup, Localization.T("Common.ProtectBrowserData"), "Cache Cookies"),
+                (cleanup, Localization.T("Common.OfferLeftoverScanAfterUninstall"), "Reste leftovers"),
+                (cleanup, Localization.T("Restore.Setting"), "Wiederherstellung restore point"),
+                (monitoring, Localization.T("Settings.UpdateInterval"), "Live Sekunden seconds"),
+                (monitoring, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
+                (monitoring, Localization.T("Common.FolderGrowthWarning"), "Speicherfresser storage"),
+                (monitoring, Localization.T("Diagnostics.WatchedFolders"), "Speicherfresser Downloads folders"),
                 (Localization.T("Automation.Title"), Localization.T("Automation.Enable"), "Zeitplan schedule weekly"),
-                (security, Localization.In(en, "Common.ProtectDownloads"), "Schutz protection downloads"),
-                (security, Localization.In(en, "Common.ProtectRecycleBin"), "Schutz protection bin"),
-                (security, Localization.In(en, "Common.ProtectBrowserData"), "Cache Cookies"),
-                (security, Localization.In(en, "Common.OfferLeftoverScanAfterUninstall"), "Reste leftovers"),
-                (security, Localization.In(en, "Common.FolderGrowthWarning"), "Speicherfresser storage"),
-                (security, Localization.T("Restore.Setting"), "Wiederherstellung restore point"),
-                (maintenance, Localization.In(en, "Common.PermanentlyIgnoredUpdates"), "ausblenden hidden"),
-                (maintenance, Localization.T("Transfer.Title"), "Umzugsdatei transfer file"),
-                (maintenance, Localization.T("Settings.OpenLog"), "Protokoll log"),
-                (maintenance, Localization.T("Settings.ResetSettings"), "Standard Werkseinstellung defaults")
+                (data, Localization.T("Transfer.Title"), "Umzugsdatei transfer file"),
+                (data, Localization.T("Settings.OpenLog"), "Protokoll log"),
+                (data, Localization.T("Settings.ResetSettings"), "Standard Werkseinstellung defaults")
             };
         }
 

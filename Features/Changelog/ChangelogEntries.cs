@@ -12,6 +12,32 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Neu: „PC pflegen“ auf der Übersicht sieht nach Datenmüll, defekten Autostart-Einträgen und Updates und erledigt nur, was du anhakst\n" +
+                "• Neu: Die Auslastung der letzten Minuten steht zusammen mit den Prozessen unter „Leistung“\n" +
+                "• Verbesserungen: Die Seitenleiste ist kürzer und in „Pflege“ und „Dieser PC“ geordnet, verwandte Seiten sind jetzt Reiter\n" +
+                "• Verbesserungen: Die Übersicht zeigt jeden Wert nur noch einmal\n" +
+                "• Verbesserungen: Speicher trennt Unbedenkliches von dem, was du mit Bedacht löschen solltest\n" +
+                "• Verbesserungen: Prozesse mit gleichem Namen stehen in einer Zeile mit ihrer Summe\n" +
+                "• Verbesserungen: Die Einstellungen sind neu geordnet, überwachte Ordner stehen jetzt dort\n" +
+                "• Verbesserungen: Systeminfo zeigt das Wichtigste schon vor dem Aufklappen\n" +
+                "• Verbesserungen: Browser-Zwischenspeicher wird in allen Profilen gefunden, auch bei Brave und Firefox\n" +
+                "• Verbesserungen: Fast jede Seite lässt sich als Startseite wählen\n" +
+                "• Entfernt: Der Downloads-Ordner lässt sich nicht mehr versehentlich mit bereinigen\n" +
+                "• Bugfixes: Programme und Speicher laden ihren Inhalt auch, wenn sie die Startseite sind",
+                "• New: “PC care” on the overview looks for junk, broken startup entries and updates and only does what you tick\n" +
+                "• New: Usage over the last minutes is now next to the processes under “Performance”\n" +
+                "• Improvements: The sidebar is shorter and sorted into “Maintenance” and “This PC”, related pages are now tabs\n" +
+                "• Improvements: The overview shows every value only once\n" +
+                "• Improvements: Storage separates safe items from those to delete with care\n" +
+                "• Improvements: Processes with the same name share one row with their sum\n" +
+                "• Improvements: Settings are sorted anew and now include the watched folders\n" +
+                "• Improvements: System Info shows the key facts before you expand a section\n" +
+                "• Improvements: Browser caches are found in all profiles, including Brave and Firefox\n" +
+                "• Improvements: Almost every page can be the start page\n" +
+                "• Removed: The Downloads folder can no longer be cleaned up by accident\n" +
+                "• Bug fixes: Programs and Storage load their content when they are the start page"),
+            new(
+                "Version 0.8.7-beta.5",
                 "• Verbesserungen: Einstellungen, Changelog und Beta-Bereich schließen sich mit der Esc-Taste\n" +
                 "• Verbesserungen: Der Changelog lässt sich mit den Pfeiltasten lesen\n" +
                 "• Bugfixes: Beim Anpassen des Dashboards bleibt die Tastaturauswahl auf der verschobenen Karte, und Vorleseprogramme nennen die Karte\n" +

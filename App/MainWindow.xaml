@@ -144,44 +144,38 @@
                                            Foreground="{StaticResource AppFaintForegroundBrush}"/>
                             </Grid>
                         </Button>
-                        <Button x:Name="NavOverviewButton" Click="Overview_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;" FontSize="17"/><TextBlock x:Name="LblNavDashboard" Text="Dashboard" VerticalAlignment="Center"/></StackPanel>
+                        <Button x:Name="NavOverviewButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;" FontSize="17"/><TextBlock x:Name="LblNavDashboard" Text="Übersicht" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <TextBlock x:Name="LblNavGroupPrograms" Text="Programme" FontSize="12" Margin="14,10,0,4"
+                        <TextBlock x:Name="LblNavGroupPrograms" Text="Pflege" FontSize="12" Margin="14,10,0,4"
                                    Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
                         <Border x:Name="NavGroupProgramsDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
-                        <Button x:Name="NavUpdatesButton" Click="Updates_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                        <Button x:Name="NavUpdatesButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE895;" FontSize="17"/><TextBlock x:Name="LblNavUpdates" Text="Updates" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <Button x:Name="NavUninstallButton" Click="Uninstaller_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE74D;" FontSize="17"/><TextBlock x:Name="LblNavUninstall" Text="Deinstallieren" VerticalAlignment="Center"/></StackPanel>
+                        <Button x:Name="NavUninstallButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE71D;" FontSize="17"/><TextBlock x:Name="LblNavUninstall" Text="Programme" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <Button x:Name="NavAutostartButton" Click="Autostart_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                        <Button x:Name="NavAutostartButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE768;" FontSize="17"/><TextBlock x:Name="LblNavAutostart" Text="Autostart" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button x:Name="NavCleanerButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xEDA2;" FontSize="17"/><TextBlock x:Name="LblNavFiles" Text="Speicher" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <TextBlock x:Name="LblNavGroupPc" Text="Dieser PC" FontSize="12" Margin="14,10,0,4"
                                    Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
                         <Border x:Name="NavGroupPcDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
-                        <Button x:Name="NavSystemButton" Click="System_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;" FontSize="17"/><TextBlock x:Name="LblNavSystem" Text="Systeminfo" VerticalAlignment="Center"/></StackPanel>
-                        </Button>
-                        <Button x:Name="NavPerformanceButton" Click="Performance_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                        <Button x:Name="NavPerformanceButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D9;" FontSize="17"/><TextBlock x:Name="LblNavPerformance" Text="PC-Check" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <Button x:Name="NavProcessesButton" Click="Processes_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9F9;" FontSize="17"/><TextBlock x:Name="LblNavProcesses" Text="Prozesse" VerticalAlignment="Center"/></StackPanel>
+                        <Button x:Name="NavProcessesButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9F9;" FontSize="17"/><TextBlock x:Name="LblNavProcesses" Text="Leistung" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <Button x:Name="NavCleanerButton" Click="Cleaner_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8B7;" FontSize="17"/><TextBlock x:Name="LblNavFiles" Text="Dateien" VerticalAlignment="Center"/></StackPanel>
+                        <Button x:Name="NavSystemButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;" FontSize="17"/><TextBlock x:Name="LblNavSystem" Text="Systeminfo" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <Button x:Name="NavChangesButton" Click="Changes_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D2;" FontSize="17"/><TextBlock x:Name="LblNavChanges" Text="Veränderungen" VerticalAlignment="Center"/></StackPanel>
-                        </Button>
-                        <Button x:Name="NavHistoryButton" Click="History_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                        <Button x:Name="NavHistoryButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="17"/><TextBlock x:Name="LblNavHistory" Text="Verlauf" VerticalAlignment="Center"/></StackPanel>
-                        </Button>
-                        <Button x:Name="NavUndoButton" Click="Undo_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7A7;" FontSize="17"/><TextBlock x:Name="LblNavUndo" Text="Rückgängig" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </StackPanel>
                     </Grid>
@@ -319,6 +313,13 @@
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 </Style>
 
+                <!-- Karten der Übersicht -->
+                <Style x:Key="DashCardStyle" TargetType="Border">
+                    <Setter Property="CornerRadius" Value="18"/>
+                    <Setter Property="Padding" Value="20"/>
+                    <Setter Property="Background" Value="{StaticResource AppCardSurfaceBrush}"/>
+                </Style>
+
                 <!-- WinUI greift beim Fokus sonst auf die blaue Windows-
                      Akzentfarbe zurück. Diese Ressourcen gelten auch für
                      dynamisch erzeugte Such- und Eingabefelder. -->
@@ -354,7 +355,12 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
+
+                <!-- Reiter von Bereichen mit mehreren Seiten, gefüllt in MainWindow.Pages.cs -->
+                <SelectorBar x:Name="PageTabs" Grid.Row="1" Margin="-12,4,0,-6" Visibility="Collapsed"
+                             SelectionChanged="PageTabs_SelectionChanged"/>
 
                 <Grid Grid.Row="0">
                     <Grid.RowDefinitions>
@@ -557,7 +563,7 @@
 
                 <!-- Fortschrittsanzeige während der Installation -->
                 <StackPanel x:Name="UpdateProgressPanel"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Spacing="6"
                             Margin="0,12,0,0"
                             Visibility="Collapsed">
@@ -590,7 +596,7 @@
 
                 <!-- Fortschrittsanzeige während der Bereinigung -->
                 <StackPanel x:Name="StorageProgressPanel"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Spacing="6"
                             Margin="0,12,0,0"
                             Visibility="Collapsed">
@@ -607,7 +613,7 @@
 
                 <!-- Status während eine Programm-Deinstallation gestartet wird -->
                 <Border x:Name="UninstallStatusPanel"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         Margin="0,12,0,0"
                         Padding="14,10"
                         CornerRadius="12"
@@ -655,228 +661,142 @@
 
                         <!-- OVERVIEW -->
                         <StackPanel x:Name="OverviewPanel"
-            Spacing="24"
+            Spacing="18"
             HorizontalAlignment="Stretch"
             Visibility="Visible">
 
-                            <!-- ===== Statuskarten (groß, mit Icons) ===== -->
-                            <Grid x:Name="DashboardStatusGrid" ColumnSpacing="16" RowSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="0"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <Border x:Name="StatCardCpu" Grid.Column="1" CornerRadius="18" Padding="24"
-                                        MinHeight="150"
-                                        Background="{StaticResource AppOverlay1A}"
-                                        ToolTipService.ToolTip="Aktuelle CPU-Auslastung in Prozent">
-                                    <StackPanel Spacing="12">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon Glyph="&#xE7F8;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblStatCpu" Text="CPU" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                            <!-- Das Wichtigste zuerst. Zeilen und Spalten der Karten vergibt
+                                 ApplyDashboardCustomizationLayout. -->
+                            <Grid x:Name="DashboardPrimaryGrid" ColumnSpacing="16" RowSpacing="16">
+                                <!-- Ergebnis, Begründung und genau ein nächster Schritt. -->
+                                <Border x:Name="DashCardStatus" Padding="20,16" Style="{StaticResource WinVoraGlassStatusStyle}">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource AppOverlay18}" VerticalAlignment="Center">
+                                            <FontIcon x:Name="DashStatusIcon" Glyph="&#xE73E;" FontSize="20" Foreground="{StaticResource AppSuccessBrush}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       AutomationProperties.LiveSetting="Polite"/>
+                                            <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AppMutedForegroundBrush}"/>
                                         </StackPanel>
-                                        <TextBlock x:Name="HealthCpuText" Text="--%" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        <TextBlock x:Name="LblStatCpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button x:Name="DashCareButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Click="DashCare_Click"/>
+                                            <Button x:Name="DashStatusActionButton" Style="{StaticResource WinVoraAccentButtonStyle}" Visibility="Collapsed"
+                                                    Click="DashStatusAction_Click"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
 
-                                <Border x:Name="StatCardRam" Grid.Column="2" CornerRadius="18" Padding="24"
-                                        MinHeight="150"
-                                        Background="{StaticResource AppOverlay1A}"
-                                        ToolTipService.ToolTip="Aktuelle RAM-Auslastung, genutzt / gesamt">
-                                    <StackPanel Spacing="12">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon Glyph="&#xEEA1;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblStatRam" Text="RAM" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="HealthRamText" Text="--%" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        <TextBlock x:Name="HealthRamDetailText" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="StatCardGpu" Grid.Column="3" CornerRadius="18" Padding="24"
-                                        MinHeight="150"
-                                        Background="{StaticResource AppOverlay1A}"
-                                        ToolTipService.ToolTip="Aktuelle GPU-Auslastung (falls von der Hardware unterstützt)">
-                                    <StackPanel Spacing="12">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon Glyph="&#xE950;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblStatGpu" Text="GPU" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="HealthGpuText" Text="--" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        <TextBlock x:Name="LblStatGpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="StatCardSecurity" Grid.Column="4" CornerRadius="18" Padding="24" Tapped="SecurityCard_Tapped"
-                                        MinHeight="150"
-                                        Background="{StaticResource AppOverlay1A}"
-                                        ToolTipService.ToolTip="Status von Windows Defender und Firewall">
-                                    <StackPanel Spacing="12">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon Glyph="&#xEA18;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblStatSecurity" Text="Sicherheit" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="HealthSecurityText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        <TextBlock x:Name="LblStatSecuritySub" Text="Defender / Firewall" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="StatCardUpdates" Grid.Column="0" Tapped="DashUpdates_Tapped" CornerRadius="18" Padding="24"
-                                        MinHeight="150"
-                                        Background="{StaticResource AppOverlay1A}"
-                                        ToolTipService.ToolTip="Programm-Updates öffnen">
-                                    <StackPanel Spacing="12">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblStatUpdates" Text="Updates" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="HealthUpdatesText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        <TextBlock x:Name="LblStatUpdatesSub" Text="Update-Pakete" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-
-                            <Border x:Name="DashChangesCard" Tapped="DashChanges_Tapped" CornerRadius="18" Padding="20"
-                                    Background="{StaticResource AppAccentOverlay10}">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource AppAccentOverlay20}">
-                                        <FontIcon Glyph="&#xE9D2;" FontSize="19" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                        <TextBlock x:Name="DashChangesTitleText" Text="Seit der letzten Prüfung" FontSize="15" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="DashChangesText" Text="Vergleich wird vorbereitet..." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <TextBlock x:Name="DashChangesDetailsText" Text="Details" FontSize="12" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-
-                            <!-- ===== Live-Dashboard ===== -->
-                            <Border x:Name="LiveDashboardCard"
-                                    CornerRadius="18"
-                                    HorizontalAlignment="Stretch"
-                                    Padding="26"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                                <Grid x:Name="LiveDashboardGrid" ColumnSpacing="14" RowSpacing="14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <Border Grid.Row="0" Grid.Column="0" x:Name="DashCardDisk" Tapped="DashDisk_Tapped" CornerRadius="18" Padding="24"
-                                            MinHeight="150" Background="{StaticResource AppOverlay1A}" ToolTipService.ToolTip="Dateibereinigung öffnen">
-                                        <StackPanel Spacing="12">
+                                <Border x:Name="StatCardUpdates" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xEDA2;" FontSize="18" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <FontIcon Glyph="&#xE896;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblStatUpdates" Text="Updates" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="HealthUpdatesText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                            <TextBlock x:Name="LblStatUpdatesSub" Text="Update-Pakete" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                        </StackPanel>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="StatCardSecurity" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xEA18;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblStatSecurity" Text="Sicherheit" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="HealthSecurityText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                            <TextBlock x:Name="LblStatSecuritySub" Text="Defender / Firewall" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                        </StackPanel>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="DashCardDisk" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xEDA2;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
                                             </StackPanel>
                                             <TextBlock x:Name="DashDiskText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" TextWrapping="Wrap"/>
                                             <ProgressBar x:Name="DashDiskBar" Maximum="100" Visibility="Collapsed"/>
                                             <TextBlock x:Name="DashDiskUsedText" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}" Visibility="Collapsed"/>
                                         </StackPanel>
-                                    </Border>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
 
-                                    <Border Grid.Row="0" Grid.Column="1" x:Name="DashCardTemp" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
-                                        <StackPanel Spacing="6">
-                                            <FontIcon Glyph="&#xE9CA;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblDashTemp" Text="Windows-Version" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            <TextBlock x:Name="DashTempText" Text="Wird ermittelt..." FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                            <Grid x:Name="DashboardStatusGrid" ColumnSpacing="16" RowSpacing="16">
+                                <Border x:Name="StatCardCpu" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xE7F8;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblStatCpu" Text="CPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="HealthCpuText" Text="--%" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                            <ProgressBar x:Name="HealthCpuBar" Maximum="100"/>
+                                            <TextBlock x:Name="LblStatCpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </StackPanel>
-                                    </Border>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
 
-                                    <Border Grid.Row="0" Grid.Column="2" x:Name="DashCardPrograms" Tapped="DashPrograms_Tapped" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}" ToolTipService.ToolTip="Installierte Programme öffnen">
-                                        <StackPanel Spacing="6">
-                                            <FontIcon Glyph="&#xE71D;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblDashPrograms" Text="Programme" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            <TextBlock x:Name="DashInstalledCountText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                <Border x:Name="StatCardRam" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xEEA1;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblStatRam" Text="RAM" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="HealthRamText" Text="--%" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                            <ProgressBar x:Name="HealthRamBar" Maximum="100"/>
+                                            <TextBlock x:Name="HealthRamDetailText" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </StackPanel>
-                                    </Border>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
 
-                                    <Border Grid.Row="0" Grid.Column="3" x:Name="DashCardCleanup" Tapped="DashDisk_Tapped" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}" ToolTipService.ToolTip="Dateibereinigung öffnen">
-                                        <StackPanel Spacing="6">
-                                            <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblDashCleanup" Text="Zuletzt bereinigt" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            <TextBlock x:Name="DashLastCleanupText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" TextWrapping="Wrap"/>
+                                <Border x:Name="StatCardGpu" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                    <Grid>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xE950;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                                <TextBlock x:Name="LblStatGpu" Text="GPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="HealthGpuText" Text="--" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
+                                            <ProgressBar x:Name="HealthGpuBar" Maximum="100"/>
+                                            <TextBlock x:Name="LblStatGpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </StackPanel>
-                                    </Border>
+                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
 
-                                    <Border Grid.Row="1" Grid.Column="0" x:Name="DashCardUpdatesDetail" Visibility="Collapsed" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
-                                        <StackPanel Spacing="6">
-                                            <FontIcon Glyph="&#xE895;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblDashUpdatesAvailable" Text="Verfügbare Updates" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            <TextBlock x:Name="DashUpdatesCountText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Row="1" Grid.Column="1" x:Name="DashCardRam" Visibility="Collapsed" CornerRadius="18" Padding="18" Background="{StaticResource AppOverlay10}">
-                                        <StackPanel Spacing="6">
-                                            <FontIcon Glyph="&#xEEA1;" FontSize="16" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                            <TextBlock x:Name="LblDashRam" Text="Arbeitsspeicher" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            <TextBlock x:Name="DashRamDetailText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:Name="DashCardStatus" Padding="20,16"
-                                            Style="{StaticResource WinVoraGlassStatusStyle}">
-                                        <StackPanel>
-                                            <!-- Das Wichtigste zuerst: Ergebnis, Begründung und genau ein
-                                                 nächster Schritt. -->
-                                            <Grid ColumnSpacing="16">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource AppOverlay18}" VerticalAlignment="Center">
-                                                    <FontIcon x:Name="DashStatusIcon" Glyph="&#xE73E;" FontSize="20" Foreground="{StaticResource AppSuccessBrush}"/>
-                                                </Border>
-                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                    <TextBlock x:Name="LblDashStatus" Text="Gesamtstatus" FontSize="12" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                                    <TextBlock x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                               AutomationProperties.LiveSetting="Polite"/>
-                                                    <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                                </StackPanel>
-                                                <Button Grid.Column="2" x:Name="DashStatusActionButton" Style="{StaticResource WinVoraAccentButtonStyle}" Visibility="Collapsed"
-                                                        VerticalAlignment="Center" Click="DashStatusAction_Click"/>
-                                            </Grid>
-                                            <Grid ColumnSpacing="10" Visibility="Collapsed">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <Border Grid.Column="0" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashUpdatesStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashUpdatesStatusText" Text="Updates werden geprüft" TextWrapping="Wrap"/></StackPanel></Border>
-                                                <Border Grid.Column="1" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse x:Name="DashSecurityStatusDot" Width="8" Height="8" Fill="{StaticResource AppAccentBrushLight}"/><TextBlock x:Name="DashSecurityStatusText" Text="Sicherheit wird geprüft" TextWrapping="Wrap"/></StackPanel></Border>
-                                                <Border Grid.Column="2" CornerRadius="12" Padding="12,8" Background="{StaticResource AppOverlay10}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse Width="8" Height="8" Fill="{StaticResource AppSuccessBrush}"/><TextBlock x:Name="DashSystemStatusText" Text="Systemüberwachung läuft" TextWrapping="Wrap"/></StackPanel></Border>
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
+                            <Border x:Name="DashChangesCard" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE9D2;" FontSize="19" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock x:Name="DashChangesTitleText" Text="Seit der letzten Prüfung" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="DashChangesText" Text="Vergleich wird vorbereitet..." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                 </Grid>
                             </Border>
+                        </StackPanel>
 
-                            <!-- ===== Verlaufskurven (CPU/RAM/GPU/Temperatur) ===== -->
-                            <!-- Inhalt entsteht in MainWindow.HistoryCharts.cs -->
-                            <Border HorizontalAlignment="Stretch"
-                                    local:SoftEdge.Kind="Card"
-                                    CornerRadius="18"
-                                    Padding="22"
-                                    Background="{StaticResource AppCardSurfaceBrush}">
+                        <!-- LEISTUNG: AUSLASTUNG, Inhalt entsteht in MainWindow.HistoryCharts.cs -->
+                        <StackPanel x:Name="UsagePanel" Visibility="Collapsed">
+                            <Border local:SoftEdge.Kind="Card" CornerRadius="18" Padding="22" Background="{StaticResource AppCardSurfaceBrush}">
                                 <StackPanel x:Name="HistoryChartsPanel" Spacing="14"><TextBlock x:Name="HistoryCard" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel>
                             </Border>
-
                         </StackPanel>
 
                         <StackPanel x:Name="SystemPanel"
@@ -1122,59 +1042,46 @@
                         </StackPanel>
 
                         <StackPanel x:Name="HistoryPanel" Spacing="14" Visibility="Collapsed">
-                            <Grid x:Name="HistoryToolbarGrid" ColumnSpacing="10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                            <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="HistoryAllButton" Content="Alle" Tag="All" Click="HistoryChip_Click"/>
-                                <Button x:Name="HistorySuccessButton" Content="Erfolgreich" Tag="Successful" Click="HistoryChip_Click"/>
-                                <Button x:Name="HistoryFailedButton" Content="Fehler" Tag="Failed" Click="HistoryChip_Click"/>
-                                <Button x:Name="HistoryCancelledButton" Content="Abgebrochen" Tag="Cancelled" Click="HistoryChip_Click"/>
-                                <Button x:Name="HistoryRestartButton" Content="Neustart" Tag="RestartRequired" Click="HistoryChip_Click"/>
-                            </StackPanel>
-                            <StackPanel x:Name="HistoryActionsPanel" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="HistoryResetFiltersButton" Content="Filter zurücksetzen" Visibility="Collapsed" Click="HistoryResetFilters_Click"/>
-                                <Button x:Name="HistoryClearButton" Content="Verlauf leeren" Background="{StaticResource AppOverlay18}" Click="HistoryClearAll_Click"/>
-                                <Button x:Name="HistoryExportButton" Content="Exportieren" Background="{StaticResource AppOverlay18}">
+                                <TextBox x:Name="HistorySearchBox" PlaceholderText="Verlauf durchsuchen..." TextChanged="HistorySearchBox_TextChanged"/>
+                                <ComboBox x:Name="HistoryResultBox" Grid.Column="1" SelectedIndex="0" MinWidth="150" SelectionChanged="HistoryFilter_SelectionChanged">
+                                    <ComboBoxItem Tag="All"/>
+                                    <ComboBoxItem Tag="Successful"/>
+                                    <ComboBoxItem Tag="Failed"/>
+                                    <ComboBoxItem Tag="Cancelled"/>
+                                    <ComboBoxItem Tag="RestartRequired"/>
+                                </ComboBox>
+                                <ComboBox x:Name="HistoryPeriodBox" Grid.Column="2" SelectedIndex="0" MinWidth="150" SelectionChanged="HistoryFilter_SelectionChanged">
+                                    <ComboBoxItem Tag="0"/>
+                                    <ComboBoxItem Tag="1"/>
+                                    <ComboBoxItem Tag="7"/>
+                                    <ComboBoxItem Tag="30"/>
+                                </ComboBox>
+                                <Button x:Name="HistoryMoreButton" Grid.Column="3" Width="44" MinHeight="40" Padding="0">
+                                    <FontIcon Glyph="&#xE712;" FontSize="17"/>
                                     <Button.Flyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Name="HistoryExportTextItem" Text="Verlauf als Textdatei" Click="ExportHistory_Click"/>
                                             <MenuFlyoutItem x:Name="HistoryExportSystemItem" Text="Systembericht als Textdatei" Click="ExportSystemReport_Click"/>
                                             <MenuFlyoutItem x:Name="PcReportItem" Text="PC-Bericht als HTML-Datei" Click="PcReport_Click"/>
+                                            <MenuFlyoutSeparator/>
+                                            <MenuFlyoutItem x:Name="HistoryClearItem" Text="Verlauf leeren" Click="HistoryClearAll_Click"/>
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
-                            </StackPanel>
-                            </Grid>
-                            <Grid x:Name="HistoryFilterGrid" ColumnSpacing="10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="HistorySearchBox" VerticalAlignment="Bottom" PlaceholderText="Verlauf durchsuchen..."
-                                         TextChanged="HistorySearchBox_TextChanged"/>
-                                <DatePicker x:Name="HistoryFromDatePicker" Grid.Column="1" Header="Von"
-                                            DateChanged="HistoryDatePicker_DateChanged"/>
-                                <DatePicker x:Name="HistoryToDatePicker" Grid.Column="2" Header="Bis"
-                                            DateChanged="HistoryDatePicker_DateChanged"/>
                             </Grid>
                             <StackPanel x:Name="HistoryListPanel"/>
                         </StackPanel>
 
                         <StackPanel x:Name="PerformancePanel" Spacing="16" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="22" local:SoftEdge.Kind="Card"
-                                    Background="{StaticResource AppAccentOverlay10}">
+                            <Border CornerRadius="18" Padding="20" local:SoftEdge.Kind="Card"
+                                    Background="{StaticResource AppCardSurfaceBrush}">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -1198,27 +1105,12 @@
                             <StackPanel x:Name="PerformanceFindingsPanel"/>
                         </StackPanel>
 
-                        <StackPanel x:Name="ProcessesPanel" Spacing="14" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="22" local:SoftEdge.Kind="Card"
-                                    Background="{StaticResource AppAccentOverlay10}">
-                                <Grid ColumnSpacing="16" RowSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Spacing="5">
-                                        <TextBlock x:Name="ProcessesSummaryText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                        <TextBlock x:Name="ProcessesIntroText" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
-                                        <TextBlock x:Name="ProcessesCheckedAtText" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </StackPanel>
-                                    <Button x:Name="ProcessesLiveButton" Grid.Column="1" VerticalAlignment="Center"
-                                            Click="ProcessesLiveButton_Click"/>
-                                </Grid>
-                            </Border>
+                        <StackPanel x:Name="ProcessesPanel" Spacing="12" Visibility="Collapsed">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto" MinWidth="220"/>
+                                    <ColumnDefinition Width="Auto" MinWidth="200"/>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="ProcessesSearchBox" TextChanged="ProcessesSearchBox_TextChanged"/>
@@ -1231,14 +1123,16 @@
                                     <ComboBoxItem Tag="Network"/>
                                     <ComboBoxItem Tag="Name"/>
                                 </ComboBox>
-                                <Button x:Name="ProcessesRefreshButton" Grid.Column="2" Click="ProcessesRefreshButton_Click"
+                                <Button x:Name="ProcessesLiveButton" Grid.Column="2" Click="ProcessesLiveButton_Click"/>
+                                <Button x:Name="ProcessesRefreshButton" Grid.Column="3" Click="ProcessesRefreshButton_Click"
                                         Width="44" MinHeight="40" Padding="0">
                                     <FontIcon Glyph="&#xE72C;" FontSize="17"/>
                                 </Button>
                             </Grid>
+                            <TextBlock x:Name="ProcessesSummaryText" FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="ProcessesListPanel"/>
                             <TextBlock x:Name="ProcessesNetworkNoteText" FontSize="12"
                                        Foreground="{StaticResource AppFaintForegroundBrush}" TextWrapping="Wrap"/>
-                            <StackPanel x:Name="ProcessesListPanel"/>
                         </StackPanel>
 
                         <StackPanel x:Name="AutostartPanel" Spacing="12" Visibility="Collapsed">
@@ -1250,18 +1144,14 @@
                         </StackPanel>
 
                         <StackPanel x:Name="ChangesPanel" Spacing="18" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="24" local:SoftEdge.Kind="Card" Background="{StaticResource AppAccentOverlay10}">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <StackPanel Spacing="7">
-                                        <TextBlock x:Name="ChangesHeadingText" Text="Was hat sich verändert?" FontSize="22" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="ChangesComparedAtText" Text="Der erste Vergleichspunkt wird erstellt." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                    </StackPanel>
-                                    <Border Grid.Column="1" CornerRadius="14" Padding="14,8" Background="{StaticResource AppOverlay18}" VerticalAlignment="Center">
-                                        <TextBlock x:Name="ChangesStatusBadge" Text="Wird geprüft" FontWeight="SemiBold" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                    </Border>
-                                </Grid>
-                            </Border>
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ChangesComparedAtText" Text="Der erste Vergleichspunkt wird erstellt." FontSize="13" VerticalAlignment="Center"
+                                           Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                <Border Grid.Column="1" CornerRadius="12" Padding="12,7" Background="{StaticResource AppOverlay18}">
+                                    <TextBlock x:Name="ChangesStatusBadge" Text="Wird geprüft" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppAccentBrushLight}"/>
+                                </Border>
+                            </Grid>
                             <Grid x:Name="ChangesSummaryPanel" ColumnSpacing="12" RowSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             </Grid>
@@ -1287,6 +1177,10 @@
                         <StackPanel x:Name="StoragePanel"
                                     Spacing="10"
                                     Visibility="Collapsed"/>
+
+                        <!-- Große Ordner und Duplikate, gefüllt beim Öffnen -->
+                        <StackPanel x:Name="DiskUsagePanel" Visibility="Collapsed"/>
+                        <StackPanel x:Name="DuplicatesPanel" Visibility="Collapsed"/>
 
                         <!-- DEINSTALLIEREN -->
                         <StackPanel x:Name="UninstallPanel"

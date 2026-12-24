@@ -7,13 +7,11 @@ namespace WinVora
         private static IReadOnlyDictionary<string, (string De, string En)> GetCommonTexts() =>
             new Dictionary<string, (string De, string En)>
             {
-                ["Common.CustomizeDashboard"] = ("Dashboard anpassen", "Customize dashboard"),
+                ["Common.CustomizeDashboard"] = ("Übersicht anpassen", "Customize overview"),
                 ["Common.Delete"] = ("Löschen", "Delete"),
-                ["Common.Security"] = ("Sicherheit", "Security"),
                 ["Common.UpdateChannel"] = ("Updatekanal", "Update channel"),
                 ["Common.NotificationAfterUpdates"] = ("Benachrichtigung nach Updates", "Notification after updates"),
                 ["Common.RestartNotifications"] = ("Neustart-Benachrichtigungen", "Restart notifications"),
-                ["Common.ProtectDownloads"] = ("Downloads besonders schützen", "Protect Downloads"),
                 ["Common.ProtectRecycleBin"] = ("Papierkorb besonders schützen", "Protect Recycle Bin"),
                 ["Common.ProtectBrowserData"] = ("Browserdaten besonders schützen", "Protect browser data"),
                 ["Common.OfferLeftoverScanAfterUninstall"] = ("Nach Deinstallation nach Resten suchen", "Offer leftover scan after uninstall"),

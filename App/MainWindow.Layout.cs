@@ -88,12 +88,8 @@ namespace WinVora
                 _ => _compactHeightState
             };
             bool compact = _compactHeightState == true;
-            foreach (var button in new[]
-            {
-                NavSearchButton, NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavUndoButton,
-                NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton
-            })
+            foreach (var button in _navEntries.Select(entry => entry.Button)
+                         .Concat([NavSearchButton, NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton]))
             {
                 // Die Symbolleiste hat zwei Zeilen mehr (Kontakt und Ko-fi untereinander).
                 // Bei Full HD und 150 % Skalierung passen alle Einträge nur mit der kleinen Höhe.
@@ -112,8 +108,7 @@ namespace WinVora
             };
             bool narrow = _narrowLayoutState == true;
             bool veryNarrow = windowSize.Width < 820;
-            PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
-            ApplyHeaderDensity();
+            PageHeader.Padding = veryNarrow ? new Thickness(18, 10, 14, 12) : new Thickness(22, 10, 18, 12);
             WingetSearchBox.Width = UninstallSearchBox.Width =
                 Math.Round((veryNarrow ? 140 : narrow ? 200 : 280) * textScale);
             UpdateChannelButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
@@ -161,12 +156,12 @@ namespace WinVora
             // Die überlagernde WinUI-Scrollbar läge auf den Einträgen und bleibt deshalb
             // ausgeblendet. Pfeile oben und unten zeigen, dass es weitergeht.
             DispatcherQueue.TryEnqueue(UpdateSidebarScrollHints);
-            foreach (var label in new[]
+            foreach (NavEntry entry in _navEntries)
             {
-                LblNavDashboard, LblNavSystem, LblNavUpdates, LblNavFiles, LblNavUninstall,
-                LblNavChanges, LblNavPerformance, LblNavProcesses, LblNavAutostart, LblNavHistory, LblNavUndo, LblNavSettings
-            })
-                label.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+                entry.Label.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
+                ToolTipService.SetToolTip(entry.Button, iconOnly ? entry.Label.Text : null);
+            }
+            LblNavSettings.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
 
             NavChangelogContent.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
             NavBetaBadge.Visibility = IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
@@ -192,11 +187,7 @@ namespace WinVora
             ToolTipService.SetToolTip(NavContactButton, iconOnly ? LblNavContact.Text : null);
             ToolTipService.SetToolTip(NavKofiButton, iconOnly ? LblNavKofi.Text : null);
 
-            foreach (var button in new[]
-            {
-                NavOverviewButton, NavSystemButton, NavUpdatesButton, NavCleanerButton, NavUninstallButton,
-                NavChangesButton, NavPerformanceButton, NavProcessesButton, NavAutostartButton, NavHistoryButton, NavUndoButton, NavSettingsButton, NavChangelogButton
-            })
+            foreach (var button in _navEntries.Select(entry => entry.Button).Concat([NavSettingsButton, NavChangelogButton]))
             {
                 button.HorizontalContentAlignment = iconOnly
                     ? HorizontalAlignment.Center
@@ -209,78 +200,18 @@ namespace WinVora
             // Die Abstände der leeren Textspalten schöben das Symbol aus der Mitte.
             NavSearchContent.ColumnSpacing = iconOnly ? 0 : 12;
 
-            // Im schmalen Fenster steht die Verlaufssuche über den Datumsfeldern.
-            bool stackHistoryFilters = windowSize.Width < 1100;
-            Grid.SetRow(HistoryActionsPanel, stackHistoryFilters ? 1 : 0);
-            Grid.SetColumn(HistoryActionsPanel, stackHistoryFilters ? 0 : 1);
-            HistoryToolbarGrid.RowSpacing = stackHistoryFilters ? 10 : 0;
-            Grid.SetColumnSpan(HistorySearchBox, stackHistoryFilters ? 3 : 1);
-            foreach (var picker in new[] { HistoryFromDatePicker, HistoryToDatePicker })
-                Grid.SetRow(picker, stackHistoryFilters ? 1 : 0);
-            Grid.SetColumn(HistoryFromDatePicker, stackHistoryFilters ? 0 : 1);
-            Grid.SetColumn(HistoryToDatePicker, stackHistoryFilters ? 1 : 2);
-            HistoryFilterGrid.RowSpacing = stackHistoryFilters ? 10 : 0;
-            HistoryFilterGrid.ColumnDefinitions[0].Width = stackHistoryFilters
-                ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
-            HistoryFilterGrid.ColumnDefinitions[2].Width = stackHistoryFilters
-                ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-
-            var dashboardCardPadding = new Thickness(narrow ? 14 : 24);
+            var dashboardCardPadding = new Thickness(narrow ? 16 : UiMetrics.CardPadding);
             foreach (var card in new[] { StatCardUpdates, StatCardCpu, StatCardRam, StatCardGpu, StatCardSecurity, DashCardDisk })
                 card.Padding = dashboardCardPadding;
-            HealthCpuText.FontSize = narrow ? 30 : 36;
-            HealthRamText.FontSize = narrow ? 30 : 36;
-            HealthGpuText.FontSize = narrow ? 30 : 36;
-            HealthUpdatesText.FontSize = narrow ? 22 : 24;
-            HealthSecurityText.FontSize = narrow ? 22 : 24;
 
-            ToolTipService.SetToolTip(NavOverviewButton, iconOnly ? LblNavDashboard.Text : null);
-            ToolTipService.SetToolTip(NavSystemButton, iconOnly ? LblNavSystem.Text : null);
-            ToolTipService.SetToolTip(NavUpdatesButton, iconOnly ? LblNavUpdates.Text : null);
-            ToolTipService.SetToolTip(NavCleanerButton, iconOnly ? LblNavFiles.Text : null);
-            ToolTipService.SetToolTip(NavUninstallButton, iconOnly ? LblNavUninstall.Text : null);
-            ToolTipService.SetToolTip(NavChangesButton, iconOnly ? LblNavChanges.Text : null);
-            ToolTipService.SetToolTip(NavPerformanceButton, iconOnly ? LblNavPerformance.Text : null);
-            ToolTipService.SetToolTip(NavProcessesButton, iconOnly ? LblNavProcesses.Text : null);
-            ToolTipService.SetToolTip(NavAutostartButton, iconOnly ? LblNavAutostart.Text : null);
-            ToolTipService.SetToolTip(NavHistoryButton, iconOnly ? LblNavHistory.Text : null);
-            ToolTipService.SetToolTip(NavUndoButton, iconOnly ? LblNavUndo.Text : null);
             ToolTipService.SetToolTip(NavSettingsButton, iconOnly ? LblNavSettings.Text : null);
             ToolTipService.SetToolTip(NavSearchButton, iconOnly ? $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})" : null);
             ToolTipService.SetToolTip(NavChangelogButton, iconOnly ? $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}" : null);
             ApplyDashboardCustomizationLayout();
         }
 
-        // Seiten ohne Werkzeuge in der Kopfzeile kommen mit einer niedrigeren aus.
-        private void ApplyHeaderDensity()
-        {
-            bool veryNarrow = RootGrid.ActualWidth / _uiSettings.TextScaleFactor < 820;
-            bool roomy = _currentPageKey is "Übersicht" or "Updates" or "System" or "Storage" or "Uninstall";
-            PageHeader.Padding = veryNarrow ? new Thickness(18, 10, 14, 12)
-                : roomy ? new Thickness(22, 12, 18, 14) : new Thickness(22, 9, 18, 11);
-            PageTitle.FontSize = veryNarrow ? 24 : roomy ? 28 : 24;
-            PageHeaderText.Spacing = roomy ? 2 : 0;
-        }
-
         private void NormalizeCardMetrics()
         {
-            // Eine gemeinsame visuelle Grundlinie für alle kompakten
-            // Dashboard-Karten: gleiche Höhe, Innenabstände und Ecken.
-            foreach (var dashboardCard in new[]
-            {
-                StatCardUpdates, StatCardSecurity, DashCardDisk,
-                StatCardCpu, StatCardRam, StatCardGpu
-            })
-            {
-                dashboardCard.MinHeight = UiMetrics.DashboardCardHeight;
-                dashboardCard.Padding = new Thickness(UiMetrics.CardPadding);
-                dashboardCard.CornerRadius = new CornerRadius(UiMetrics.CardRadius);
-                dashboardCard.BorderThickness = new Thickness(0);
-                dashboardCard.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
-                SoftEdge.SetKind(dashboardCard, EdgeKind.Card);
-            }
-            SoftEdge.SetKind(DashChangesCard, EdgeKind.Card);
-
             // Systeminformationen bleiben zweispaltig, erhalten aber überall
             // dieselbe Kartenhöhe und denselben Innenabstand.
             foreach (var systemCard in new[]
@@ -330,10 +261,10 @@ namespace WinVora
             }
         }
 
-        private void SetSectionHeader(Expander expander, string glyph, string title)
+        private void SetSectionHeader(Expander expander, string glyph, string title, string? detail = null)
         {
-            expander.Header = CommonUiBuilder.CreateSectionHeader(glyph, title, RootGrid.Resources);
-            expander.Named(title);
+            expander.Header = CommonUiBuilder.CreateSectionHeader(glyph, title, RootGrid.Resources, detail);
+            expander.Named(string.IsNullOrEmpty(detail) ? title : $"{title}, {detail}");
         }
 
         // Sichtbarer Fenstertitel für Popup-Fenster. Da ExtendsContentIntoTitleBar

@@ -79,19 +79,7 @@ namespace WinVora
 
         private void AddRestorePointSettings(StackPanel content)
         {
-            var offer = new ToggleSwitch
-            {
-                Header = Localization.T("Restore.Setting"),
-                IsOn = _settings.OfferRestorePoint,
-                OnContent = Localization.T("Settings.On"),
-                OffContent = Localization.T("Settings.Off")
-            };
-            offer.Toggled += (_, __) =>
-            {
-                _settings.OfferRestorePoint = offer.IsOn;
-                _settings.Save();
-            };
-            content.Children.Add(offer);
+            AddSettingToggle(content, "Restore.Setting", _settings.OfferRestorePoint, on => _settings.OfferRestorePoint = on);
 
             var status = new InfoBar { IsClosable = false, IsOpen = false };
             var create = new Button { Content = Localization.T("Restore.Button"), HorizontalAlignment = HorizontalAlignment.Left };

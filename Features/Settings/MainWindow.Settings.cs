@@ -150,22 +150,27 @@ namespace WinVora
             panel.Children.Add(CreateSettingsHeader());
             var settingsSearchBox = AddSettingsSearch(panel);
 
-            // Das Update steht ganz oben, damit es sofort ins Auge fällt.
-            var (updateCard, updateContent) = CreateUpdateSettings(settingsWindow);
+            var (generalCard, generalContent) = CreateGeneralSettings();
             var (appearanceCard, appearanceContent) = CreateAppearanceSettings(root);
-            var (behaviorCard, behaviorContent) = CreateBehaviorSettings();
-            var (securityCard, securityContent) = CreateSecuritySettings();
+            var (updateCard, updateContent) = CreateUpdateSettings(settingsWindow);
+            var (cleanupCard, cleanupContent) = CreateCleanupSettings();
+            var (monitoringCard, monitoringContent) = CreateMonitoringSettings(settingsWindow);
             var automationCard = CreateAutomationSettingsCard(out var automationContent);
-            var (maintenanceCard, maintenanceContent) = CreateMaintenanceSettings(settingsWindow, root);
-            AddSettingsSectionResets(settingsWindow, root, updateContent, appearanceContent, behaviorContent,
-                automationContent, securityContent, maintenanceContent);
+            var dataCard = CreateDataSettings(settingsWindow, root);
+            AddSettingsSectionResets(settingsWindow, root, generalContent, appearanceContent, updateContent,
+                cleanupContent, monitoringContent, automationContent);
 
-            foreach (var section in new[]
+            var categories = new (string Label, Border Target, string Glyph)[]
             {
-                updateCard, appearanceCard, behaviorCard, automationCard, securityCard,
-                CreateIgnoredUpdatesSettings(), maintenanceCard
-            })
-                panel.Children.Add(section);
+                (Localization.T("Settings.General"), generalCard, "\uE713"),
+                (Localization.T("Settings.Appearance"), appearanceCard, "\uE790"),
+                (Localization.T("Nav.Updates"), updateCard, "\uE895"),
+                (Localization.T("Settings.Cleanup"), cleanupCard, "\uEA18"),
+                (Localization.T("Settings.Monitoring"), monitoringCard, "\uE9D9"),
+                (Localization.T("Automation.Title"), automationCard, "\uE823"),
+                (Localization.T("Settings.Data"), dataCard, "\uE8F1")
+            };
+            foreach (var category in categories) panel.Children.Add(category.Target);
 
             var scrollViewer = new ScrollViewer
             {
@@ -180,15 +185,6 @@ namespace WinVora
             scrollViewer.Resources["ScrollBarSize"] = 16d;
             scrollViewer.Resources["ScrollBarVerticalThumbMinWidth"] = 10d;
 
-            var categories = new (string Label, Border Target, string Glyph)[]
-            {
-                ("Updates", updateCard, "\uE895"),
-                (Localization.T("Settings.Appearance"), appearanceCard, "\uE790"),
-                (Localization.T("Settings.Behavior"), behaviorCard, "\uE713"),
-                (Localization.T("Automation.Title"), automationCard, "\uE823"),
-                (Localization.T("Common.Security"), securityCard, "\uEA18"),
-                (Localization.T("Settings.Maintenance"), maintenanceCard, "\uE74D")
-            };
             var navigationCard = CreateSettingsNavigation(categories, scrollViewer, settingsSearchBox);
 
             var contentHost = new Grid { Padding = new Thickness(22, 18, 18, 0), ColumnSpacing = 0 };

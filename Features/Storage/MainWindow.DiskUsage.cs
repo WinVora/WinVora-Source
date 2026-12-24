@@ -15,17 +15,17 @@ namespace WinVora
     {
         private const int MaxShownDiskFiles = 20;
         private const double DiskIconButtonWidth = 34;
-        private Expander? _diskUsageSection;
+        private Border? _diskUsageSection;
         private DiskUsageResult? _diskUsageResult;
         private readonly List<DiskFolder> _diskUsagePath = new();
         private string? _diskUsageFolder;
         private string _diskUsageStatus = "";
 
         // Bleibt wie die Suche nach doppelten Dateien über Seitenwechsel hinweg bestehen.
-        private Expander GetDiskUsageSection()
+        private void ShowDiskUsage()
         {
-            if (_diskUsageSection?.Parent is Panel parent) parent.Children.Remove(_diskUsageSection);
-            return _diskUsageSection ??= CreateDiskUsageSection();
+            DiskUsagePanel.Children.Clear();
+            DiskUsagePanel.Children.Add(_diskUsageSection ??= CreateDiskUsageSection());
         }
 
         private void ResetDiskUsageSectionForLanguage()
@@ -35,7 +35,7 @@ namespace WinVora
             _diskUsageSection = null;
         }
 
-        private Expander CreateDiskUsageSection()
+        private Border CreateDiskUsageSection()
         {
             var content = new StackPanel { Spacing = UiMetrics.SpaceMd };
             content.Children.Add(CreateMutedText(Localization.T("Disk.Intro")));
@@ -142,12 +142,7 @@ namespace WinVora
             };
 
             RenderDiskUsage(results);
-            return new Expander
-            {
-                Header = CommonUiBuilder.CreateSectionHeader("\uE9F9", Localization.T("Disk.Header"), RootGrid.Resources),
-                Content = content,
-                Padding = new Thickness(UiMetrics.SpaceLg)
-            }.Named(Localization.T("Disk.Header"));
+            return CommonUiBuilder.CreateCard(content, RootGrid.Resources);
         }
 
         private static List<(string Path, string Label)> ReadDriveChoices()

@@ -65,6 +65,7 @@ namespace WinVora
             {
                 if (_currentPageKey == "Updates") WingetSearchBox.Focus(FocusState.Keyboard);
                 else if (_currentPageKey == "Uninstall") UninstallSearchBox.Focus(FocusState.Keyboard);
+                else if (_currentPageKey == "History") HistorySearchBox.Focus(FocusState.Keyboard);
                 else if (_currentPageKey == "Processes") ProcessesSearchBox.Focus(FocusState.Keyboard);
                 else return;
                 args.Handled = true;
@@ -84,159 +85,6 @@ namespace WinVora
             RootGrid.KeyboardAccelerators.Add(refresh);
             RootGrid.KeyboardAccelerators.Add(search);
             RootGrid.KeyboardAccelerators.Add(commandPalette);
-        }
-
-        // Schiebt die Glas-Markierung in der Seitenleiste zur aktiven Seite.
-        private void UpdateActiveNavHighlight(string title)
-        {
-            string selected = Localization.T("Nav.Selected");
-
-            var navButtons = new (Button Button, string Page)[]
-            {
-                (NavOverviewButton, "Übersicht"),
-                (NavSystemButton, "System"),
-                (NavUpdatesButton, "Updates"),
-                (NavCleanerButton, "Storage"),
-                (NavUninstallButton, "Uninstall"),
-                (NavChangesButton, "Changes"),
-                (NavPerformanceButton, "Performance"),
-                (NavProcessesButton, "Processes"),
-                (NavHistoryButton, "History"),
-                (NavUndoButton, "Undo"),
-                (NavAutostartButton, "Autostart"),
-            };
-
-            foreach (var (button, page) in navButtons)
-            {
-                bool active = page == title;
-                if (active)
-                {
-                    _navPill.MoveTo(button, animate: FullMotion);
-                    // Mit Rand, sonst läge der Scrollpfeil auf dem Eintrag.
-                    button.StartBringIntoView(new BringIntoViewOptions
-                    {
-                        AnimationDesired = FullMotion,
-                        TargetRect = new Rect(0, -28, button.ActualWidth, button.ActualHeight + 56)
-                    });
-                }
-                AutomationProperties.SetItemStatus(button, active ? selected : "");
-            }
-        }
-
-        // Übersetzt den internen Routing-Namen (bleibt aus Kompatibilitätsgründen
-        // z.B. in AppSettings/StartupPage unverändert) in den sauberen, mit der
-        // Sidebar konsistenten Anzeigetitel für die große Kopfzeile.
-        private static string GetPageDisplayTitle(string internalKey) => internalKey switch
-        {
-            "Übersicht" => Localization.T("PageTitle.Dashboard"),
-            "System" => Localization.T("PageTitle.System"),
-            "Updates" => Localization.T("PageTitle.Updates"),
-            "Storage" => Localization.T("PageTitle.Storage"),
-            "Uninstall" => Localization.T("PageTitle.Uninstall"),
-            "History" => Localization.T("App.History"),
-            "Undo" => Localization.T("Nav.Undo"),
-            "Autostart" => "Autostart",
-            "Changes" => Localization.T("App.Changes"),
-            "Performance" => Localization.T("PageTitle.Performance"),
-            "Processes" => Localization.T("PageTitle.Processes"),
-            _ => internalKey
-        };
-
-        // Kurzer Untertitel für Seiten, die sonst eine leere Zeile zeigen.
-        private static string GetPageHint(string? internalKey) => internalKey switch
-        {
-            "Übersicht" => Localization.T("PageHint.Dashboard"),
-            "Changes" => Localization.T("PageHint.Changes"),
-            "Undo" => Localization.T("PageHint.Undo"),
-            "Performance" => Localization.T("PageHint.Performance"),
-            "Processes" => Localization.T("PageHint.Processes"),
-            "Autostart" => Localization.T("Autostart.Intro"),
-            _ => ""
-        };
-
-        private bool TrySetPage(string title)
-        {
-            if (_isUpdatingWinget && title != "Updates")
-            {
-                ShowInfo(Localization.T("Notification.UpdateBlocksNavigation"), InfoBarSeverity.Warning);
-                return false;
-            }
-            if (!string.IsNullOrWhiteSpace(_currentPageKey))
-                _pageScrollOffsets[_currentPageKey] = MainContentScrollViewer.VerticalOffset;
-            _currentPageKey = title;
-            if (title != "Performance")
-                _performanceAnalysisCancellation?.Cancel();
-            if (title != "Processes")
-                StopProcessAnalysis();
-            PageTitle.Text = GetPageDisplayTitle(title);
-            PageSubtitle.Text = GetPageHint(title);
-            ApplyHeaderDensity();
-
-            // Eine gescrollte Seite würde beim Ausblenden an den neuen Ort springen.
-            bool softLeave = FullMotion && MainContentScrollViewer.VerticalOffset < 1;
-            foreach (UIElement page in PageContentHost.Children) Motion.SetLeaving(page, softLeave);
-
-            OverviewPanel.Visibility = title == "Übersicht" ? Visibility.Visible : Visibility.Collapsed;
-            SystemPanel.Visibility = title == "System" ? Visibility.Visible : Visibility.Collapsed;
-            ContentArea.Visibility = title == "Updates" ? Visibility.Visible : Visibility.Collapsed;
-            StoragePanel.Visibility = title == "Storage" ? Visibility.Visible : Visibility.Collapsed;
-            UninstallPanel.Visibility = title == "Uninstall" ? Visibility.Visible : Visibility.Collapsed;
-            HistoryPanel.Visibility = title == "History" ? Visibility.Visible : Visibility.Collapsed;
-            AutostartPanel.Visibility = title == "Autostart" ? Visibility.Visible : Visibility.Collapsed;
-            UndoPanel.Visibility = title == "Undo" ? Visibility.Visible : Visibility.Collapsed;
-            ChangesPanel.Visibility = title == "Changes" ? Visibility.Visible : Visibility.Collapsed;
-            PerformancePanel.Visibility = title == "Performance" ? Visibility.Visible : Visibility.Collapsed;
-            ProcessesPanel.Visibility = title == "Processes" ? Visibility.Visible : Visibility.Collapsed;
-
-            UpdateActiveNavHighlight(title);
-
-            AppsActionBar.Visibility = title == "Updates" ? Visibility.Visible : Visibility.Collapsed;
-            DashboardCustomizeHeaderButton.Visibility = title == "Übersicht" ? Visibility.Visible : Visibility.Collapsed;
-            SystemActionBar.Visibility = title == "System" ? Visibility.Visible : Visibility.Collapsed;
-            StorageActionBar.Visibility = title == "Storage" ? Visibility.Visible : Visibility.Collapsed;
-            UninstallActionBar.Visibility = title == "Uninstall" ? Visibility.Visible : Visibility.Collapsed;
-            UpdateProgressPanel.Visibility = Visibility.Collapsed;
-            StorageProgressPanel.Visibility = Visibility.Collapsed;
-            UninstallStatusPanel.Visibility = Visibility.Collapsed;
-
-            ContentArea.Children.Clear();
-            StoragePanel.Children.Clear();
-
-            if (title != "System" && title != "Übersicht")
-                _liveUsageTimer?.Stop();
-
-            ShowPage(title switch
-            {
-                "Übersicht" => OverviewPanel,
-                "System" => SystemPanel,
-                "Updates" => ContentArea,
-                "Storage" => StoragePanel,
-                "Uninstall" => UninstallPanel,
-                "History" => HistoryPanel,
-                "Autostart" => AutostartPanel,
-                "Changes" => ChangesPanel,
-                "Undo" => UndoPanel,
-                "Performance" => PerformancePanel,
-                "Processes" => ProcessesPanel,
-                _ => null
-            });
-
-            double targetOffset = _pageScrollOffsets.TryGetValue(title, out double savedOffset) ? savedOffset : 0;
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                // Erst danach kennt die Ansicht die Höhe der neuen Seite.
-                MainContentScrollViewer.UpdateLayout();
-                MainContentScrollViewer.ChangeView(null, targetOffset, null, disableAnimation: true);
-                switch (title)
-                {
-                    case "Updates": WingetSearchBox.Focus(FocusState.Programmatic); break;
-                    case "Uninstall": UninstallSearchBox.Focus(FocusState.Programmatic); break;
-                    case "System": RefreshSystemInfoButton.Focus(FocusState.Programmatic); break;
-                    case "Storage": StorageSelectAllButton.Focus(FocusState.Programmatic); break;
-                    case "History": HistoryAllButton.Focus(FocusState.Programmatic); break;
-                }
-            });
-            return true;
         }
 
         // Die neue Seite kommt weich und mit leichtem Versatz ins Bild.
@@ -303,14 +151,8 @@ namespace WinVora
         // sie für die Sprachausgabe stumm, im Symbolmodus erst recht.
         private void UpdateNavigationAccessibility()
         {
-            foreach (var (button, label) in new[]
-            {
-                (NavOverviewButton, LblNavDashboard), (NavUpdatesButton, LblNavUpdates), (NavUninstallButton, LblNavUninstall),
-                (NavAutostartButton, LblNavAutostart), (NavSystemButton, LblNavSystem), (NavPerformanceButton, LblNavPerformance),
-                (NavProcessesButton, LblNavProcesses), (NavCleanerButton, LblNavFiles), (NavChangesButton, LblNavChanges),
-                (NavHistoryButton, LblNavHistory), (NavUndoButton, LblNavUndo), (NavContactButton, LblNavContact)
-            })
-                AutomationProperties.SetName(button, label.Text);
+            foreach (NavEntry entry in _navEntries) AutomationProperties.SetName(entry.Button, entry.Label.Text);
+            AutomationProperties.SetName(NavContactButton, LblNavContact.Text);
             AutomationProperties.SetName(NavKofiButton, Localization.T("Nav.Kofi"));
             AutomationProperties.SetName(NavSearchButton, $"{LblNavSearch.Text}, {LblNavSearchShortcut.Text}");
             AutomationProperties.SetName(NavChangelogButton, $"{NavVersionText.Text}, {LblNavChangelogHint.Text}");

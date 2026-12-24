@@ -261,10 +261,12 @@ function Test-Pages {
     try {
         $process = Install-OldVersion
         foreach ($page in 'Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Cleaner',
-            'Changes', 'History', 'Undo', 'Overview', 'Settings', 'Changelog') {
-            $button = Find-Element $process.Id AutomationId "Nav${page}Button"
+            'History', 'Changes', 'Undo', 'Overview', 'Settings', 'Changelog') {
+            # Changes and Undo are tabs of the History page.
+            $isTab = $page -in 'Changes', 'Undo'
+            $button = Find-Element $process.Id AutomationId $(if ($isTab) { "PageTab$page" } else { "Nav${page}Button" })
             if (-not $button) { throw "FAILED: the sidebar entry for $page is missing" }
-            Invoke-Element $button
+            if ($isTab) { $button.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } else { Invoke-Element $button }
             Start-Sleep -Milliseconds 1200
             if ($process.HasExited) { throw "FAILED: WinVora closed on page $page" }
             Save-Screenshot "page-$page"
@@ -282,7 +284,7 @@ function Test-Pages {
                 Save-Screenshot 'undo-done'
             }
         }
-        Assert-That ([bool](Find-TextLike $process.Id '*Wartung*')) 'the settings window is complete'
+        Assert-That ([bool](Find-TextLike $process.Id 'Daten & Hilfe')) 'the settings window is complete'
         # Only the newest cards are shown at first, so look for the version before the current one.
         $earlier = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'Features\Changelog\ChangelogEntries.cs') -Raw), '"(Version \d[^"]+)"').Groups[1].Value
         Assert-That ([bool](Find-TextLike $process.Id $earlier)) 'the changelog lists earlier versions'

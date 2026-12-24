@@ -14,12 +14,6 @@ namespace WinVora
     {
         private CancellationTokenSource? _performanceAnalysisCancellation;
 
-        private async void Performance_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Performance")) return;
-            await AnalyzePerformanceAsync();
-        }
-
         private async void PerformanceRefresh_Click(object sender, RoutedEventArgs e) =>
             await AnalyzePerformanceAsync();
 
@@ -185,14 +179,6 @@ namespace WinVora
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
                 TextWrapping = TextWrapping.Wrap
             });
-            text.Children.Add(new TextBlock
-            {
-                Text = Localization.F("Performance.RecommendedAction", finding.ActionText),
-                FontSize = 12,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = color,
-                TextWrapping = TextWrapping.Wrap
-            });
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
 
@@ -292,14 +278,12 @@ namespace WinVora
                 return;
             }
 
-            if (!TrySetPage(targetPage)) return;
-            switch (targetPage)
+            // Der PC-Check nennt nur Seiten aus der Seitentabelle. Updates sind schon geprüft.
+            if (targetPage == "Updates")
             {
-                case "Autostart": await RenderAutostartPageAsync(); break;
-                case "Storage": await LoadStorage(); break;
-                case "Updates": await LoadWinget(forceRefresh: false); break;
-                case "Uninstall": await LoadInstalledPrograms(); break;
+                if (TrySetPage(targetPage)) await LoadWinget(forceRefresh: false);
             }
+            else await OpenPageAsync(targetPage);
         }
 
         private void OpenPerformanceTool(string fileName, string? arguments = null)

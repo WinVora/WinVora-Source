@@ -28,7 +28,7 @@ namespace WinVora
                    name.Equals("Tmp", StringComparison.OrdinalIgnoreCase);
         }
 
-        public static OldTempCleanupResult Clean(string root, DateTime nowUtc, CancellationToken cancellationToken)
+        public static OldTempCleanupResult Clean(string root, DateTime nowUtc, CancellationToken cancellationToken, bool measureOnly = false)
         {
             if (!IsSafeRoot(root) || !Directory.Exists(root) || StorageService.IsReparsePoint(root))
                 return new OldTempCleanupResult(0, 0, 0);
@@ -56,8 +56,11 @@ namespace WinVora
                             if ((info.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                             if (info.LastWriteTimeUtc > limit || info.CreationTimeUtc > limit) continue;
                             long size = info.Length;
-                            if (info.IsReadOnly) info.IsReadOnly = false;
-                            info.Delete();
+                            if (!measureOnly)
+                            {
+                                if (info.IsReadOnly) info.IsReadOnly = false;
+                                info.Delete();
+                            }
                             deleted++;
                             freed += size;
                         }
@@ -68,6 +71,8 @@ namespace WinVora
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; }
             }
+
+            if (measureOnly) return new OldTempCleanupResult(deleted, skipped, freed);
 
             // Von innen nach außen nur leere, ebenfalls alte Ordner entfernen.
             for (int index = visited.Count - 1; index >= 0; index--)

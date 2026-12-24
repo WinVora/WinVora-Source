@@ -51,36 +51,6 @@ namespace WinVora
             AutomationProperties.SetName(diagnosticZip, Localization.T("Diagnostics.SaveAnonymizedDiagnosticZIP"));
             panel.Children.Add(diagnosticZip);
 
-            panel.Children.Add(new TextBlock { Text = Localization.T("Diagnostics.WatchedFolders"), FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
-            var watchedPanel = new StackPanel { Spacing = 6 };
-            void RefreshWatched()
-            {
-                watchedPanel.Children.Clear();
-                foreach (string path in _settings.WatchedFolders)
-                {
-                    var row = new Grid { ColumnSpacing = 8 };
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    row.Children.Add(new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis });
-                    var remove = new Button { Content = Localization.T("Diagnostics.Remove") };
-                    AutomationProperties.SetName(remove, Localization.F("Diagnostics.StopWatching", path));
-                    remove.Click += (_, __) => { _settings.WatchedFolders.Remove(path); _settings.Save(); RefreshWatched(); };
-                    Grid.SetColumn(remove, 1); row.Children.Add(remove);
-                    watchedPanel.Children.Add(row);
-                }
-            }
-            RefreshWatched();
-            panel.Children.Add(watchedPanel);
-            var addFolder = new Button { Content = Localization.T("Diagnostics.AddFolder"), HorizontalAlignment = HorizontalAlignment.Left };
-            AutomationProperties.SetName(addFolder, Localization.T("Diagnostics.AddFolderToStorageMonitoring"));
-            addFolder.Click += async (_, __) =>
-            {
-                string? folder = await FolderPickerService.PickAsync(window);
-                if (folder != null && !_settings.WatchedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
-                { _settings.WatchedFolders.Add(folder); _settings.Save(); RefreshWatched(); }
-            };
-            panel.Children.Add(addFolder);
-
             var root = new Grid
             {
                 Background = (SolidColorBrush)RootGrid.Resources["AppRootBackgroundBrush"],
@@ -89,8 +59,8 @@ namespace WinVora
             AmbientBackground.Attach(root);
             root.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             window.Content = root;
-            StyleDarkWindow(window, ToWindowPixels(620), ToWindowPixels(610));
-            WindowActivationService.PlaceWindow(this, window, null, null, ToWindowPixels(620), ToWindowPixels(610));
+            StyleDarkWindow(window, ToWindowPixels(620), ToWindowPixels(400));
+            WindowActivationService.PlaceWindow(this, window, null, null, ToWindowPixels(620), ToWindowPixels(400));
             window.Activate();
             WindowActivationService.ShowOwnedInFront(this, window);
         }

@@ -88,8 +88,8 @@ namespace WinVora
 
             // Beim allerersten Öffnen übernimmt der normale Startablauf.
             if (!wasHidden || !_startupCompleted) return;
-            if (_currentPageKey is "Übersicht" or "System") StartLiveUsageTimer();
-            else if (_currentPageKey == "Processes")
+            if (ShowsLiveUsage) StartLiveUsageTimer();
+            if (_currentPageKey == "Processes")
                 _ = ObserveBackgroundTaskAsync(StartProcessAnalysisAsync(), "Prozessanalyse fortsetzen");
         }
 
@@ -111,12 +111,11 @@ namespace WinVora
         {
             if (command == TrayCommand.CheckUpdates)
             {
-                if (TrySetPage("Updates"))
-                    _ = ObserveBackgroundTaskAsync(LoadWinget(forceRefresh: true), "Updates aus dem Infobereich prüfen");
+                OpenPage("Updates");
             }
             else if (command == TrayCommand.PcCheck)
             {
-                Performance_Click(this, new RoutedEventArgs());
+                OpenPage("Performance");
             }
         }
 

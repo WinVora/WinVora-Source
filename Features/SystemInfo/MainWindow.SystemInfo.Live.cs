@@ -76,15 +76,13 @@ namespace WinVora
 
             HealthCpuText.Text = $"{cpu}%";
             HealthRamText.Text = $"{ram}%";
+            HealthCpuBar.Value = cpu;
+            HealthRamBar.Value = ram;
 
             UpdateHistoryCharts();
 
             if (ramTotalGb > 0)
-            {
-                var ramDetail = $"{ramUsedGb:0.0} / {ramTotalGb:0.0} GB";
-                HealthRamDetailText.Text = ramDetail;
-                DashRamDetailText.Text = ramDetail;
-            }
+                HealthRamDetailText.Text = $"{ramUsedGb:0.0} / {ramTotalGb:0.0} GB";
 
             // GPU-Auslastung/Temperatur sind über LibreHardwareMonitor
             // deutlich "teurer" abzufragen als die einfachen Performance
@@ -94,30 +92,10 @@ namespace WinVora
             {
                 var readings = telemetry.Sensors;
 
-                // Große Statuskarte oben (StatCardGpu) befüllen - die kleine
-                // GPU-Kachel im Live-Dashboard wurde entfernt, da GPU jetzt
-                // schon oben und im Verlaufsdiagramm sichtbar ist.
                 HealthGpuText.Text = readings.GpuLoadPercent != null
                     ? $"{readings.GpuLoadPercent:0}%"
                     : "N/A";
-
-                string tempText;
-                if (readings.CpuTemperature != null && readings.GpuTemperature != null)
-                    tempText = $"CPU {readings.CpuTemperature:0}° / GPU {readings.GpuTemperature:0}°";
-                else if (readings.CpuTemperature != null)
-                    tempText = $"CPU {readings.CpuTemperature:0}°";
-                else if (readings.GpuTemperature != null)
-                    tempText = $"GPU {readings.GpuTemperature:0}°";
-                else
-                    tempText = Environment.OSVersion.Version.Build > 0
-                        ? $"Windows (Build {Environment.OSVersion.Version.Build})"
-                        : "Windows";
-
-                DashTempText.Text = tempText;
-                LblDashTemp.Text = readings.CpuTemperature != null || readings.GpuTemperature != null
-                    ? Localization.T("SystemInfo.Temperature")
-                    : Localization.T("SystemInfo.WindowsVersion");
-                DashTempText.Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"];
+                HealthGpuBar.Value = readings.GpuLoadPercent ?? 0;
             }
         }
     }

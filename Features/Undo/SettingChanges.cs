@@ -33,7 +33,6 @@ namespace WinVora
             [nameof(AppSettings.AutomationMinuteOfDay)] = () => Localization.T("Undo.AutomationTime"),
             [nameof(AppSettings.AutomationCheckUpdates)] = () => Localization.T("Undo.AutomationUpdates"),
             [nameof(AppSettings.AutomationCleanTemp)] = () => Localization.T("Undo.AutomationClean"),
-            [nameof(AppSettings.ConfirmDownloadsCleanup)] = () => Localization.T("Undo.ProtectDownloads"),
             [nameof(AppSettings.ConfirmRecycleBinCleanup)] = () => Localization.T("Undo.ProtectRecycleBin"),
             [nameof(AppSettings.ConfirmBrowserCleanup)] = () => Localization.T("Undo.ProtectBrowser"),
             [nameof(AppSettings.OfferUninstallLeftoverScan)] = () => Localization.T("Undo.LeftoverScan"),

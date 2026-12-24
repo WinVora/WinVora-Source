@@ -17,9 +17,9 @@ namespace WinVora
 {
     public sealed partial class MainWindow
     {
-        private (Border Card, StackPanel Content) CreateMaintenanceSettings(Window settingsWindow, Grid root)
+        private Border CreateDataSettings(Window settingsWindow, Grid root)
         {
-            var maintenanceCard = MakeSettingsCard(Localization.T("Settings.Maintenance"), out var maintenanceContent);
+            var maintenanceCard = MakeSettingsCard(Localization.T("Settings.Data"), out var maintenanceContent);
             maintenanceContent.Children.Add(CreateTransferSettings());
 
             var introductionButton = new Button { Content = Localization.T("Intro.Open") };
@@ -115,7 +115,7 @@ namespace WinVora
                 DispatcherQueue.TryEnqueue(() => SettingsButton_Click(this, new RoutedEventArgs()));
             };
             maintenanceContent.Children.Add(resetButton);
-            return (maintenanceCard, maintenanceContent);
+            return maintenanceCard;
         }
 
         private void AddSectionReset(Window settingsWindow, Grid root, StackPanel target, string sectionName, Action reset)
@@ -157,12 +157,12 @@ namespace WinVora
         private void AddSettingsSectionResets(
             Window settingsWindow,
             Grid root,
-            StackPanel updateContent,
+            StackPanel generalContent,
             StackPanel cardContent,
-            StackPanel behaviorContent,
-            StackPanel automationContent,
-            StackPanel securityContent,
-            StackPanel maintenanceContent)
+            StackPanel updateContent,
+            StackPanel cleanupContent,
+            StackPanel monitoringContent,
+            StackPanel automationContent)
         {
             AddSectionReset(settingsWindow, root, updateContent, "Updates", () =>
             {
@@ -180,16 +180,21 @@ namespace WinVora
                 _settings.GlassIntensity = GlassRules.SubtleIntensity;
                 _settings.AnimationMode = "Full";
             });
-            AddSectionReset(settingsWindow, root, behaviorContent, Localization.T("Settings.Behavior"), () =>
+            AddSectionReset(settingsWindow, root, generalContent, Localization.T("Settings.General"), () =>
             {
                 ApplyAutoStart(false);
                 _settings.AutoStartWithWindows = false;
                 _settings.AutoStartMinimized = false;
                 _settings.KeepRunningInTray = false;
                 _settings.StartupPage = "Übersicht";
+                ApplyTraySettings();
+            });
+            AddSectionReset(settingsWindow, root, monitoringContent, Localization.T("Settings.Monitoring"), () =>
+            {
                 _settings.LiveUpdateIntervalSeconds = 2;
                 _settings.ShowSensorHint = true;
-                ApplyTraySettings();
+                _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
+                _settings.WatchedFolders = new AppSettings().WatchedFolders;
             });
             AddSectionReset(settingsWindow, root, automationContent, Localization.T("Automation.Title"), () =>
             {
@@ -200,22 +205,13 @@ namespace WinVora
                 _settings.AutomationCleanTemp = false;
                 ApplyAutomationSettings();
             });
-            AddSectionReset(settingsWindow, root, securityContent, Localization.T("Common.Security"), () =>
+            AddSectionReset(settingsWindow, root, cleanupContent, Localization.T("Settings.Cleanup"), () =>
             {
                 _settings.ShowDeleteConfirmations = true;
-                _settings.ConfirmDownloadsCleanup = true;
                 _settings.ConfirmRecycleBinCleanup = true;
                 _settings.ConfirmBrowserCleanup = true;
                 _settings.OfferUninstallLeftoverScan = true;
                 _settings.OfferRestorePoint = false;
-                _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
-            });
-            AddSectionReset(settingsWindow, root, maintenanceContent, Localization.T("Settings.Maintenance"), () =>
-            {
-                _settings.SettingsWindowWidth = 560;
-                _settings.SettingsWindowHeight = 680;
-                _settings.ChangelogWindowWidth = 560;
-                _settings.ChangelogWindowHeight = 720;
             });
         }
 

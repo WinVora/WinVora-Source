@@ -67,12 +67,6 @@ namespace WinVora
             return true;
         }
 
-        private async void Undo_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Undo")) return;
-            await RenderUndoPageAsync();
-        }
-
         private async Task RenderUndoPageAsync()
         {
             int version = ++_undoLoadVersion;

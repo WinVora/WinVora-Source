@@ -59,7 +59,7 @@ namespace WinVora
             details.Click += (_, __) =>
             {
                 DrivesExpander.IsExpanded = true;
-                System_Click(this, new RoutedEventArgs());
+                OpenPage("System");
             };
             _driveWarningBar.ActionButton = details;
             _driveWarningBar.IsOpen = true;

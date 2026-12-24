@@ -14,7 +14,7 @@ namespace WinVora
     public sealed partial class MainWindow
     {
         private const int MaxShownDuplicateGroups = 100;
-        private Expander? _duplicatesSection;
+        private Border? _duplicatesSection;
         private CancellationTokenSource? _duplicateScanCancellation;
         private List<DuplicateGroup> _duplicateGroups = new();
         private readonly HashSet<string> _duplicateSelection = new(StringComparer.OrdinalIgnoreCase);
@@ -23,10 +23,10 @@ namespace WinVora
 
         // Der Bereich bleibt über Seitenwechsel hinweg bestehen, damit eine
         // laufende Suche und ihre Treffer nicht verloren gehen.
-        private Expander GetDuplicatesSection()
+        private void ShowDuplicates()
         {
-            if (_duplicatesSection?.Parent is Panel parent) parent.Children.Remove(_duplicatesSection);
-            return _duplicatesSection ??= CreateDuplicatesSection();
+            DuplicatesPanel.Children.Clear();
+            DuplicatesPanel.Children.Add(_duplicatesSection ??= CreateDuplicatesSection());
         }
 
         private void ResetDuplicatesSectionForLanguage()
@@ -36,7 +36,7 @@ namespace WinVora
             _duplicatesSection = null;
         }
 
-        private Expander CreateDuplicatesSection()
+        private Border CreateDuplicatesSection()
         {
             var muted = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"];
             var content = new StackPanel { Spacing = UiMetrics.SpaceMd };
@@ -169,12 +169,7 @@ namespace WinVora
             };
 
             RenderDuplicateGroups(results, SetStatus);
-            return new Expander
-            {
-                Header = CommonUiBuilder.CreateSectionHeader("\uE8C8", Localization.T("Duplicates.Header"), RootGrid.Resources),
-                Content = content,
-                Padding = new Thickness(UiMetrics.SpaceLg)
-            }.Named(Localization.T("Duplicates.Header"));
+            return CommonUiBuilder.CreateCard(content, RootGrid.Resources);
         }
 
         private void RenderDuplicateGroups(StackPanel results, Action<string> setStatus)

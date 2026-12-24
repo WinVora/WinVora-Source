@@ -16,14 +16,6 @@ namespace WinVora
     {
         // ================= APPS / WINGET =================
 
-        private async void Updates_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Updates")) return;
-            // Auf der Winget-Seite selbst soll immer der echte, aktuelle Stand
-            // geholt werden - hier macht Caching keinen Sinn.
-            await LoadWinget(forceRefresh: true);
-        }
-
         private void WingetSelectAll_Click(object sender, RoutedEventArgs e)
         {
             var visibleRows = _wingetRows.Where(r => r.Card.Visibility == Visibility.Visible).ToList();

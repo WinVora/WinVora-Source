@@ -86,7 +86,7 @@ namespace WinVora
         public DateTime? AutomationAnchorUtc { get; set; }
         public DateTime? AutomationLastRunUtc { get; set; }
 
-        // Welche Seite beim Start angezeigt wird: "Übersicht", "System", "Updates" oder "Storage".
+        // Welche Seite beim Start angezeigt wird, siehe StartupPages.
         public string StartupPage { get; set; } = "Übersicht";
 
         // Intervall in Sekunden für die Live-CPU/RAM-Anzeige.
@@ -127,7 +127,6 @@ namespace WinVora
 
         public bool NotifyUpdateCompletion { get; set; } = true;
         public bool NotifyRestartRequired { get; set; } = true;
-        public bool ConfirmDownloadsCleanup { get; set; } = true;
         public bool ConfirmRecycleBinCleanup { get; set; } = true;
         public bool ConfirmBrowserCleanup { get; set; } = true;
         public bool OfferUninstallLeftoverScan { get; set; } = true;
@@ -182,10 +181,12 @@ namespace WinVora
                 ? value.GetBoolean()
                 : null;
 
+        internal static readonly string[] StartupPages =
+            ["Übersicht", "Updates", "Uninstall", "Autostart", "Storage", "Performance", "Processes", "System", "History"];
+
         internal void Validate()
         {
-            string[] startupPages = { "Übersicht", "System", "Updates", "Storage", "Uninstall" };
-            if (!Array.Exists(startupPages, page => string.Equals(page, StartupPage, StringComparison.Ordinal)))
+            if (Array.IndexOf(StartupPages, StartupPage) < 0)
                 StartupPage = "Übersicht";
 
             int[] intervals = { 1, 2, 5, 10 };

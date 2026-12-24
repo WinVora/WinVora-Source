@@ -208,24 +208,8 @@ namespace WinVora
             }
 
             // Konfigurierte Startseite anzeigen (Standard: Übersicht).
-            switch (_settings.StartupPage)
-            {
-                case "System":
-                    TrySetPage("System");
-                    break;
+            TrySetPage(_settings.StartupPage);
 
-                case "Updates":
-                    TrySetPage("Updates");
-                    break;
-
-                case "Storage":
-                    TrySetPage("Storage");
-                    break;
-
-                default:
-                    TrySetPage("Übersicht");
-                    break;
-            }
             StartupStatusText.Text = Localization.T("App.InterfaceReady");
             StartupProgressBar.Value = 2;
             StartupProgressText.Text = Localization.T("App.Step2Of2");
@@ -234,6 +218,9 @@ namespace WinVora
             // Systemwerte werden bewusst als getrennte Hintergrundarbeit geladen.
             _initialBackgroundRefresh = LoadDeferredStartupDataAsync();
             _ = ObserveBackgroundTaskAsync(_initialBackgroundRefresh, "Startdaten im Hintergrund laden");
+            // Übersicht und Updates füllen die beiden Hintergrundabfragen beim Start.
+            if (_currentPageKey is not ("Übersicht" or "Updates"))
+                _ = ObserveBackgroundTaskAsync(_pages[_currentPageKey].Load(), "Startseite laden");
         }
 
         private async Task LoadDeferredStartupDataAsync()
@@ -263,7 +250,6 @@ namespace WinVora
 
             var securityTask = SystemInfoProvider.GetFastSecurityStatusAsync(cancellationToken);
             var systemTask = LoadSystemAsync();
-            Task storageTask = _currentPageKey == "Storage" ? LoadStorage() : Task.CompletedTask;
 
             async Task FinishSystemStageAsync()
             {
@@ -302,10 +288,7 @@ namespace WinVora
             await FinishSystemStageAsync();
             if (cancellationToken.IsCancellationRequested) return;
 
-            await storageTask;
-            if (cancellationToken.IsCancellationRequested) return;
-
-            await StartupPerformanceTracker.MeasureAsync("Dashboard", PopulateDashboardWidgetsAsync);
+            RefreshDashboardWidgets();
             _ = ObserveBackgroundTaskAsync(RefreshDriveWarningAsync(), "Laufwerkszustand prüfen");
             Logger.Log($"Alle Startdaten geladen: {timer.ElapsedMilliseconds} ms.");
         }
@@ -324,14 +307,12 @@ namespace WinVora
                         () => Task.Run(() => InstalledProgramsService.GetInstalledPrograms(resolveIcons: false),
                             _startupCancellation.Token));
                 if (_startupCancellation.IsCancellationRequested) return;
-                DashInstalledCountText.Text = _installedPrograms.Count.ToString();
                 if (_pcChangeSummary == null) await LoadPcChangesAsync();
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 Logger.LogError("Programmliste im Hintergrund laden", ex);
-                DashInstalledCountText.Text = "N/A";
             }
         }
 

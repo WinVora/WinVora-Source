@@ -260,41 +260,23 @@ namespace WinVora
 
         private void AddTraySettings(StackPanel content, ToggleSwitch autoStartToggle)
         {
-            var keepRunning = new ToggleSwitch
+            var minimized = AddSettingToggle(content, "Tray.StartMinimized", _settings.AutoStartMinimized, on =>
             {
-                Header = Localization.T("Tray.KeepRunning"),
-                IsOn = _settings.KeepRunningInTray,
-                OnContent = Localization.T("Settings.On"),
-                OffContent = Localization.T("Settings.Off")
-            };
-            var minimized = new ToggleSwitch
+                _settings.AutoStartMinimized = on;
+                if (_settings.AutoStartWithWindows) ApplyAutoStart(true);
+                ApplyTraySettings();
+            });
+            minimized.IsEnabled = autoStartToggle.IsOn;
+            AddSettingToggle(content, "Tray.KeepRunning", _settings.KeepRunningInTray, on =>
             {
-                Header = Localization.T("Tray.StartMinimized"),
-                IsOn = _settings.AutoStartMinimized,
-                IsEnabled = autoStartToggle.IsOn,
-                OnContent = Localization.T("Settings.On"),
-                OffContent = Localization.T("Settings.Off")
-            };
+                _settings.KeepRunningInTray = on;
+                ApplyTraySettings();
+            });
             autoStartToggle.Toggled += (_, __) =>
             {
                 minimized.IsEnabled = autoStartToggle.IsOn;
                 ApplyTraySettings();
             };
-            minimized.Toggled += (_, __) =>
-            {
-                _settings.AutoStartMinimized = minimized.IsOn;
-                _settings.Save();
-                if (_settings.AutoStartWithWindows) ApplyAutoStart(true);
-                ApplyTraySettings();
-            };
-            keepRunning.Toggled += (_, __) =>
-            {
-                _settings.KeepRunningInTray = keepRunning.IsOn;
-                _settings.Save();
-                ApplyTraySettings();
-            };
-            content.Children.Add(minimized);
-            content.Children.Add(keepRunning);
         }
     }
 }

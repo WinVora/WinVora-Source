@@ -22,12 +22,6 @@ namespace WinVora
         private bool _showMicrosoftTasks;
         private int _autostartLoadVersion;
 
-        private async void Autostart_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Autostart")) return;
-            await RenderAutostartPageAsync();
-        }
-
         private async Task RenderAutostartPageAsync()
         {
             int version = ++_autostartLoadVersion;

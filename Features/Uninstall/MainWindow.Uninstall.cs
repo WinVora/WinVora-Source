@@ -20,12 +20,6 @@ namespace WinVora
         private readonly Dictionary<ToolkitControls.SettingsCard, InstalledProgram> _uninstallIconCards = new();
         private readonly HashSet<ToolkitControls.SettingsCard> _loadedUninstallIcons = new();
 
-        private async void Uninstaller_Click(object sender, RoutedEventArgs e)
-        {
-            if (!TrySetPage("Uninstall")) return;
-            await LoadInstalledPrograms();
-        }
-
         private async void UninstallRefresh_Click(object sender, RoutedEventArgs e)
         {
             await LoadInstalledPrograms();
@@ -98,8 +92,7 @@ namespace WinVora
                 Localization.F("Common.Select", program.DisplayName));
             var uninstallButton = new Button
             {
-                Content = Localization.T("Nav.Uninstall"),
-                IsEnabled = false,
+                Content = Localization.T("Uninstall.Action"),
                 UseLayoutRounding = true,
                 BorderThickness = new Thickness(0)
             };
@@ -115,7 +108,6 @@ namespace WinVora
 
             void ShowAsSelected()
             {
-                uninstallButton.IsEnabled = true;
                 uninstallButton.Foreground = (SolidColorBrush)RootGrid.Resources["AppErrorBrush"];
                 uninstallButton.Background = dangerBackground;
             }
@@ -130,7 +122,6 @@ namespace WinVora
             selection.Unchecked += (_, __) =>
             {
                 _viewState.SetProgramSelected(InstalledProgramsService.BuildProgramIdentity(program), false);
-                uninstallButton.IsEnabled = false;
                 uninstallButton.ClearValue(Button.ForegroundProperty);
                 uninstallButton.Background = normalBackground;
                 UpdateUninstallSelectionAction();

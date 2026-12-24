@@ -21,7 +21,7 @@ namespace WinVora
         {
             // ---- Auto-Update (ganz oben, damit ein verfügbares Update sofort
             //      ins Auge fällt statt unten in der Wartung versteckt zu sein) ----
-            var updateCard = MakeSettingsCard(Localization.T("Settings.UpdateSection"), out var updateContent);
+            var updateCard = MakeSettingsCard(Localization.T("Nav.Updates"), out var updateContent);
 
             var updateChannelCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
             updateChannelCombo.Items.Add(new ComboBoxItem
@@ -117,6 +117,11 @@ namespace WinVora
                     settingsWindow, returnToStableButton, updateButton, updateStatusText, updateProgressBar);
                 updateContent.Children.Add(returnToStableButton);
             }
+
+            updateContent.Children.Add(SettingsUiBuilder.CreateGroupTitle(Localization.T("Settings.ProgramUpdates"), RootGrid.Resources));
+            AddSettingToggle(updateContent, "Common.NotificationAfterUpdates", _settings.NotifyUpdateCompletion, on => _settings.NotifyUpdateCompletion = on);
+            AddSettingToggle(updateContent, "Common.RestartNotifications", _settings.NotifyRestartRequired, on => _settings.NotifyRestartRequired = on);
+            AddIgnoredUpdatesSettings(updateContent);
             return (updateCard, updateContent);
         }
 

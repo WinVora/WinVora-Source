@@ -30,16 +30,7 @@ namespace WinVora
         private void ApplyLanguage()
         {
             // Sidebar-Navigation
-            LblNavDashboard.Text = Localization.T("Nav.Dashboard");
-            LblNavSystem.Text = Localization.T("Nav.System");
-            LblNavUpdates.Text = "Updates";
-            LblNavFiles.Text = Localization.T("Nav.Files");
-            LblNavUninstall.Text = Localization.T("Nav.Uninstall");
-            LblNavHistory.Text = Localization.T("Nav.History");
-            LblNavUndo.Text = Localization.T("Nav.Undo");
-            LblNavAutostart.Text = "Autostart";
-            LblNavChanges.Text = Localization.T("Nav.Changes");
-            LblNavPerformance.Text = Localization.T("Nav.Performance");
+            foreach (NavEntry entry in _navEntries) entry.Label.Text = Localization.T(entry.LabelKey);
             ApplyProcessLanguage();
             LblNavSettings.Text = Localization.T("Nav.Settings");
             LblNavContact.Text = Localization.T("Nav.Contact");
@@ -49,7 +40,6 @@ namespace WinVora
             LblNavGroupPc.Text = Localization.T("Nav.GroupPc");
             UpdateNavigationAccessibility();
             ApplyToolbarDescriptions();
-            foreach (TextBlock label in _cardOpenLabels) label.Text = Localization.T("Dash.OpenCard");
             string pageHint = GetPageHint(_currentPageKey);
             if (pageHint.Length > 0) PageSubtitle.Text = pageHint;
             LblNavChangelogHint.Text = Localization.T("Nav.ChangelogHint");
@@ -70,27 +60,13 @@ namespace WinVora
 
             // Live-Dashboard
             LblDashDisk.Text = Localization.T("Dash.Disk");
-            LblDashPrograms.Text = Localization.T("Dash.Programs");
-            LblDashCleanup.Text = Localization.T("Dash.Cleanup");
-            LblDashUpdatesAvailable.Text = Localization.T("Dash.UpdatesAvailable");
-            LblDashRam.Text = Localization.T("Dash.Ram");
-            LblDashStatus.Text = Localization.T("Dash.Status");
-            LblDashTemp.Text = Localization.T("Dash.WindowsVersion");
-            DashTempText.Text = _cachedSnapshot == null ? Localization.T("Dash.Detecting") : DashTempText.Text;
+            DashCareButton.Content = Localization.T("Care.Title");
             if (HealthRamDetailText.Text is "Auslastung" or "Usage")
                 HealthRamDetailText.Text = Localization.T("Stat.CpuLabel");
             DashOverallBadgeText.Text = Localization.T("Dash.AllGood");
             DashChangesTitleText.Text = Localization.T("Changes.SinceLastCheck");
-            DashChangesDetailsText.Text = Localization.T("Changes.Details");
             if (_pcChangeSummary == null)
                 DashChangesText.Text = Localization.T("Dash.PreparingComparison");
-            DashUpdatesStatusText.Text = Localization.T("Dash.CheckingUpdatesStatus");
-            DashSecurityStatusText.Text = Localization.T("Dash.CheckingSecurityStatus");
-            DashSystemStatusText.Text = Localization.T("Dash.SystemMonitoring");
-            if (_dashboardPerformanceTitleText != null)
-                _dashboardPerformanceTitleText.Text = Localization.T("Dash.SystemPerformance");
-            if (_dashboardPerformanceDescriptionText != null)
-                _dashboardPerformanceDescriptionText.Text = Localization.T("Dash.SystemPerformanceDescription");
 
             // Verlaufsdiagramme + Aktivitätsverlauf
             HistoryCard.Text = Localization.T("Dash.UsageHistory");
@@ -102,17 +78,8 @@ namespace WinVora
             ToolTipService.SetToolTip(RefreshSystemInfoButton, Localization.T("System.Refresh"));
             ExpandAllSystemButton.Content = Localization.T("System.ExpandAll");
             CollapseAllSystemButton.Content = Localization.T("System.CollapseAll");
-            SetSectionHeader(DeviceExpander, "\uE7F8", Localization.T("System.Device"));
-            SetSectionHeader(OsExpander, "\uE770", Localization.T("System.Os"));
-            SetSectionHeader(CpuExpander, "\uE950", Localization.T("System.Cpu"));
-            SetSectionHeader(RamExpander, "\uEEA1", Localization.T("System.Ram"));
-            SetSectionHeader(BoardExpander, "\uE964", Localization.T("System.Board"));
-            SetSectionHeader(SecurityExpander, "\uEA18", Localization.T("System.Security"));
-            SetSectionHeader(GpuExpander, "\uE7F4", Localization.T("System.Gpu"));
-            SetSectionHeader(DrivesExpander, "\uEDA2", Localization.T("System.Drives"));
-            SetSectionHeader(NetworkExpander, "\uE774", Localization.T("System.Network"));
+            ApplySystemHeaders();
             RenderNetworkCheck();
-            SetSectionHeader(BatteryExpander, "\uE83F", Localization.T("System.Battery"));
             SecurityDetailsLoadingText.Text = Localization.T("System.SecurityLoading");
             SysBatteryLabel.Text = Localization.T("System.BatteryStatus");
 
@@ -191,22 +158,11 @@ namespace WinVora
             ToolTipService.SetToolTip(StorageDeleteSelectedButton,
                 Localization.T("App.DeleteSelectedFiles"));
 
-            HistoryAllButton.Content = Localization.T("History.All");
-            HistorySuccessButton.Content = Localization.T("History.Successful");
-            HistoryFailedButton.Content = Localization.T("History.Failed");
-            HistoryCancelledButton.Content = Localization.T("History.Cancelled");
-            HistoryRestartButton.Content = Localization.T("History.Restart");
-            HistoryResetFiltersButton.Content = Localization.T("History.ResetFilters");
-            HistoryClearButton.Content = Localization.T("History.Clear");
-            HistoryExportButton.Content = Localization.T("Common.Export");
+            ApplyHistoryLanguage();
             HistoryExportTextItem.Text = Localization.T("History.ExportText");
             HistoryExportSystemItem.Text = Localization.T("History.ExportSystem");
             PcReportItem.Text = Localization.T("Report.MenuItem");
             PcReportButton.Content = Localization.T("Report.Title");
-            HistorySearchBox.PlaceholderText = Localization.T("History.Search");
-            HistoryFromDatePicker.Header = Localization.T("History.From");
-            HistoryToDatePicker.Header = Localization.T("History.To");
-            ChangesHeadingText.Text = Localization.T("Changes.Title");
             StorageGrowthHeadingText.Text = Localization.T("Changes.StorageGrowth");
             StorageGrowthDescriptionText.Text = Localization.T("Changes.StorageGrowthDescription");
             ToolTipService.SetToolTip(StatCardCpu, Localization.T("App.CurrentCPUUsageInPercent"));
@@ -216,20 +172,16 @@ namespace WinVora
             ToolTipService.SetToolTip(StatCardUpdates, Localization.T("App.OpenProgramUpdates"));
             ToolTipService.SetToolTip(DashCardDisk, Localization.T("App.OpenFileCleanup"));
             foreach (var (button, key) in _cardButtons) AutomationProperties.SetName(button, Localization.T(key));
-            ToolTipService.SetToolTip(DashCardPrograms, Localization.T("App.OpenInstalledPrograms"));
-            ToolTipService.SetToolTip(DashCardCleanup, Localization.T("App.OpenFileCleanup"));
 
             // Große Seiten-Überschrift neu setzen, falls schon eine Seite aktiv ist
-            if (!string.IsNullOrEmpty(_currentPageKey))
-                PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
+            PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
+            ShowPageTabs(_currentPageKey);
 
             // BUGFIX: Diese Werte werden mit dynamischem Text befüllt (nicht nur
             // die Labels daneben) - ohne diesen Refresh blieben sie beim
             // Sprachwechsel in der ursprünglichen Sprache stehen, obwohl die
             // Beschriftungen daneben schon übersetzt waren.
             UpdateDashboardDisk();
-
-            DashLastCleanupText.Text = FormatLastCleanup(_settings.LastCleanupUtc);
 
             UpdateDashboardStatusSummary();
         }
@@ -244,7 +196,6 @@ namespace WinVora
                 ApplyLanguage();
                 Debug.Assert(LblNavSystem.Text == "System Info");
                 Debug.Assert(LblNavHistory.Text == "History");
-                Debug.Assert(LblDashStatus.Text == "Overall status");
                 Debug.Assert(GetPageHint("Autostart").StartsWith("Programs", StringComparison.Ordinal));
                 Debug.Assert(HistorySearchBox.PlaceholderText == "Search history...");
 
@@ -252,7 +203,6 @@ namespace WinVora
                 ApplyLanguage();
                 Debug.Assert(LblNavSystem.Text == "Systeminfo");
                 Debug.Assert(LblNavHistory.Text == "Verlauf");
-                Debug.Assert(LblDashStatus.Text == "Gesamtstatus");
                 Debug.Assert(GetPageHint("Autostart").StartsWith("Programme", StringComparison.Ordinal));
                 Debug.Assert(HistorySearchBox.PlaceholderText == "Verlauf durchsuchen...");
             }
@@ -280,10 +230,11 @@ namespace WinVora
 
             ResetDuplicatesSectionForLanguage();
             ResetDiskUsageSectionForLanguage();
-            if (StoragePanel.Children.Count > 0)
-            {
-                _ = LoadStorage();
-            }
+            _storageScannedUtc = default;
+            if (_currentPageKey == "Storage") _ = LoadStorage();
+            else if (_currentPageKey == "DiskUsage") ShowDiskUsage();
+            else if (_currentPageKey == "Duplicates") ShowDuplicates();
+            else if (_currentPageKey == "History") RenderHistoryPage();
 
             // Ist die Seite gerade nicht offen, baut das nächste Öffnen sie neu auf.
             if (_currentPageKey == "Uninstall")

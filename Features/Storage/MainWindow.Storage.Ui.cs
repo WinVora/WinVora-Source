@@ -1,134 +1,88 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using ToolkitControls = CommunityToolkit.WinUI.Controls;
 
 namespace WinVora
 {
     public sealed partial class MainWindow
     {
-
-        private ToolkitControls.SettingsCard MakeStorageCard(StorageCategory category)
+        private void AddStorageGroup(string titleKey, IEnumerable<StorageCategory> categories)
         {
-            var toggle = new CheckBox
-            {
-                IsChecked = _viewState.IsStorageSelected(category.Key),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle,
-                Localization.F("Common.Select", category.Name));
+            var rows = categories.OrderByDescending(category => category.SizeBytes).ToList();
+            if (rows.Count == 0) return;
+            var section = new StackPanel { Spacing = UiMetrics.SpaceSm };
+            section.Children.Add(CreateGroupHeading(Localization.T(titleKey)));
+            StackPanel list = ListGroup.Create();
+            foreach (StorageCategory category in rows) list.Children.Add(MakeStorageRow(category));
+            section.Children.Add(list);
+            StoragePanel.Children.Add(section);
+        }
 
-            var actionsPanel = new StackPanel
+        // Überschrift über einer Listengruppe, auf allen Seiten gleich.
+        private TextBlock CreateGroupHeading(string text)
+        {
+            var heading = new TextBlock
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 10,
-                VerticalAlignment = VerticalAlignment.Center
+                Text = text,
+                FontSize = 15,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(4, UiMetrics.SpaceSm, 0, 0)
             };
-            bool advanced = category.RequiresAdmin || category.Key is "prefetch" or "old_install_files" or "minidump" or "crash_dumps";
-            var cautionBadge = CommonUiBuilder.CreateStatusBadge(
-                advanced
-                    ? Localization.T("Storage.UseCaution")
-                    : Localization.T("Storage.SafeCleanup"),
-                advanced,
-                RootGrid.Resources);
-            if (!advanced && cautionBadge.Child is TextBlock safeText)
-            {
-                var neutral = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"];
-                safeText.Foreground = neutral;
-                cautionBadge.Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"];
-            }
-            ToolTipService.SetToolTip(cautionBadge, advanced
-                ? Localization.T("Storage.OptionalCleanupOfWindowsDiagnostic")
-                : Localization.T("Storage.NormallyRemovesOnlyTemporaryOr"));
-            var sizePanel = new StackPanel { Spacing = 1, MinWidth = 105 };
-            sizePanel.Children.Add(new TextBlock
-            {
-                Text = Localization.T("Storage.ExpectedGain"),
-                FontSize = 11,
-                Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
-            });
-            sizePanel.Children.Add(new TextBlock
+            AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+            return heading;
+        }
+
+        // Die ganze Zeile ist das Kästchen, damit man nicht genau zielen muss.
+        private Border MakeStorageRow(StorageCategory category)
+        {
+            var texts = new StackPanel { Spacing = 1, Margin = new Thickness(UiMetrics.SpaceSm, 0, 0, 0) };
+            texts.Children.Add(new TextBlock { Text = category.Name, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            texts.Children.Add(CreateMutedText(category.Description +
+                (category.RequiresAdmin ? Localization.T("Storage.AdministratorRightsRequired") : "")));
+            var size = new TextBlock
             {
                 Text = category.SizeDisplay,
                 FontSize = 14,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
-            });
-            var detailsButton = new Button
-            {
-                Content = "Details",
-                MinHeight = 34,
-                Padding = new Thickness(10, 4, 10, 4)
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            detailsButton.Flyout = new Flyout
+            var content = new Grid { ColumnSpacing = UiMetrics.SpaceLg };
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            content.Children.Add(texts);
+            Grid.SetColumn(size, 1);
+            content.Children.Add(size);
+
+            var toggle = new CheckBox
             {
-                Content = new TextBlock
-                {
-                    Text = category.Description,
-                    MaxWidth = 360,
-                    TextWrapping = TextWrapping.Wrap
-                }
+                Content = content,
+                IsChecked = _viewState.IsStorageSelected(category.Key),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(0)
             };
-            actionsPanel.Children.Add(sizePanel);
-            actionsPanel.Children.Add(cautionBadge);
-            actionsPanel.Children.Add(toggle);
-            actionsPanel.Children.Add(detailsButton);
-
-            var descriptionSuffix = category.RequiresAdmin
-                ? Localization.T("Storage.AdministratorRightsRequired")
-                : advanced
-                    ? Localization.T("Storage.ReviewBeforeDeleting")
-                    : "";
-
-            var card = new ToolkitControls.SettingsCard
+            AutomationProperties.SetName(toggle, $"{category.Name}, {category.SizeDisplay}");
+            void Select(bool selected)
             {
-                Header = category.Name,
-                Description = $"{category.Description}{descriptionSuffix}",
-                HeaderIcon = new FontIcon { Glyph = GetStorageIconGlyph(category.Key) },
-                Content = actionsPanel,
-                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
-                BorderThickness = new Thickness(0),
-                BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent)
-            };
-
-            // Akzentfarbener Rand, solange die Kategorie zum Löschen ausgewählt ist.
-            toggle.Checked += (_, __) =>
-            {
-                _viewState.SetStorageSelected(category.Key, true);
+                _viewState.SetStorageSelected(category.Key, selected);
                 UpdateStorageSelectionSummary();
-            };
-            toggle.Unchecked += (_, __) =>
-            {
-                _viewState.SetStorageSelected(category.Key, false);
-                UpdateStorageSelectionSummary();
-            };
-
+            }
+            toggle.Checked += (_, __) => Select(true);
+            toggle.Unchecked += (_, __) => Select(false);
             _storageRows.Add((category, toggle));
-            return card;
+            return new Border
+            {
+                Padding = new Thickness(18, 9, 18, 9),
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
+                Child = toggle
+            };
         }
-
-        // Ordnet jeder Storage-Kategorie ein passendes Fluent-Icon-Glyph zu.
-        private static string GetStorageIconGlyph(string categoryKey) => categoryKey switch
-        {
-            "user_temp" or "windows_temp" => "\uE74D",       // Papierkorb-artiges Symbol für Temp
-            "downloads" => "\uE896",
-            "prefetch" => "\uE945",                          // Blitz / Performance
-            "recycle_bin" => "\uE74D",                        // Papierkorb
-            "dx_shader_cache" => "\uE7F4",                    // Grafikkarte
-            "update_cache" or "delivery_optimization" => "\uE895", // Download/Update
-            "wer" or "minidump" or "crash_dumps" => "\uE783", // Warnung
-            "thumbnail_cache" => "\uEB9F",                    // Bilder
-            "browser_cache" or "inet_cache" => "\uE774",      // Globus/Web
-            "logs" or "setup_logs" or "upgrade_logs" => "\uE7C3", // Dokument
-            "defender_temp" => "\uEA18",                      // Schild
-            "store_cache" => "\uE719",                        // Store-Symbol
-            "dns_cache" => "\uE968",                          // Netzwerk
-            "old_install_files" => "\uE7B8",                  // Paket/App
-            _ => "\uE8B7"                                     // Standard: Ordner
-        };
 
         // Prüft, ob eine Kategorie betroffene Browser-Prozesse hat, die gerade
         // laufen - dann schlagen einzelne Dateien beim Löschen fehl, weil sie
@@ -137,9 +91,9 @@ namespace WinVora
         {
             if (!categories.Any(c => c.Key == "browser_cache")) return "";
 
-            var runningBrowsers = new List<string>();
-            if (Process.GetProcessesByName("chrome").Length > 0) runningBrowsers.Add("Chrome");
-            if (Process.GetProcessesByName("msedge").Length > 0) runningBrowsers.Add("Edge");
+            var runningBrowsers = new[] { ("chrome", "Chrome"), ("msedge", "Edge"), ("firefox", "Firefox"), ("brave", "Brave") }
+                .Where(browser => Process.GetProcessesByName(browser.Item1).Length > 0)
+                .Select(browser => browser.Item2).ToList();
 
             if (runningBrowsers.Count == 0) return "";
 
@@ -155,7 +109,6 @@ namespace WinVora
             // durch die globale Einstellung "Bestätigungen anzeigen" entfallen.
             return keys.Contains("old_install_files") ||
                    keys.Contains("upgrade_logs") ||
-                   (_settings.ConfirmDownloadsCleanup && keys.Contains("downloads")) ||
                    (_settings.ConfirmRecycleBinCleanup && keys.Contains("recycle_bin")) ||
                    (_settings.ConfirmBrowserCleanup && (keys.Contains("browser_cache") || keys.Contains("inet_cache")));
         }
@@ -166,8 +119,6 @@ namespace WinVora
             var warnings = new List<string>();
             if (keys.Contains("old_install_files") || keys.Contains("upgrade_logs"))
                 warnings.Add(Localization.T("Storage.WindowsRollbackFilesWillBe"));
-            if (_settings.ConfirmDownloadsCleanup && keys.Contains("downloads"))
-                warnings.Add(Localization.T("Storage.DownloadsMayContainPersonalFiles"));
             if (_settings.ConfirmRecycleBinCleanup && keys.Contains("recycle_bin"))
                 warnings.Add(Localization.T("Storage.RecycleBinFilesWillBe"));
             if (_settings.ConfirmBrowserCleanup && (keys.Contains("browser_cache") || keys.Contains("inet_cache")))

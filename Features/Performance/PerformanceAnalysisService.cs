@@ -145,20 +145,22 @@ namespace WinVora
                     Localization.F("Performance.StartupDetail", enabled), PerformanceFindingSeverity.Warning,
                     Localization.T("Performance.OpenStartup"), "Autostart", "\uE768"));
             else passed.Add(Localization.T("Performance.PassStartupCount"));
-            if (missingEntries.Count > 0)
+            if (missingEntries.Count > 1)
+                findings.Add(new PerformanceFinding(Localization.T("Performance.MissingStartupTitle"),
+                    Localization.F("Performance.MissingStartupDetail", missingEntries.Count, string.Join(", ", missingEntries.Select(entry => entry.Name))),
+                    PerformanceFindingSeverity.Warning, Localization.T("Performance.OpenStartup"), "Autostart", "\uE7BA"));
+            else if (missingEntries.Count == 1)
             {
-                foreach (var entry in missingEntries)
-                {
-                    string target = AutostartService.TryGetCommandTargetPath(entry.Command, out string path)
-                        ? path
-                        : entry.Command;
-                    findings.Add(new PerformanceFinding(
-                        Localization.F("Performance.MissingStartupEntryTitle", entry.Name),
-                        Localization.F("Performance.MissingStartupEntryDetail", target),
-                        PerformanceFindingSeverity.Warning,
-                        Localization.T("Performance.RemoveStartupEntry"),
-                        "RemoveMissingStartup", "\uE7BA", entry));
-                }
+                AutostartEntry entry = missingEntries[0];
+                string target = AutostartService.TryGetCommandTargetPath(entry.Command, out string path)
+                    ? path
+                    : entry.Command;
+                findings.Add(new PerformanceFinding(
+                    Localization.F("Performance.MissingStartupEntryTitle", entry.Name),
+                    Localization.F("Performance.MissingStartupEntryDetail", target),
+                    PerformanceFindingSeverity.Warning,
+                    Localization.T("Performance.RemoveStartupEntry"),
+                    "RemoveMissingStartup", "\uE7BA", entry));
             }
             else passed.Add(Localization.T("Performance.PassStartupFiles"));
         }

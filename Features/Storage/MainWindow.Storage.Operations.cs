@@ -83,11 +83,7 @@ namespace WinVora
             StorageProgressBar.Maximum = normalCategories.Count + (adminCategories.Count > 0 ? 1 : 0);
             StorageProgressBar.Value = 0;
 
-            var results = new List<string>();
-            bool anySuccess = false;
-            // Nicht aus den Anzeigetexten ableiten: Der Bereich "Windows Error
-            // Reporting" enthält selbst das Wort "Error".
-            bool anyFailure = false;
+            var failed = new List<string>();
             int step = 0;
 
             foreach (var category in normalCategories)
@@ -98,11 +94,8 @@ namespace WinVora
                 var (success, message) = await StorageService.DeleteCategoryAsync(
                     category,
                     _storageOperations.Token);
-                results.Add(success ? $"{category.Name}: OK" : $"{category.Name}: {Localization.T("Storage.Error")}");
+                if (!success) failed.Add(category.Name);
                 Logger.Log($"Storage-Sammel-Löschung '{category.Name}': {(success ? "OK" : "Fehler")} - {message}");
-                if (success) anySuccess = true;
-                else anyFailure = true;
-
                 StorageProgressBar.Value = step;
             }
 
@@ -116,52 +109,38 @@ namespace WinVora
 
                 foreach (var category in adminCategories)
                 {
-                    results.Add(adminSuccess ? $"{category.Name}: OK" : $"{category.Name}: {Localization.T("Storage.Error")}");
+                    if (!adminSuccess) failed.Add(category.Name);
                     Logger.Log($"Storage-Sammel-Löschung (elevated) '{category.Name}': {(adminSuccess ? "OK" : $"Fehler (ExitCode {exitCode})")}");
                 }
 
-                if (adminSuccess) anySuccess = true;
-                else anyFailure = true;
                 StorageProgressBar.Value = step;
             }
 
-            StorageProgressText.Text = Localization.T("Storage.CleanupComplete") + string.Join(", ", results);
-
-            if (anySuccess)
-            {
-                _settings.LastCleanupUtc = DateTime.UtcNow;
-                _settings.Save();
-
-                long totalFreedBytes = selected.Sum(c => c.SizeBytes);
-                try
-                {
-                    var afterCleanup = await StorageService.GetCategoriesWithSizesAsync(_storageOperations.Token);
-                    var afterByKey = afterCleanup.ToDictionary(category => category.Key, StringComparer.OrdinalIgnoreCase);
-                    totalFreedBytes = selected.Sum(category =>
-                        Math.Max(0, category.SizeBytes - (afterByKey.TryGetValue(category.Key, out var after) ? after.SizeBytes : 0)));
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogError("Tatsächlich freigegebenen Speicher nachmessen", ex);
-                }
-                var freedDisplay = StorageService.FormatBytes(totalFreedBytes);
-                LogActivity("\uE74D",
-                    Localization.Both("Storage.CleanedArea", selected.Count, freedDisplay),
-                    anyFailure ? "Failed" : "Successful",
-                    WeeklyReportBuilder.CleanupCategory, totalFreedBytes);
-            }
-            else
-            {
-                LogActivity("\uEA39",
-                    Localization.Both("Storage.CleanupFailed"),
-                    "Failed");
-            }
-
-            await Task.Delay(2500);
             StorageProgressPanel.Visibility = Visibility.Collapsed;
-
             _storageOperations.CompleteDelete();
-            await LoadStorage();
+            if (failed.Count == selected.Count)
+            {
+                LogActivity("\uEA39", Localization.Both("Storage.CleanupFailed"), "Failed");
+                ShowInfo(Localization.T("Storage.CleanupFailed"), InfoBarSeverity.Error);
+                await LoadStorage();
+                return;
+            }
+
+            _settings.LastCleanupUtc = DateTime.UtcNow;
+            _settings.Save();
+            // Die neue Messung für die Seite sagt zugleich, wie viel wirklich frei wurde.
+            var before = selected.ToDictionary(category => category.Key, category => category.SizeBytes);
+            var after = await LoadStorage();
+            long freed = before.Sum(entry => Math.Max(0, entry.Value - (after?.GetValueOrDefault(entry.Key) ?? 0)));
+            string freedText = StorageService.FormatBytes(freed);
+            LogActivity("\uE74D",
+                Localization.Both(selected.Count == 1 ? "Storage.CleanedOneArea" : "Storage.CleanedArea", selected.Count, freedText),
+                failed.Count > 0 ? "Failed" : "Successful",
+                WeeklyReportBuilder.CleanupCategory, freed);
+            ScheduleDashboardRefresh();
+            if (failed.Count > 0)
+                ShowInfo(Localization.F("Storage.CleanupPartly", freedText, string.Join(", ", failed)), InfoBarSeverity.Warning);
+            else ShowInfo(Localization.F("Storage.CleanupDone", freedText), InfoBarSeverity.Success);
         }
     }
 }

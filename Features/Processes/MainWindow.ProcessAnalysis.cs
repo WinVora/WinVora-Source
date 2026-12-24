@@ -14,12 +14,7 @@ public sealed partial class MainWindow
     private IReadOnlyList<ProcessUsageItem> _processItems = Array.Empty<ProcessUsageItem>();
     private bool _processLivePaused;
     private bool _processRefreshRunning;
-
-    private async void Processes_Click(object sender, RoutedEventArgs e)
-    {
-        if (!TrySetPage("Processes")) return;
-        await StartProcessAnalysisAsync();
-    }
+    private readonly HashSet<string> _expandedProcessGroups = new(StringComparer.OrdinalIgnoreCase);
 
     private async Task StartProcessAnalysisAsync()
     {
@@ -129,21 +124,11 @@ public sealed partial class MainWindow
                                               item.ProcessId.ToString().Contains(query, StringComparison.Ordinal));
 
         string sort = (ProcessesSortBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Activity";
-        filtered = sort switch
-        {
-            "Cpu" => filtered.OrderByDescending(item => item.CpuPercent),
-            "Ram" => filtered.OrderByDescending(item => item.WorkingSetBytes),
-            "Disk" => filtered.OrderByDescending(item => item.DiskBytesPerSecond),
-            "Network" => filtered.OrderByDescending(item => item.NetworkConnectionCount),
-            "Name" => filtered.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase),
-            _ => filtered.OrderByDescending(item => item.ActivityScore)
-        };
-
-        int displayLimit = string.IsNullOrWhiteSpace(query) ? 50 : 100;
-        List<ProcessUsageItem> visible = filtered.Take(displayLimit).ToList();
+        List<ProcessGroup> groups = ProcessGroup.Create(filtered, sort);
+        List<ProcessGroup> visible = groups.Take(string.IsNullOrWhiteSpace(query) ? 50 : 100).ToList();
         int notable = _processItems.Count(item => item.AttentionLevel != ProcessAttentionLevel.Normal);
-        ProcessesSummaryText.Text = Localization.F("Processes.Summary", _processItems.Count, notable, visible.Count);
-        ProcessesCheckedAtText.Text = Localization.F("Processes.CheckedAt", DateTime.Now.ToString("T"));
+        ProcessesSummaryText.Text = Localization.F("Processes.Summary",
+            groups.Count, _processItems.Count, notable, DateTime.Now.ToString("T"));
         ProcessesListPanel.Children.Clear();
         if (visible.Count == 0)
         {
@@ -154,137 +139,148 @@ public sealed partial class MainWindow
             return;
         }
 
-        foreach (ProcessUsageItem item in visible)
-            ProcessesListPanel.Children.Add(CreateProcessCard(item));
+        ProcessesListPanel.Children.Add(CreateProcessColumns());
+        foreach (ProcessGroup group in visible)
+        {
+            ProcessesListPanel.Children.Add(CreateProcessRow(group.Total, group.Items.Count));
+            if (group.Items.Count > 1 && _expandedProcessGroups.Contains(group.Total.Name))
+                foreach (ProcessUsageItem item in group.Items)
+                    ProcessesListPanel.Children.Add(CreateProcessRow(item, 0));
+        }
         ListGroup.Refresh(ProcessesListPanel);
     }
 
-    private Border CreateProcessCard(ProcessUsageItem item)
-    {
-        string brushKey = item.AttentionLevel switch
-        {
-            ProcessAttentionLevel.High => "AppErrorBrush",
-            ProcessAttentionLevel.Elevated => "AppWarningBrush",
-            _ => "AppAccentBrushLight"
-        };
-        var accent = (SolidColorBrush)RootGrid.Resources[brushKey];
-        var root = new Grid { ColumnSpacing = 12, RowSpacing = 12 };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+    private static readonly string[] ProcessColumns = ["Processes.Cpu", "Processes.Ram", "Processes.Disk", "Processes.Network"];
 
-        var namePanel = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-        var titleLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
-        titleLine.Children.Add(new TextBlock
+    // Kopfzeile und Zeilen teilen sich dieselben Spalten, damit die Werte untereinander stehen.
+    private Grid CreateProcessGrid(FrameworkElement name, IReadOnlyList<string> values, FrameworkElement? action, bool heading)
+    {
+        var grid = new Grid { ColumnSpacing = UiMetrics.SpaceMd };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        double scale = Math.Min(1.5, _uiSettings.TextScaleFactor);
+        foreach (double width in new[] { 62d, 82, 96, 92 }) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width * scale) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96 * scale) });
+        grid.Children.Add(name);
+        for (int index = 0; index < values.Count; index++)
         {
-            Text = item.Name,
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 500
-        });
-        if (item.AttentionLevel != ProcessAttentionLevel.Normal)
-        {
-            var badge = new Border
+            var text = new TextBlock
             {
-                CornerRadius = new CornerRadius(UiMetrics.BadgeRadius),
-                Padding = new Thickness(9, 4, 9, 4),
-                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
-                Child = new TextBlock
-                {
-                    Text = Localization.T(item.AttentionLevel == ProcessAttentionLevel.High
-                        ? "Processes.High"
-                        : "Processes.Elevated"),
-                    FontSize = 11,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = accent
-                }
+                Text = values[index],
+                FontSize = heading ? 12 : 13,
+                TextAlignment = TextAlignment.Right,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            ToolTipService.SetToolTip(badge, GetAttentionReason(item));
-            titleLine.Children.Add(badge);
+            if (heading) text.Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"];
+            Grid.SetColumn(text, index + 1);
+            grid.Children.Add(text);
         }
-        namePanel.Children.Add(titleLine);
-        namePanel.Children.Add(new TextBlock
+        if (action != null)
         {
-            Text = Localization.F("Processes.Pid", item.ProcessId),
+            Grid.SetColumn(action, 5);
+            grid.Children.Add(action);
+        }
+        // Im schmalen Fenster bleiben Name, CPU und RAM lesbar.
+        grid.SizeChanged += (_, args) =>
+        {
+            bool compact = args.NewSize.Width < 640 * scale;
+            for (int column = 3; column <= 4; column++)
+                grid.ColumnDefinitions[column].Width = new GridLength(compact ? 0 : (column == 3 ? 96 : 92) * scale);
+        };
+        return grid;
+    }
+
+    private Grid CreateProcessColumns()
+    {
+        Grid columns = CreateProcessGrid(new TextBlock
+        {
+            Text = Localization.T("Processes.Name"),
             FontSize = 12,
             Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
+        }, ProcessColumns.Select(Localization.T).ToList(), null, heading: true);
+        columns.Margin = new Thickness(18, 4, 18, 6);
+        return columns;
+    }
+
+    // groupSize 0 ist ein einzelner Prozess innerhalb einer aufgeklappten Gruppe.
+    private Border CreateProcessRow(ProcessUsageItem item, int groupSize)
+    {
+        var name = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+        if (groupSize == 0) name.Margin = new Thickness(UiMetrics.SpaceXl, 0, 0, 0);
+        name.Children.Add(new TextBlock
+        {
+            Text = groupSize == 0 ? Localization.F("Processes.Pid", item.ProcessId) : item.Name,
+            FontSize = groupSize == 0 ? 13 : 14,
+            FontWeight = groupSize == 0 ? FontWeights.Normal : FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = TextWrapping.NoWrap
         });
         if (item.AttentionLevel != ProcessAttentionLevel.Normal)
-        {
-            namePanel.Children.Add(new TextBlock
+            name.Children.Add(new TextBlock
             {
                 Text = GetAttentionReason(item),
                 FontSize = 12,
-                Foreground = accent,
-                TextWrapping = TextWrapping.Wrap
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = (SolidColorBrush)RootGrid.Resources[
+                    item.AttentionLevel == ProcessAttentionLevel.High ? "AppErrorBrush" : "AppWarningBrush"]
             });
-        }
-        root.Children.Add(namePanel);
 
-        var detailsButton = new Button
+        var button = new Button
         {
-            Content = Localization.T("Processes.Details"),
-            Padding = new Thickness(12, 7, 12, 7),
+            Padding = new Thickness(10, 4, 10, 4),
+            MinHeight = 32,
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(detailsButton, $"{Localization.T("Processes.Details")}: {item.Name}");
-        detailsButton.Click += async (_, __) => await ShowProcessDetailsAsync(item);
-        Grid.SetColumn(detailsButton, 1);
-        root.Children.Add(detailsButton);
-
-        var metrics = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
-        for (int i = 0; i < 4; i++) metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddProcessMetric(metrics, 0, "Processes.Cpu", $"{item.CpuPercent:0.0}%");
-        AddProcessMetric(metrics, 1, "Processes.Ram", StorageService.FormatBytes(item.WorkingSetBytes));
-        AddProcessMetric(metrics, 2, "Processes.Disk", $"{StorageService.FormatBytes((long)item.DiskBytesPerSecond)}/s");
-        AddProcessMetric(metrics, 3, "Processes.Network", item.NetworkConnectionCount == 0
-            ? Localization.T("Processes.NoConnections")
-            : Localization.F("Processes.ConnectionCount", item.NetworkConnectionCount));
-        Grid.SetRow(metrics, 1);
-        Grid.SetColumnSpan(metrics, 2);
-        root.Children.Add(metrics);
-
-        var card = new Border
+        if (groupSize > 1)
         {
-            CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-            Padding = new Thickness(18, 14, 18, 14),
-            Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
-            Child = root
-        };
-        card.SizeChanged += (_, args) =>
-        {
-            bool compact = args.NewSize.Width < 720;
-            for (int index = 0; index < metrics.Children.Count; index++)
+            bool expanded = _expandedProcessGroups.Contains(item.Name);
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            label.Children.Add(new TextBlock { Text = groupSize.ToString() });
+            label.Children.Add(new FontIcon { Glyph = expanded ? "\uE70E" : "\uE70D", FontSize = 11 });
+            button.Content = label;
+            string text = Localization.F(expanded ? "Processes.HideGroup" : "Processes.ShowGroup", groupSize, item.Name);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, $"ProcessGroup:{item.Name}");
+            ToolTipService.SetToolTip(button, text);
+            button.Click += (_, __) =>
             {
-                Grid.SetRow((FrameworkElement)metrics.Children[index], compact ? index / 2 : 0);
-                Grid.SetColumn((FrameworkElement)metrics.Children[index], compact ? index % 2 : index);
-            }
+                FocusState focus = button.FocusState;
+                if (!_expandedProcessGroups.Remove(item.Name)) _expandedProcessGroups.Add(item.Name);
+                RenderProcessItems();
+                FocusProcessGroup(item.Name, focus);
+            };
+        }
+        else
+        {
+            button.Content = Localization.T("Processes.Details");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, $"{Localization.T("Processes.Details")}: {item.Name}");
+            button.Click += async (_, __) => await ShowProcessDetailsAsync(item);
+        }
+
+        return new Border
+        {
+            Padding = new Thickness(18, 6, 18, 6),
+            Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
+            Tag = groupSize > 1 ? button : null,
+            Child = CreateProcessGrid(name,
+            [
+                $"{item.CpuPercent:0.0}%",
+                StorageService.FormatBytes(item.WorkingSetBytes),
+                $"{StorageService.FormatBytes((long)item.DiskBytesPerSecond)}/s",
+                item.NetworkConnectionCount == 0 ? "–" : item.NetworkConnectionCount.ToString()
+            ], button, heading: false)
         };
-        return card;
     }
 
-    private void AddProcessMetric(Grid grid, int column, string labelKey, string value)
+    // Das Aufklappen baut die Liste neu. Der Fokus bleibt auf demselben Knopf.
+    private void FocusProcessGroup(string name, FocusState state)
     {
-        var panel = new StackPanel { Spacing = 3 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = Localization.T(labelKey),
-            FontSize = 11,
-            Foreground = (SolidColorBrush)RootGrid.Resources["AppFaintForegroundBrush"]
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = value,
-            FontSize = 14,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        });
-        Grid.SetColumn(panel, column);
-        grid.Children.Add(panel);
+        if (state == FocusState.Unfocused) return;
+        foreach (Border row in ProcessesListPanel.Children.OfType<Border>())
+            if (row.Tag is Button button &&
+                Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(button) == $"ProcessGroup:{name}")
+                button.Focus(state);
     }
 
     private static string GetAttentionReason(ProcessUsageItem item)
@@ -460,8 +456,6 @@ public sealed partial class MainWindow
 
     private void ApplyProcessLanguage()
     {
-        LblNavProcesses.Text = Localization.T("Nav.Processes");
-        ProcessesIntroText.Text = Localization.T("Processes.Intro");
         ProcessesNetworkNoteText.Text = Localization.T("Processes.NetworkNote");
         ProcessesSearchBox.PlaceholderText = Localization.T("Processes.Search");
         ProcessesLiveButton.Content = Localization.T(_processLivePaused

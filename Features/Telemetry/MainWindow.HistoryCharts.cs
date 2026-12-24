@@ -90,7 +90,7 @@ namespace WinVora
 
         private void UpdateHistoryCharts()
         {
-            if (_historyCharts.Count < 4 || _hiddenInTray || OverviewPanel.Visibility != Visibility.Visible) return;
+            if (_historyCharts.Count < 4 || _hiddenInTray || UsagePanel.Visibility != Visibility.Visible) return;
             long now = Environment.TickCount64;
             var range = TimeSpan.FromMinutes(_historyRangeMinutes);
             TelemetrySeries Series(TelemetryMetric metric) => TelemetryHistory.Shared.GetSeries(metric, now, range);

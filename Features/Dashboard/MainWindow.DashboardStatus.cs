@@ -17,31 +17,10 @@ namespace WinVora
     {
         private DashboardNextStep _dashboardNextStep;
 
-        // Befüllt die zusätzlichen Live-Dashboard-Kacheln auf der Übersicht
-        // (Speicherplatz, installierte Programme, letzte Bereinigung,
-        // Updates-Anzahl, Gesamtstatus). Läuft einmalig nach dem Start und
-        // wird danach nicht automatisch wiederholt (die Werte ändern sich
-        // selten genug, dass ein manuelles "Refresh" auf den jeweiligen
-        // Seiten ausreicht).
-        private async Task PopulateDashboardWidgetsAsync()
+        private void RefreshDashboardWidgets()
         {
-            // Speicherplatz - erstes Laufwerk aus dem bereits geladenen Snapshot
             UpdateDashboardDisk();
-
-            // Zuletzt bereinigt
-            DashLastCleanupText.Text = FormatLastCleanup(_settings.LastCleanupUtc);
-
-            // Die Programmliste wird erst nach dem sichtbaren Hauptfenster
-            // speicherschonend und ohne Icons im Hintergrund geladen.
-            DashInstalledCountText.Text = _installedPrograms.Count > 0
-                ? _installedPrograms.Count.ToString()
-                : "…";
-
             UpdateDashboardStatusSummary();
-
-            // Ordnergrößen können auf großen Profilen länger dauern. Diese
-            // neue Komfortfunktion darf deshalb niemals den Ladebildschirm
-            // oder das Öffnen des Hauptfensters verzögern.
         }
 
         private void ScheduleDashboardRefresh()
@@ -57,7 +36,7 @@ namespace WinVora
             try
             {
                 await Task.Delay(300, owner.Token);
-                await PopulateDashboardWidgetsAsync();
+                RefreshDashboardWidgets();
             }
             catch (OperationCanceledException)
             {
@@ -88,30 +67,12 @@ namespace WinVora
             string unknownUpdatesText = _isLoadingWinget
                 ? Localization.T("Dashboard.CheckingUpdates")
                 : Localization.T("Dashboard.UpdatesNotChecked");
-            DashUpdatesCountText.Text = updatesUnknown
-                ? "–"
-                : updateCount == 0 ? Localization.T("Common.None") : updateCount.ToString();
-
             bool securityOk = _securityHealthState == SecurityHealthState.Active;
             bool securityUnknown = _securityHealthState == SecurityHealthState.Unknown;
 
             var green = new SolidColorBrush(GetHealthyStatusColor());
             var yellow = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"];
             var gray = (SolidColorBrush)RootGrid.Resources["AppNeutralStatusBrush"];
-            DashUpdatesStatusDot.Fill = updatesUnknown ? gray : updateCount == 0 ? green : yellow;
-            DashSecurityStatusDot.Fill = securityOk ? green : securityUnknown ? gray : yellow;
-            DashUpdatesStatusText.Text = updatesUnknown
-                ? unknownUpdatesText
-                : updateCount == 0
-                ? Localization.T("Dashboard.NoUpdates")
-                : Localization.F("Dashboard.Update", updateCount);
-            DashSecurityStatusText.Text = securityOk
-                ? Localization.T("Dashboard.SecurityActive")
-                : securityUnknown
-                    ? Localization.T("Dashboard.SecurityNotVerifiable")
-                    : Localization.T("Dashboard.CheckSecurity");
-            DashSystemStatusText.Text = Localization.T("Dashboard.SystemMonitoringRunning");
-
             var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
             bool lowSpace = drive != null && DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes);
             DashboardStatus status = DashboardStatusEvaluator.Evaluate(
@@ -163,13 +124,13 @@ namespace WinVora
                 // Die Updates-Seite prüft beim Öffnen selbst, wenn noch kein Ergebnis vorliegt.
                 case DashboardNextStep.ShowUpdates:
                 case DashboardNextStep.CheckUpdates:
-                    Updates_Click(sender, e);
+                    OpenPage("Updates");
                     break;
                 case DashboardNextStep.ShowSecurity:
                     ShowSecurityDetails();
                     break;
                 case DashboardNextStep.FreeSpace:
-                    Cleaner_Click(sender, e);
+                    OpenPage("Storage");
                     break;
             }
         }
@@ -189,14 +150,5 @@ namespace WinVora
                 DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes) ? "AppWarningBrush" : "AppAccentBrush"];
             DashDiskUsedText.Text = Localization.F("Dash.DiskUsed", used);
         }
-
-        private void DashUpdates_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
-            => Updates_Click(sender, new RoutedEventArgs());
-
-        private void DashDisk_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
-            => Cleaner_Click(sender, new RoutedEventArgs());
-
-        private void DashPrograms_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
-            => Uninstaller_Click(sender, new RoutedEventArgs());
     }
 }
