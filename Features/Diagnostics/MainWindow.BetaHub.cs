@@ -23,7 +23,7 @@ namespace WinVora
             var window = _betaHubWindow = new Window { Title = Localization.T("Diagnostics.WinVoraBetaCenter") };
             window.Closed += (_, __) => _betaHubWindow = null;
             var panel = new StackPanel { Spacing = 14, Padding = new Thickness(24) };
-            panel.Children.Add(new TextBlock { Text = Localization.T("Diagnostics.BetaCenter"), FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.Bold });
+            panel.Children.Add(new TextBlock { Text = Localization.T("Diagnostics.BetaCenter"), Style = GlassMaterial.Style("WinVoraPageTitleStyle") });
             panel.Children.Add(new TextBlock
             {
                 Text = $"{CurrentVersion} · " + Localization.T("Diagnostics.FeedbackAndBetaSettings"),

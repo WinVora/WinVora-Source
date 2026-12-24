@@ -52,6 +52,7 @@ namespace WinVora
 
             _historyHint = new TextBlock
             {
+                Margin = new Thickness(UiMetrics.TextInset, 0, UiMetrics.TextInset, 0),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
@@ -88,6 +89,17 @@ namespace WinVora
             UpdateHistoryCharts();
         }
 
+        private void UpdateDashboardCurves()
+        {
+            if (_hiddenInTray || _currentPageKey != "Übersicht") return;
+            long now = Environment.TickCount64;
+            foreach (var (curve, metric) in new[]
+            {
+                (HealthCpuSpark, TelemetryMetric.Cpu), (HealthRamSpark, TelemetryMetric.Ram), (HealthGpuSpark, TelemetryMetric.Gpu)
+            })
+                curve.Update(TelemetryHistory.Shared.GetSeries(metric, now, TimeSpan.FromMinutes(3)));
+        }
+
         private void UpdateHistoryCharts()
         {
             if (_historyCharts.Count < 4 || _hiddenInTray || UsagePanel.Visibility != Visibility.Visible) return;
@@ -99,7 +111,7 @@ namespace WinVora
             void Load(int index, string title, TelemetryMetric metric)
             {
                 TelemetrySeries series = Series(metric);
-                _historyCharts[index].Update(title, series, "%", 0, TelemetryHistory.GetLoadScale(series.Maximum), waiting);
+                _historyCharts[index].Update(title, metric, series, "%", 0, TelemetryHistory.GetLoadScale(series.Maximum), waiting);
             }
             Load(0, Localization.T("Stat.Cpu"), TelemetryMetric.Cpu);
             Load(1, Localization.T("Stat.Ram"), TelemetryMetric.Ram);
@@ -113,7 +125,7 @@ namespace WinVora
                 temperature = Series(TelemetryMetric.GpuTemperature);
                 title = Localization.T(temperature.Average == null ? "Chart.Temperature" : "Chart.GpuTemperature");
             }
-            _historyCharts[3].Update(title, temperature, "°C", 20, 100, Localization.T("Chart.NoTemperature"));
+            _historyCharts[3].Update(title, TelemetryMetric.GpuTemperature, temperature, "°C", 20, 100, Localization.T("Chart.NoTemperature"));
         }
     }
 }

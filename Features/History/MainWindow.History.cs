@@ -76,7 +76,7 @@ namespace WinVora
                             : localTime.ToString("D", System.Globalization.CultureInfo.GetCultureInfo(
                                 Localization.CultureName));
                     TextBlock heading = CreateGroupHeading(dayTitle);
-                    heading.Margin = new Thickness(4, HistoryListPanel.Children.Count == 0 ? 0 : 16, 0, 6);
+                    heading.Margin = new Thickness(UiMetrics.TextInset, HistoryListPanel.Children.Count == 0 ? 0 : 16, 0, 6);
                     HistoryListPanel.Children.Add(heading);
                 }
                 HistoryListPanel.Children.Add(CreateHistoryRow(entry));

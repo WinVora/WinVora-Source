@@ -54,6 +54,13 @@ namespace WinVora
                     _settings.LiveUpdateIntervalSeconds = seconds;
                     if (ShowsLiveUsage) StartLiveUsageTimer();
                 });
+            AddSettingToggle(content, "Day.Setting", _settings.MeasureDayUsage, on =>
+            {
+                _settings.MeasureDayUsage = on;
+                // Wer nicht messen lassen will, möchte auch die alten Werte nicht behalten.
+                if (!on) _dayUsage.Clear();
+                RefreshDayMeasuring();
+            });
             AddSettingToggle(content, "Sensor.Setting", _settings.ShowSensorHint, on => _settings.ShowSensorHint = on);
             const long megabyte = 1024 * 1024;
             long[] limits = [500 * megabyte, 1024 * megabyte, 5 * 1024 * megabyte];

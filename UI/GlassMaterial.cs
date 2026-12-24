@@ -61,11 +61,7 @@ namespace WinVora
         }
 
         // Eigene Rahmen der Glasflächen, die bei der Randbereinigung erhalten bleiben.
-        public static bool IsSurface(Border border) =>
-            border.Style != null && (ReferenceEquals(border.Style, Style("WinVoraGlassPanelStyle")) ||
-                                     ReferenceEquals(border.Style, Style("WinVoraGlassBarStyle")) ||
-                                     ReferenceEquals(border.Style, Style("WinVoraGlassStatusStyle")) ||
-                                     ReferenceEquals(border.Style, Style("WinVoraGlassPillStyle")));
+        public static bool IsSurface(Border border) => SoftEdge.GetKind(border) != EdgeKind.None;
 
         public static Style Style(string key) => (Style)Application.Current.Resources[key];
     }

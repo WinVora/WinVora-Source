@@ -27,6 +27,7 @@ namespace WinVora
         private int[]? _wingetColumns;
         private bool _initialized;
         private DispatcherTimer? _liveUsageTimer;
+        private bool _windowActive;
         private Window? _changelogWindow;
         private SystemInfoSnapshot? _cachedSnapshot;
         private bool _fullSystemSnapshotLoaded;
@@ -131,8 +132,9 @@ namespace WinVora
             RootGrid.Loaded += (_, __) => RemoveRoundedDecorativeBorders(RootGrid);
             AmbientBackground.Attach(RootGrid);
             InteractionEffects.Attach(RootGrid, () => FullMotion);
-            foreach (var list in new[] { ContentArea, UninstallPanel, HistoryListPanel, ProcessesListPanel, PerformanceFindingsPanel })
+            foreach (var list in new[] { ContentArea, UninstallPanel, HistoryListPanel, PerformanceFindingsPanel })
                 ListGroup.Attach(list);
+            ListGroup.Attach(ProcessesListPanel, joined: true);
             _navPill = new GlassPill(NavActivePill, SidebarNavigationPanel);
             // Geschlossen behält die Leiste sonst einen sichtbaren Schattenrest.
             AppInfoBar.RegisterPropertyChangedCallback(InfoBar.IsOpenProperty,
@@ -140,12 +142,18 @@ namespace WinVora
             AppInfoBar.Translation = new System.Numerics.Vector3(0, 0, 32);
             this.Title = "WinVora";
             NavVersionText.Text = $"Version {CurrentVersion}";
-            NavBetaBadge.Visibility = IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
             UpdateUpdateChannelUi();
             this.Activated += MainWindow_Activated;
+            this.Activated += (_, args) =>
+            {
+                _windowActive = args.WindowActivationState != WindowActivationState.Deactivated;
+                UpdateDaylight();
+            };
             this.AppWindow.Closing += MainWindow_Closing;
             this.Closed += (_, __) =>
             {
+                CloseTrayPanel();
+                StopDayMeasuring();
                 _tray?.Dispose();
                 _tray = null;
                 _automationTimer?.Stop();
@@ -217,6 +225,7 @@ namespace WinVora
             _uiSettings.AdvancedEffectsEnabledChanged += SystemEffectsChanged;
             Windows.System.Power.PowerManager.EnergySaverStatusChanged += EnergySaverChanged;
             ApplyTraySettings();
+            ApplyDayMeasuring();
             ApplyAutomationSettings();
             Logger.Log($"Hauptfenster initialisiert nach {startupTimer.ElapsedMilliseconds} ms; " +
                 $"Arbeitsspeicher: {Process.GetCurrentProcess().WorkingSet64 / 1024d / 1024d:0.0} MB.");

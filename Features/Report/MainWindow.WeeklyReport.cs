@@ -32,7 +32,7 @@ namespace WinVora
             var header = new Grid { ColumnSpacing = UiMetrics.SpaceLg };
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var titles = new StackPanel { Spacing = UiMetrics.SpaceXs };
+            var titles = new StackPanel { Spacing = UiMetrics.SpaceXs, Margin = new Thickness(UiMetrics.TextInset, 0, 0, 0) };
             titles.Children.Add(new TextBlock
             {
                 Text = Localization.T("Week.Title"),
@@ -75,6 +75,7 @@ namespace WinVora
                 {
                     Text = note,
                     FontSize = 12,
+                    Margin = new Thickness(UiMetrics.TextInset, 0, UiMetrics.TextInset, 0),
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = muted
                 });

@@ -10,7 +10,7 @@ using System.Numerics;
 
 namespace WinVora
 {
-    public enum EdgeKind { None, Glass, Card }
+    public enum EdgeKind { None, Glass, Card, Tile }
 
     // Legt die weiche Lichtkante aus EdgeTexture über eine abgerundete Fläche. Die
     // Stile in App.xaml schalten sie zentral ein, einzelne Seiten brauchen nichts.
@@ -23,7 +23,7 @@ namespace WinVora
         public static void SetKind(DependencyObject element, EdgeKind value) => element.SetValue(KindProperty, value);
 
         private static readonly Dictionary<(double Radius, double Scale, EdgeLook Look), CompositionNineGridBrush> Brushes = new();
-        private static readonly List<WeakReference<Border>> Surfaces = new();
+        private static readonly List<WeakReference<FrameworkElement>> Surfaces = new();
         private static GlassLevel _level = GlassLevel.Subtle;
         private static bool _highContrast;
 
@@ -33,23 +33,32 @@ namespace WinVora
             _highContrast = highContrast;
             Surfaces.RemoveAll(reference => !reference.TryGetTarget(out _));
             foreach (var reference in Surfaces.ToArray())
-                if (reference.TryGetTarget(out Border? border) && border.IsLoaded) Draw(border);
+                if (reference.TryGetTarget(out FrameworkElement? surface) && surface.IsLoaded) Draw(surface);
         }
 
         private static void KindChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
         {
-            if (element is not Border border) return;
+            if (element is not (Border or Control)) return;
+            var border = (FrameworkElement)element;
             if ((EdgeKind)args.OldValue == EdgeKind.None)
             {
-                Surfaces.Add(new WeakReference<Border>(border));
-                border.Loaded += (sender, _) => Draw((Border)sender);
-                border.ActualThemeChanged += (sender, _) => Draw((Border)sender);
-                border.RegisterPropertyChangedCallback(Border.CornerRadiusProperty, (sender, _) => Draw((Border)sender));
+                Surfaces.Add(new WeakReference<FrameworkElement>(border));
+                border.Loaded += (sender, _) => Draw((FrameworkElement)sender);
+                border.ActualThemeChanged += (sender, _) => Draw((FrameworkElement)sender);
+                border.SizeChanged += (sender, _) =>
+                {
+                    if (ElementCompositionPreview.GetElementChildVisual((FrameworkElement)sender) is SpriteVisual visual) visual.Size = ((FrameworkElement)sender).ActualSize;
+                };
+                border.RegisterPropertyChangedCallback(border is Border ? Border.CornerRadiusProperty : Control.CornerRadiusProperty, (sender, _) => Draw((FrameworkElement)sender));
             }
-            if (border.IsLoaded) Draw(border);
+            // Bei Dialogen bleibt Loaded manchmal aus, obwohl die Fläche schon gezeigt wird.
+            if (border.XamlRoot != null) Draw(border);
         }
 
-        private static void Draw(Border border)
+        private static CornerRadius Radius(FrameworkElement element) =>
+            element is Border border ? border.CornerRadius : ((Control)element).CornerRadius;
+
+        private static void Draw(FrameworkElement border)
         {
             EdgeKind kind = GetKind(border);
             if (kind == EdgeKind.None || _highContrast)
@@ -66,21 +75,22 @@ namespace WinVora
             if (visual == null)
             {
                 visual = compositor.CreateSpriteVisual();
-                visual.RelativeSizeAdjustment = Vector2.One;
                 ElementCompositionPreview.SetElementChildVisual(border, visual);
                 // Ein Bildschirm mit anderer Skalierung braucht ein passendes Bild.
                 double drawn = scale;
-                var target = new WeakReference<Border>(border);
+                var target = new WeakReference<FrameworkElement>(border);
                 if (border.XamlRoot is { } root)
                     root.Changed += (sender, _) =>
                     {
                         if (Math.Abs(sender.RasterizationScale - drawn) < 0.01 ||
-                            !target.TryGetTarget(out Border? surface) || !surface.IsLoaded) return;
+                            !target.TryGetTarget(out FrameworkElement? surface) || !surface.IsLoaded) return;
                         drawn = sender.RasterizationScale;
                         Draw(surface);
                     };
             }
-            visual.Brush = Brush(compositor, border.CornerRadius.TopLeft, scale,
+            // Der Behälter eines Kindvisuals hat keine eigene Größe, eine relative bliebe bei null.
+            visual.Size = border.ActualSize;
+            visual.Brush = Brush(compositor, Radius(border).TopLeft, scale,
                 Look(kind, border.ActualTheme != ElementTheme.Light, _level));
         }
 
@@ -88,6 +98,7 @@ namespace WinVora
         {
             double strength = level switch { GlassLevel.Off => 0.55, GlassLevel.Strong => 1.3, _ => 1 };
             if (kind == EdgeKind.Card) strength *= 0.5;
+            else if (kind == EdgeKind.Tile) strength *= 2;
             static EdgeTone White(double alpha) => new(alpha, 0xFF, 0xFF, 0xFF);
             return dark
                 ? new EdgeLook(White(0.24 * strength), White(0.10 * strength), White(0.06 * strength))

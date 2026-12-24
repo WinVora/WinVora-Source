@@ -85,7 +85,7 @@ namespace WinVora
                 Content = CreateSelectableText(string.Join("\n", technical))
             }.Named(Localization.T("Problems.Technical")));
             panel.Children.Add(CreateToolButton("Performance.OpenEventViewer", "EventViewerSystem"));
-            return CommonUiBuilder.CreateCard(panel, RootGrid.Resources);
+            return CommonUiBuilder.CreateCard(panel);
         }
 
         private Border CreateDeviceProblemCard(string reason, bool chipset, IReadOnlyList<DeviceProblem> devices)
@@ -107,7 +107,7 @@ namespace WinVora
                 actions.Children.Add(update);
             }
             panel.Children.Add(actions);
-            return CommonUiBuilder.CreateCard(panel, RootGrid.Resources);
+            return CommonUiBuilder.CreateCard(panel);
         }
 
         private Button CreateToolButton(string textKey, string tool)

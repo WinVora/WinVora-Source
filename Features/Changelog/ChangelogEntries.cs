@@ -12,9 +12,14 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Neu: Neues Aussehen mit gläsernen Kacheln auf Schwarz, feinerer Schrift und weichen Bewegungen auf allen Seiten\n" +
+                "• Neu: Das Licht der Übersicht lebt mit dem PC: morgens kühl, abends warm, und es strahlt stärker, wenn der PC arbeitet\n" +
+                "• Neu: WinVora begrüßt dich passend zur Uhrzeit und mit deinem Namen\n" +
+                "• Neu: Ein Klick auf das Symbol neben der Uhr zeigt Zustand, CPU, RAM und GPU in einem kleinen Fenster\n" +
+                "• Neu: „Dein Tag“ unter „Leistung“ zeigt, welche Programme am meisten gerechnet und Speicher belegt haben\n" +
                 "• Neu: „PC pflegen“ auf der Übersicht sieht nach Datenmüll, defekten Autostart-Einträgen und Updates und erledigt nur, was du anhakst\n" +
                 "• Neu: Die Auslastung der letzten Minuten steht zusammen mit den Prozessen unter „Leistung“\n" +
-                "• Verbesserungen: Die Seitenleiste ist kürzer und in „Pflege“ und „Dieser PC“ geordnet, verwandte Seiten sind jetzt Reiter\n" +
+                "• Verbesserungen: Die Seitenleiste ist jetzt eine schmale, schwebende Leiste mit Symbolen, verwandte Seiten sind jetzt Reiter\n" +
                 "• Verbesserungen: Die Übersicht zeigt jeden Wert nur noch einmal\n" +
                 "• Verbesserungen: Speicher trennt Unbedenkliches von dem, was du mit Bedacht löschen solltest\n" +
                 "• Verbesserungen: Prozesse mit gleichem Namen stehen in einer Zeile mit ihrer Summe\n" +
@@ -24,9 +29,14 @@ namespace WinVora
                 "• Verbesserungen: Fast jede Seite lässt sich als Startseite wählen\n" +
                 "• Entfernt: Der Downloads-Ordner lässt sich nicht mehr versehentlich mit bereinigen\n" +
                 "• Bugfixes: Programme und Speicher laden ihren Inhalt auch, wenn sie die Startseite sind",
+                "• New: A new look with glass tiles on black, finer type and soft motion on every page\n" +
+                "• New: The light on the overview lives with the PC: cool in the morning, warm in the evening, and brighter when the PC is busy\n" +
+                "• New: WinVora greets you by name and by the time of day\n" +
+                "• New: One click on the icon next to the clock shows the PC’s health, CPU, RAM and GPU in a small window\n" +
+                "• New: “Your day” under “Performance” shows which programs used the most processing power and memory\n" +
                 "• New: “PC care” on the overview looks for junk, broken startup entries and updates and only does what you tick\n" +
                 "• New: Usage over the last minutes is now next to the processes under “Performance”\n" +
-                "• Improvements: The sidebar is shorter and sorted into “Maintenance” and “This PC”, related pages are now tabs\n" +
+                "• Improvements: The sidebar is now a slim floating bar with icons, related pages are now tabs\n" +
                 "• Improvements: The overview shows every value only once\n" +
                 "• Improvements: Storage separates safe items from those to delete with care\n" +
                 "• Improvements: Processes with the same name share one row with their sum\n" +

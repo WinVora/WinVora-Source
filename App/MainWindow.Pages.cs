@@ -40,7 +40,7 @@ namespace WinVora
                 new(NavAutostartButton, LblNavAutostart, "Nav.Autostart", "Autostart"),
                 new(NavCleanerButton, LblNavFiles, "Nav.Files", "Storage", "DiskUsage", "Duplicates"),
                 new(NavPerformanceButton, LblNavPerformance, "Nav.Performance", "Performance"),
-                new(NavProcessesButton, LblNavProcesses, "Nav.Usage", "Processes", "Usage"),
+                new(NavProcessesButton, LblNavProcesses, "Nav.Usage", "Processes", "Usage", "Day"),
                 new(NavSystemButton, LblNavSystem, "Nav.System", "System"),
                 new(NavHistoryButton, LblNavHistory, "Nav.History", "History", "Undo", "Changes")
             ];
@@ -48,7 +48,7 @@ namespace WinVora
             static Func<Task> Sync(Action show) => () => { show(); return Task.CompletedTask; };
             _pages = new Dictionary<string, PageInfo>
             {
-                ["Übersicht"] = new(OverviewPanel, LoadOverviewAsync, "PageHint.Dashboard", Actions: DashboardCustomizeHeaderButton),
+                ["Übersicht"] = new(OverviewPanel, LoadOverviewAsync, "", Actions: DashboardCustomizeHeaderButton),
                 ["Updates"] = new(ContentArea, () => LoadWinget(forceRefresh: true), Actions: AppsActionBar, Focus: WingetSearchBox),
                 ["Uninstall"] = new(UninstallPanel, LoadInstalledPrograms, Actions: UninstallActionBar, Focus: UninstallSearchBox),
                 ["Autostart"] = new(AutostartPanel, RenderAutostartPageAsync, "Autostart.Intro"),
@@ -58,6 +58,7 @@ namespace WinVora
                 ["Performance"] = new(PerformancePanel, AnalyzePerformanceAsync, "PageHint.Performance"),
                 ["Processes"] = new(ProcessesPanel, StartProcessAnalysisAsync, "PageHint.Processes", "Nav.Processes"),
                 ["Usage"] = new(UsagePanel, Sync(UpdateHistoryCharts), "PageHint.Usage", "Tab.Usage"),
+                ["Day"] = new(DayPanel, RenderDayReviewAsync, "PageHint.Day", "Tab.Day"),
                 ["System"] = new(SystemPanel, () => LoadSystemSnapshotIfNeededAsync(
                     Localization.T("Common.Loading"), Localization.T("System.LoadError")), Actions: SystemActionBar, Focus: RefreshSystemInfoButton),
                 ["History"] = new(HistoryPanel, Sync(RenderHistoryPage), "", "Tab.Activity", Focus: HistorySearchBox),
@@ -98,9 +99,39 @@ namespace WinVora
             key == "Updates" ? Localization.T("PageTitle.Updates")
             : GetNavEntry(key) is { } entry ? Localization.T(entry.LabelKey) : key;
 
+        private string GetPageHeadline(string key) => key == "Übersicht"
+            ? Greeting.TextFor(ClockNow, _settings.GreetWithName)
+            : GetPageDisplayTitle(key);
+
+        private static DateTime ClockNow
+        {
+            get
+            {
+#if WINVORA_UPDATE_TEST
+                // Bilder von jeder Tageszeit, ohne die Uhr des PCs zu verstellen.
+                if (double.TryParse(Environment.GetEnvironmentVariable("WINVORA_TEST_HOUR"),
+                        System.Globalization.CultureInfo.InvariantCulture, out double hour))
+                    return DateTime.Today.AddHours(hour);
+#endif
+                return DateTime.Now;
+            }
+        }
+
+        // Licht und Begrüßung folgen der Uhr auch, wenn WinVora den ganzen Tag offen bleibt.
+        // Bewegung gibt es nur, solange die Übersicht im aktiven Fenster zu sehen ist.
+        private void UpdateDaylight()
+        {
+            DashRing.SetTime(ClockNow);
+            DashRing.SetAlive(FullMotion && _windowActive && !_hiddenInTray && _currentPageKey == "Übersicht");
+            if (_currentPageKey != "Übersicht") return;
+            string headline = GetPageHeadline(_currentPageKey);
+            if (PageTitle.Text != headline) PageTitle.Text = headline;
+        }
+
         // Kurzer Untertitel für Seiten, die sonst eine leere Zeile zeigen.
         private string GetPageHint(string? key) =>
-            key != null && _pages.TryGetValue(key, out PageInfo? page) && page.HintKey.Length > 0
+            key == "Übersicht" ? ClockNow.ToString(Localization.T("Dash.DateFormat"), System.Globalization.CultureInfo.GetCultureInfo(Localization.CultureName))
+            : key != null && _pages.TryGetValue(key, out PageInfo? page) && page.HintKey.Length > 0
                 ? Localization.T(page.HintKey) : "";
 
         private void ShowPageTabs(string key)
@@ -170,7 +201,9 @@ namespace WinVora
             if (key != "Processes") StopProcessAnalysis();
             if (!ShowsLiveUsage) _liveUsageTimer?.Stop();
             else if (_liveUsageTimer?.IsEnabled != true) StartLiveUsageTimer();
-            PageTitle.Text = GetPageDisplayTitle(key);
+            PageTitle.Text = GetPageHeadline(key);
+            UpdateDaylight();
+            if (key == "Übersicht") UpdateDashboardDay();
             PageSubtitle.Text = GetPageHint(key);
             ShowPageTabs(key);
 

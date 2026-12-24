@@ -132,6 +132,9 @@ namespace WinVora
         public bool OfferUninstallLeftoverScan { get; set; } = true;
         public bool OfferRestorePoint { get; set; } = false;
         public bool ShowSensorHint { get; set; } = true;
+        public bool GreetWithName { get; set; } = true;
+        public bool ShowTrayIcon { get; set; } = true;
+        public bool MeasureDayUsage { get; set; } = true;
 
         public int? WindowX { get; set; }
         public int? WindowY { get; set; }

@@ -49,7 +49,7 @@ namespace WinVora
             };
             actions.Children.Add(hide);
             content.Children.Add(actions);
-            SensorHintHost.Children.Add(CommonUiBuilder.CreateCard(content, RootGrid.Resources, UiMetrics.CompactCardPadding));
+            SensorHintHost.Children.Add(CommonUiBuilder.CreateCard(content, UiMetrics.CompactCardPadding));
         }
 
         // Läuft mit der Live-Anzeige mit, damit der Knopf nach einem Vorgang wieder frei wird.

@@ -6,19 +6,10 @@ namespace WinVora
 {
     internal static class CommonUiBuilder
     {
-        public static Border CreateCard(UIElement child, ResourceDictionary resources,
-            double padding = UiMetrics.CardPadding, double cornerRadius = UiMetrics.CardRadius)
+        public static Border CreateCard(UIElement child, double padding = UiMetrics.CardPadding) => new()
         {
-            var card = new Border
-            {
-                CornerRadius = new CornerRadius(cornerRadius),
-                Padding = new Thickness(padding),
-                Background = (SolidColorBrush)resources["AppCardSurfaceBrush"],
-                Child = child
-            };
-            SoftEdge.SetKind(card, EdgeKind.Card);
-            return card;
-        }
+            Style = GlassMaterial.Style("WinVoraTileStyle"), Padding = new Thickness(padding), Child = child
+        };
 
         // Einheitliche Kopfzeile für aufklappbare Bereiche. Die Beschriftung für
         // die Sprachausgabe setzt Named(), weil der Kopf kein reiner Text ist.
@@ -32,7 +23,7 @@ namespace WinVora
             {
                 Glyph = glyph,
                 FontSize = 17,
-                Foreground = (SolidColorBrush)resources["AppAccentBrushLight"]
+                Foreground = (SolidColorBrush)resources["AppMutedForegroundBrush"]
             });
             var text = new TextBlock
             {

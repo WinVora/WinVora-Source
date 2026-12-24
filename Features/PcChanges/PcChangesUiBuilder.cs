@@ -21,7 +21,7 @@ namespace WinVora
             });
             content.Children.Add(new TextBlock
             {
-                Text = value, FontSize = 28, FontWeight = FontWeights.Bold, Foreground = foreground
+                Text = value, Style = GlassMaterial.Style("WinVoraNumberStyle"), Foreground = foreground
             });
             content.Children.Add(new TextBlock { Text = title, FontSize = 13, Foreground = mutedForeground });
             return new Border

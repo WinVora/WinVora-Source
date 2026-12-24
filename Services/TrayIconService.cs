@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace WinVora
 {
-    internal enum TrayCommand { None = 0, Open = 1, CheckUpdates = 2, PcCheck = 3, Exit = 4 }
+    internal enum TrayCommand { None = 0, Open = 1, CheckUpdates = 2, PcCheck = 3, Exit = 4, Panel = 5 }
 
     // Symbol im Infobereich über Shell_NotifyIcon. Ein eigenes unsichtbares
     // Fenster nimmt die Klicks entgegen. Es muss ein normales Fenster der
@@ -77,6 +77,15 @@ namespace WinVora
                 return true;
             }
             return AddIcon();
+        }
+
+        // Lage des Symbols auf dem Bildschirm, auch wenn es im ausgeklappten Bereich steckt.
+        public Windows.Graphics.RectInt32? GetIconArea()
+        {
+            if (!IsVisible) return null;
+            var icon = new NotifyIconIdentifier { Size = (uint)Marshal.SizeOf<NotifyIconIdentifier>(), Window = _window, Id = IconId };
+            return ShellNotifyIconGetRect(ref icon, out NativeRect area) == 0
+                ? new Windows.Graphics.RectInt32(area.Left, area.Top, area.Right - area.Left, area.Bottom - area.Top) : null;
         }
 
         public void Hide()
@@ -228,6 +237,8 @@ namespace WinVora
             {
                 case NinSelect:
                 case NinKeySelect:
+                    CommandInvoked?.Invoke(TrayCommand.Panel);
+                    break;
                 case NinBalloonUserClick:
                     CommandInvoked?.Invoke(TrayCommand.Open);
                     break;
@@ -297,6 +308,24 @@ namespace WinVora
             public Guid Item;
             public IntPtr BalloonIcon;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NotifyIconIdentifier
+        {
+            public uint Size;
+            public IntPtr Window;
+            public uint Id;
+            public Guid Item;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left, Top, Right, Bottom;
+        }
+
+        [DllImport("shell32.dll", EntryPoint = "Shell_NotifyIconGetRect")]
+        private static extern int ShellNotifyIconGetRect(ref NotifyIconIdentifier icon, out NativeRect area);
 
         [DllImport("shell32.dll", EntryPoint = "Shell_NotifyIconW", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

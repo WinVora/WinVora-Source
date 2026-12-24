@@ -48,25 +48,14 @@ namespace WinVora
             };
 
             var changelogHeader = new Grid { ColumnSpacing = 14, Margin = new Thickness(0, 2, 0, 6) };
-            changelogHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            changelogHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            changelogHeader.Children.Add(new Border
-            {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
-                Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"],
-                Child = new FontIcon { Glyph = "\uE81C", FontSize = 21, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] }
-            });
             var changelogHeading = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            changelogHeading.Children.Add(new TextBlock { Text = Localization.T("Changelog.WindowTitle"), TextWrapping = TextWrapping.Wrap, FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            changelogHeading.Children.Add(new TextBlock { Text = Localization.T("Changelog.WindowTitle"), TextWrapping = TextWrapping.Wrap, Style = GlassMaterial.Style("WinVoraPageTitleStyle") });
             changelogHeading.Children.Add(new TextBlock
             {
                 Text = Localization.T("Changelog.WhatNewInWinVora"),
                 FontSize = 12,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             });
-            Grid.SetColumn(changelogHeading, 1);
             changelogHeader.Children.Add(changelogHeading);
             panel.Children.Add(changelogHeader);
             _visibleChangelogCardCount = 0;
@@ -131,13 +120,7 @@ namespace WinVora
             var card = new Border
             {
                 Visibility = _visibleChangelogCardCount <= 4 ? Visibility.Visible : Visibility.Collapsed,
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-                Padding = new Thickness(20),
-                Background = isCurrent
-                    ? (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"]
-                    : (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
-                BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                BorderThickness = new Thickness(0)
+                Style = GlassMaterial.Style("WinVoraTileStyle")
             };
 
             var content = new StackPanel
@@ -151,8 +134,7 @@ namespace WinVora
             versionHeader.Children.Add(new TextBlock
             {
                 Text = title,
-                FontSize = 19,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Style = GlassMaterial.Style("WinVoraSectionTitleStyle"),
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"]
             });
             if (isCurrent)

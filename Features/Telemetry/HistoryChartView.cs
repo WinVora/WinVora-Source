@@ -19,8 +19,10 @@ namespace WinVora
         private readonly TextBlock _empty;
         private readonly Canvas _canvas = new() { Height = 96 };
         private readonly Path _line;
+        private readonly Path _area;
         private readonly Path _grid;
         private TelemetrySeries? _series;
+        private TelemetryMetric _metric;
         private double _scaleBottom, _scaleTop = 100;
 
         public Border Root { get; }
@@ -29,8 +31,8 @@ namespace WinVora
         {
             var muted = (SolidColorBrush)resources["AppMutedForegroundBrush"];
             var faint = (SolidColorBrush)resources["AppFaintForegroundBrush"];
-            _title = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = muted };
-            _current = new TextBlock { FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = (SolidColorBrush)resources["AppForegroundBrush"] };
+            _title = new TextBlock { FontSize = 14, Foreground = muted };
+            _current = new TextBlock { Style = GlassMaterial.Style("WinVoraNumberStyle"), FontSize = 36, Foreground = (SolidColorBrush)resources["AppForegroundBrush"] };
             _summary = new TextBlock { FontSize = 12, Foreground = muted, TextWrapping = TextWrapping.Wrap };
             _top = new TextBlock { FontSize = 11, Foreground = faint, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -7, 0, 0) };
             _bottom = new TextBlock { FontSize = 11, Foreground = faint, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -7) };
@@ -42,18 +44,16 @@ namespace WinVora
             _grid = new Path { Stroke = (SolidColorBrush)resources["AppOverlay22"], StrokeThickness = 1 };
             _line = new Path
             {
-                Stroke = (SolidColorBrush)resources["AppAccentBrushLight"], StrokeThickness = 2,
+                StrokeThickness = 2,
                 StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
             };
+            _area = new Path { Opacity = 0.14 };
             _canvas.Children.Add(_grid);
+            _canvas.Children.Add(_area);
             _canvas.Children.Add(_line);
             _canvas.SizeChanged += (_, __) => Draw();
 
-            var header = new Grid();
-            header.Children.Add(_title);
-            _title.VerticalAlignment = VerticalAlignment.Center;
-            _current.HorizontalAlignment = HorizontalAlignment.Right;
-            header.Children.Add(_current);
+            var header = new StackPanel { Children = { _title, _current } };
 
             var plot = new Grid { ColumnSpacing = UiMetrics.SpaceSm, Margin = new Thickness(0, 7, 0, 7) };
             plot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -71,16 +71,24 @@ namespace WinVora
             content.Children.Add(_summary);
             Root = new Border
             {
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-                Padding = new Thickness(UiMetrics.CompactCardPadding),
-                Background = (SolidColorBrush)resources["AppOverlay10"],
+                Style = GlassMaterial.Style("WinVoraTileStyle"),
                 Child = content
             };
+            Root.ActualThemeChanged += (_, __) => Paint();
         }
 
-        public void Update(string title, TelemetrySeries series, string unit, double scaleBottom, double scaleTop, string emptyText)
+        private void Paint()
+        {
+            var brush = new SolidColorBrush(ThemeTones.Curve(_metric, Root.ActualTheme != ElementTheme.Light));
+            _line.Stroke = brush;
+            _area.Fill = brush;
+        }
+
+        public void Update(string title, TelemetryMetric metric, TelemetrySeries series, string unit, double scaleBottom, double scaleTop, string emptyText)
         {
             _series = series;
+            _metric = metric;
+            Paint();
             _scaleBottom = scaleBottom;
             _scaleTop = scaleTop;
             _title.Text = title;
@@ -109,7 +117,7 @@ namespace WinVora
             double span = Math.Max(1, _scaleTop - _scaleBottom);
             Point Map(TelemetryPoint point) => new(point.X * width,
                 height - Math.Clamp((point.Value - _scaleBottom) / span, 0, 1) * height);
-            var geometry = new PathGeometry();
+            PathGeometry geometry = new(), area = new();
             foreach (var segment in _series.Segments)
             {
                 var figure = new PathFigure { StartPoint = Map(segment[0]), IsFilled = false };
@@ -117,7 +125,13 @@ namespace WinVora
                 foreach (TelemetryPoint point in segment) line.Points.Add(Map(point));
                 figure.Segments.Add(line);
                 geometry.Figures.Add(figure);
+
+                var below = new PolyLineSegment();
+                foreach (TelemetryPoint point in segment) below.Points.Add(Map(point));
+                below.Points.Add(new Point(segment[^1].X * width, height));
+                area.Figures.Add(new PathFigure { StartPoint = new Point(segment[0].X * width, height), IsClosed = true, Segments = { below } });
             }
+            _area.Data = area;
             _line.Data = geometry;
         }
     }

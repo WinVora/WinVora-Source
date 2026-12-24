@@ -217,23 +217,12 @@ namespace WinVora
         private Grid CreateSettingsHeader()
         {
             var settingsHeader = new Grid { ColumnSpacing = 14, Margin = new Thickness(0, 2, 0, 4) };
-            settingsHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            settingsHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            settingsHeader.Children.Add(new Border
-            {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
-                Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay20"],
-                Child = new FontIcon { Glyph = "\uE713", FontSize = 21, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] }
-            });
             var settingsHeading = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             settingsHeading.Children.Add(new TextBlock
             {
                 Text = Localization.T("Settings.Title"),
                 TextWrapping = TextWrapping.Wrap,
-                FontSize = 28,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+                Style = GlassMaterial.Style("WinVoraPageTitleStyle")
             });
             settingsHeading.Children.Add(new TextBlock
             {
@@ -242,7 +231,6 @@ namespace WinVora
                 FontSize = 12,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
             });
-            Grid.SetColumn(settingsHeading, 1);
             settingsHeader.Children.Add(settingsHeading);
             return settingsHeader;
         }
@@ -254,9 +242,8 @@ namespace WinVora
             {
                 PlaceholderText = Localization.T("Settings.SearchSettings"),
                 MinHeight = 42,
-                Padding = new Thickness(12, 11, 40, 8),
+                Padding = new Thickness(16, 11, 40, 8),
                 VerticalContentAlignment = VerticalAlignment.Stretch,
-                CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                 Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"],
                 BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0)

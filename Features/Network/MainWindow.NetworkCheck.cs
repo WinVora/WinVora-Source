@@ -42,7 +42,7 @@ namespace WinVora
             }
             content.Children.Add(actions);
             if (!running && _networkFacts is { } facts) AddNetworkResult(content, facts);
-            NetworkCheckHost.Children.Add(CommonUiBuilder.CreateCard(content, RootGrid.Resources, UiMetrics.CardPadding));
+            NetworkCheckHost.Children.Add(CommonUiBuilder.CreateCard(content, UiMetrics.CardPadding));
         }
 
         private async Task RunNetworkCheckAsync()

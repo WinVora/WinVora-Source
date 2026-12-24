@@ -116,8 +116,7 @@ namespace WinVora
                     passedPanel.Children.Add(new TextBlock { Text = $"✓  {passed}", FontSize = 13, TextWrapping = TextWrapping.Wrap });
                 PerformanceFindingsPanel.Children.Add(new Border
                 {
-                    CornerRadius = new CornerRadius(UiMetrics.CardRadius), Padding = new Thickness(18),
-                    Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"], Child = passedPanel
+                    Style = GlassMaterial.Style("WinVoraTileStyle"), Child = passedPanel
                 });
             }
             ListGroup.Refresh(PerformanceFindingsPanel);
@@ -126,9 +125,8 @@ namespace WinVora
 
         private TextBlock CreatePerformanceHeading(string key) => new()
         {
-            Text = Localization.T(key), FontSize = 17,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Margin = new Thickness(2, 18, 0, 8)
+            Text = Localization.T(key), Style = GlassMaterial.Style("WinVoraSectionTitleStyle"),
+            Margin = new Thickness(UiMetrics.TextInset, 18, 0, 4)
         };
 
         private Border CreatePerformanceFindingCard(PerformanceFinding finding)
@@ -137,12 +135,11 @@ namespace WinVora
             {
                 PerformanceFindingSeverity.Critical => "AppErrorBrush",
                 PerformanceFindingSeverity.Warning => "AppWarningBrush",
-                _ => "AppAccentBrushLight"
+                _ => "AppMutedForegroundBrush"
             };
             var color = (SolidColorBrush)RootGrid.Resources[brushKey];
             var card = new Border
             {
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
                 Padding = new Thickness(18),
                 Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"]
             };
@@ -159,7 +156,7 @@ namespace WinVora
                 Width = 42,
                 Height = 42,
                 CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
-                Background = (SolidColorBrush)RootGrid.Resources["AppAccentOverlay10"],
+                Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"],
                 Child = new FontIcon { Glyph = finding.Glyph, FontSize = 19, Foreground = color }
             };
             grid.Children.Add(iconHost);
@@ -168,7 +165,7 @@ namespace WinVora
             text.Children.Add(new TextBlock
             {
                 Text = finding.Title,
-                FontSize = 16,
+                FontSize = 15,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap
             });

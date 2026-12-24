@@ -16,7 +16,7 @@ namespace WinVora
                 var placeholder = new Border
                 {
                     Height = 78,
-                    CornerRadius = new CornerRadius(UiMetrics.CardRadius),
+                    CornerRadius = new CornerRadius(UiMetrics.RowRadius),
                     Background = (SolidColorBrush)resources["AppCardSurfaceBrush"],
                     Opacity = 0.48
                 };

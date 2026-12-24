@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
 
@@ -66,15 +67,42 @@ namespace WinVora
             Run(label, () => label.Text == shown, progress => label.Text = shown = progress >= 1 ? final : (target * progress).ToString(format) + "%");
         }
 
-        public static void FillUp(ProgressBar bar)
+        // Die Karten kommen kurz nacheinander ins Bild statt alle auf einmal.
+        public static void EnterInTurn(IEnumerable<UIElement> elements)
         {
-            double target = bar.Value, shown = 0;
-            if (target <= 0) return;
-            bar.Value = 0;
-            Run(bar, () => bar.Value == shown, progress => bar.Value = shown = target * progress);
+            int index = 0;
+            foreach (UIElement element in elements)
+            {
+                if (element.Visibility != Visibility.Visible) continue;
+                Visual visual = ElementCompositionPreview.GetElementVisual(element);
+                ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+                Compositor compositor = visual.Compositor;
+                CompositionEasingFunction ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1), new Vector2(0.3f, 1));
+                var fade = compositor.CreateScalarKeyFrameAnimation();
+                fade.InsertKeyFrame(0, 0);
+                fade.InsertKeyFrame(1, 1, ease);
+                var rise = compositor.CreateVector3KeyFrameAnimation();
+                rise.InsertKeyFrame(0, new Vector3(0, 28, 0));
+                rise.InsertKeyFrame(1, Vector3.Zero, ease);
+                foreach (KeyFrameAnimation animation in new KeyFrameAnimation[] { fade, rise })
+                {
+                    animation.Duration = TimeSpan.FromMilliseconds(UiMetrics.CardEnterMs);
+                    animation.DelayTime = TimeSpan.FromMilliseconds(UiMetrics.CardStaggerMs * index);
+                    animation.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+                }
+                visual.StartAnimation("Opacity", fade);
+                visual.StartAnimation("Translation", rise);
+                index++;
+            }
         }
 
-        private static void Run(FrameworkElement owner, Func<bool> untouched, Action<double> apply)
+        public static void Sweep(FrameworkElement owner, Action<double> apply)
+        {
+            apply(0);
+            Run(owner, () => true, apply, UiMetrics.RingSweepMs);
+        }
+
+        private static void Run(FrameworkElement owner, Func<bool> untouched, Action<double> apply, int durationMs = UiMetrics.CountUpMs)
         {
             DispatcherQueueTimer timer = owner.DispatcherQueue.CreateTimer();
             timer.Interval = TimeSpan.FromMilliseconds(16);
@@ -86,7 +114,7 @@ namespace WinVora
                     timer.Stop();
                     return;
                 }
-                double part = Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / UiMetrics.CountUpMs);
+                double part = Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / durationMs);
                 apply(1 - Math.Pow(1 - part, 3));
                 if (part >= 1) timer.Stop();
             };

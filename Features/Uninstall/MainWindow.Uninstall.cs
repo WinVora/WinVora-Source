@@ -69,7 +69,7 @@ namespace WinVora
 
         private void MainContentScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            HeaderScrollFade.Opacity = Math.Clamp(MainContentScrollViewer.VerticalOffset / 24, 0, 1);
+            PageHeaderGlass.Opacity = HeaderScrollFade.Opacity = Math.Clamp(MainContentScrollViewer.VerticalOffset / 24, 0, 1);
             if (_currentPageKey == "Uninstall") LoadVisibleUninstallIcons();
             else if (_currentPageKey == "Updates") LoadVisibleWingetIcons();
         }

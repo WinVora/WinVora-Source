@@ -142,7 +142,7 @@ namespace WinVora
             };
 
             RenderDiskUsage(results);
-            return CommonUiBuilder.CreateCard(content, RootGrid.Resources);
+            return CommonUiBuilder.CreateCard(content);
         }
 
         private static List<(string Path, string Label)> ReadDriveChoices()
@@ -338,7 +338,11 @@ namespace WinVora
                 Grid.SetColumn(copy, 2);
                 row.Children.Add(copy);
             }
-            return CommonUiBuilder.CreateCard(row, RootGrid.Resources, UiMetrics.SpaceXs);
+            return new Border
+            {
+                Padding = new Thickness(UiMetrics.SpaceXs), Child = row,
+                Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"]
+            };
         }
 
         private static Button CreateDiskIconButton(string glyph, string name, Action click)

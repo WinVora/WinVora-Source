@@ -169,7 +169,7 @@ namespace WinVora
             };
 
             RenderDuplicateGroups(results, SetStatus);
-            return CommonUiBuilder.CreateCard(content, RootGrid.Resources);
+            return CommonUiBuilder.CreateCard(content);
         }
 
         private void RenderDuplicateGroups(StackPanel results, Action<string> setStatus)
@@ -256,7 +256,7 @@ namespace WinVora
                     boxes.Add((box, file));
                 }
                 refreshers.Add(RefreshGroup);
-                results.Children.Add(CommonUiBuilder.CreateCard(rows, RootGrid.Resources, UiMetrics.CompactCardPadding));
+                results.Children.Add(CommonUiBuilder.CreateCard(rows, UiMetrics.CompactCardPadding));
             }
             if (_duplicateGroups.Count > MaxShownDuplicateGroups)
                 results.Children.Add(new TextBlock

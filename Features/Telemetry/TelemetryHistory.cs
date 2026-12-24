@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace WinVora
 {
-    internal enum TelemetryMetric { Cpu, Ram, Gpu, CpuTemperature, GpuTemperature }
+    public enum TelemetryMetric { Cpu, Ram, Gpu, CpuTemperature, GpuTemperature }
 
     internal readonly record struct TelemetryPoint(double X, double Value);
 

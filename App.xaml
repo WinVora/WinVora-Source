@@ -19,6 +19,11 @@
                             <SolidColorBrush x:Key="WinVoraClearBrush" Color="Transparent"/>
                             <AcrylicBrush x:Key="WinVoraGlassBrush" TintColor="#1C1B20" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#1C1B20"/>
                             <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="#18FFFFFF"/>
+                            <!-- Karten fangen oben etwas Licht. -->
+                            <LinearGradientBrush x:Key="WinVoraDepthBrush" StartPoint="0,0" EndPoint="0.25,1">
+                                <GradientStop Offset="0" Color="#26FFFFFF"/>
+                                <GradientStop Offset="1" Color="#0EFFFFFF"/>
+                            </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassEdgeBrush" Color="#12FFFFFF"/>
                             <Thickness x:Key="WinVoraEdgeThickness">0</Thickness>
                             <LinearGradientBrush x:Key="WinVoraGlassCapsuleBrush" StartPoint="0,0" EndPoint="0,1">
@@ -26,8 +31,8 @@
                                 <GradientStop Offset="1" Color="#14FFFFFF"/>
                             </LinearGradientBrush>
                             <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Offset="0" Color="#386C5CE7"/>
-                                <GradientStop Offset="1" Color="#246C5CE7"/>
+                                <GradientStop Offset="0" Color="#3CFFFFFF"/>
+                                <GradientStop Offset="1" Color="#22FFFFFF"/>
                             </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
                             <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">
@@ -61,6 +66,11 @@
                             <SolidColorBrush x:Key="WinVoraClearBrush" Color="Transparent"/>
                             <AcrylicBrush x:Key="WinVoraGlassBrush" TintColor="#F9F8FB" TintOpacity="0.45" TintLuminosityOpacity="0.66" FallbackColor="#F9F8FB"/>
                             <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="#8CFFFFFF"/>
+                            <!-- Karten fangen oben etwas Licht. -->
+                            <LinearGradientBrush x:Key="WinVoraDepthBrush" StartPoint="0,0" EndPoint="0.25,1">
+                                <GradientStop Offset="0" Color="#FAFFFFFF"/>
+                                <GradientStop Offset="1" Color="#C8FFFFFF"/>
+                            </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassEdgeBrush" Color="#30B4B2BE"/>
                             <Thickness x:Key="WinVoraEdgeThickness">0</Thickness>
                             <LinearGradientBrush x:Key="WinVoraGlassCapsuleBrush" StartPoint="0,0" EndPoint="0,1">
@@ -68,8 +78,8 @@
                                 <GradientStop Offset="1" Color="#18000000"/>
                             </LinearGradientBrush>
                             <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Offset="0" Color="#386C5CE7"/>
-                                <GradientStop Offset="1" Color="#246C5CE7"/>
+                                <GradientStop Offset="0" Color="#1C000000"/>
+                                <GradientStop Offset="1" Color="#12000000"/>
                             </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
                             <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">
@@ -110,6 +120,7 @@
                             <SolidColorBrush x:Key="WinVoraClearBrush" Color="{ThemeResource SystemColorWindowColor}"/>
                             <SolidColorBrush x:Key="WinVoraGlassBrush" Color="{ThemeResource SystemColorWindowColor}"/>
                             <SolidColorBrush x:Key="WinVoraGlassPanelBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WinVoraDepthBrush" Color="{ThemeResource SystemColorWindowColor}"/>
                             <SolidColorBrush x:Key="WinVoraGlassCapsuleBrush" Color="{ThemeResource SystemColorWindowColor}"/>
                             <SolidColorBrush x:Key="WinVoraGlassPillBrush" Color="{ThemeResource SystemColorWindowColor}"/>
                             <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="{ThemeResource SystemColorWindowColor}"/>
@@ -132,6 +143,8 @@
             <SolidColorBrush x:Key="WinVoraToggleOffBrush" Color="#47464D"/>
             <SolidColorBrush x:Key="WinVoraTransparentBrush" Color="Transparent"/>
             <FontFamily x:Key="WinVoraFontFamily">Segoe UI</FontFamily>
+            <!-- Große Texte. Windows 10 kennt nur die zweite Schrift. -->
+            <FontFamily x:Key="WinVoraDisplayFontFamily">Segoe UI Variable Display, Segoe UI</FontFamily>
 
             <!-- Alle Standardelemente leiten ihre Akzentfarbe hiervon ab, auch in
                  Dialogen, Auswahlknöpfen und Fortschrittsanzeigen. -->
@@ -142,7 +155,7 @@
             <Color x:Key="SystemAccentColorDark1">#6354DC</Color>
             <Color x:Key="SystemAccentColorDark2">#5848CD</Color>
             <Color x:Key="SystemAccentColorDark3">#4336A8</Color>
-            <!-- Rundungen wie in UiMetrics: Fenstermaterial 24, Karten 18, Bedienelemente 12,
+            <!-- Rundungen wie in UiMetrics: Fenstermaterial und Kacheln 24, Listenzeilen 18, Bedienelemente 12, Eingaben und
                  Knöpfe als Kapsel. Menüs 16, damit ihre Einträge mit 4 Abstand 12 haben. -->
             <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
             <CornerRadius x:Key="ListViewItemCornerRadius">12</CornerRadius>
@@ -170,19 +183,20 @@
             </Style>
             <Style TargetType="TextBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="CornerRadius" Value="20"/>
                 <Setter Property="MinHeight" Value="40"/>
-                <Setter Property="Padding" Value="12,10,8,8"/>
+                <Setter Property="Padding" Value="16,10,12,8"/>
             </Style>
             <Style TargetType="PasswordBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="CornerRadius" Value="20"/>
                 <Setter Property="MinHeight" Value="40"/>
             </Style>
             <Style TargetType="ComboBox">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="CornerRadius" Value="20"/>
                 <Setter Property="MinHeight" Value="40"/>
+                <Setter Property="Padding" Value="16,5,0,7"/>
             </Style>
             <Style TargetType="ToggleSwitch">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
@@ -295,14 +309,19 @@
             </Style>
 
             <Style x:Key="WinVoraPageTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="FontSize" Value="30"/>
-                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="FontFamily" Value="{StaticResource WinVoraDisplayFontFamily}"/>
+                <Setter Property="FontSize" Value="32"/>
+                <Setter Property="FontWeight" Value="SemiLight"/>
+            </Style>
+            <Style x:Key="WinVoraNumberStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource WinVoraDisplayFontFamily}"/>
+                <Setter Property="FontSize" Value="46"/>
+                <Setter Property="FontWeight" Value="Light"/>
             </Style>
             <Style x:Key="WinVoraSectionTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
-                <Setter Property="FontSize" Value="18"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="FontFamily" Value="{StaticResource WinVoraDisplayFontFamily}"/>
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="FontWeight" Value="Normal"/>
             </Style>
             <Style x:Key="WinVoraCardTitleStyle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
@@ -361,7 +380,7 @@
             <Style x:Key="WinVoraButtonStyle"
                    TargetType="Button"
                    BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Background" Value="{StaticResource WinVoraSecondaryButtonBrush}"/>
+                <Setter Property="Background" Value="{ThemeResource WinVoraGlassCapsuleBrush}"/>
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -395,9 +414,15 @@
                 <Setter Property="Background" Value="{ThemeResource WinVoraGlassStatusBrush}"/>
                 <Setter Property="CornerRadius" Value="18"/>
             </Style>
+            <!-- Eine Kachel im Seiteninhalt. -->
+            <Style x:Key="WinVoraTileStyle" TargetType="Border" BasedOn="{StaticResource WinVoraGlassPanelStyle}">
+                <Setter Property="Background" Value="{ThemeResource WinVoraDepthBrush}"/>
+                <Setter Property="Padding" Value="24,20"/>
+                <Setter Property="local:SoftEdge.Kind" Value="Tile"/>
+            </Style>
             <Style x:Key="WinVoraGlassPillStyle" TargetType="Border" BasedOn="{StaticResource WinVoraGlassPanelStyle}">
                 <Setter Property="Background" Value="{ThemeResource WinVoraGlassPillBrush}"/>
-                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="CornerRadius" Value="22"/>
                 <Setter Property="local:SoftEdge.Kind" Value="Card"/>
             </Style>
             <Style x:Key="WinVoraToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource WinVoraButtonStyle}">

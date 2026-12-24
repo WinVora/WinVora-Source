@@ -88,6 +88,7 @@ namespace WinVora
             UndoListPanel.Children.Add(new TextBlock
             {
                 Text = Localization.T("Undo.Intro"),
+                Margin = new Thickness(UiMetrics.TextInset, 0, UiMetrics.TextInset, 0),
                 FontSize = 13,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"]
@@ -108,7 +109,7 @@ namespace WinVora
                     Text = day.Key.ToString("D", culture),
                     Style = (Style)Application.Current.Resources["WinVoraSectionTitleStyle"],
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"],
-                    Margin = new Thickness(2, UiMetrics.SpaceSm, 0, 0)
+                    Margin = new Thickness(UiMetrics.TextInset, UiMetrics.SpaceSm, 0, 0)
                 });
                 var rows = ListGroup.Create();
                 foreach (ChangeRecord record in day)
@@ -272,6 +273,13 @@ namespace WinVora
                     ApplyAutoStart(_settings.AutoStartWithWindows);
                     ApplyTraySettings();
                     break;
+                case nameof(AppSettings.GreetWithName):
+                    UpdateDaylight();
+                    break;
+                case nameof(AppSettings.MeasureDayUsage):
+                    RefreshDayMeasuring();
+                    break;
+                case nameof(AppSettings.ShowTrayIcon):
                 case nameof(AppSettings.KeepRunningInTray):
                     ApplyTraySettings();
                     break;

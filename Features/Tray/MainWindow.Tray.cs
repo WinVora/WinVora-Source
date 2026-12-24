@@ -16,7 +16,7 @@ namespace WinVora
         private TrayCommand _pendingTrayCommand;
 
         private bool TrayWanted =>
-            _settings.KeepRunningInTray || (_settings.AutoStartWithWindows && _settings.AutoStartMinimized);
+            _settings.ShowTrayIcon || _settings.KeepRunningInTray || (_settings.AutoStartWithWindows && _settings.AutoStartMinimized);
 
         // Blendet das Symbol passend zu den Einstellungen ein oder aus.
         private bool ApplyTraySettings()
@@ -95,6 +95,11 @@ namespace WinVora
 
         private void RunTrayCommand(TrayCommand command)
         {
+            if (command == TrayCommand.Panel)
+            {
+                ToggleTrayPanel();
+                return;
+            }
             if (command == TrayCommand.Exit)
             {
                 _ = ObserveBackgroundTaskAsync(RequestExitAsync(), "WinVora beenden");
@@ -148,6 +153,7 @@ namespace WinVora
             _settingsWindow?.Close();
             _changelogWindow?.Close();
             _betaHubWindow?.Close();
+            CloseTrayPanel();
         }
 
         private void ExitNow()

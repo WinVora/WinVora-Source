@@ -14,10 +14,9 @@ namespace WinVora
             {
                 Text = title,
                 Style = (Style)Application.Current.Resources["WinVoraSectionTitleStyle"],
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = (SolidColorBrush)resources["AppForegroundBrush"]
             });
-            var card = CommonUiBuilder.CreateCard(content, resources);
+            var card = CommonUiBuilder.CreateCard(content);
             card.Tag = title;
             return card;
         }

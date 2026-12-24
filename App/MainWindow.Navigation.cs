@@ -102,6 +102,7 @@ namespace WinVora
             // Ecken oder über ihrer Oberkante hervorschaut.
             MainContentScrollViewer.Margin = new Thickness(0, HeaderOverlap, 0, 0);
             PageContentHost.Padding = new Thickness(0, height - HeaderOverlap + UiMetrics.SpaceLg, 0, UiMetrics.SpaceLg);
+            PageHeaderGlass.Height = height;
             HeaderScrollFade.Margin = new Thickness(0, Math.Max(0, height - HeaderScrollFade.Height / 2), 16, 0);
             Thickness margin = AppInfoBar.Margin;
             AppInfoBar.Margin = new Thickness(margin.Left, MainCard.Margin.Top + height + UiMetrics.SpaceSm, margin.Right, margin.Bottom);

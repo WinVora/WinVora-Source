@@ -35,9 +35,9 @@ namespace WinVora
             LblNavSettings.Text = Localization.T("Nav.Settings");
             LblNavContact.Text = Localization.T("Nav.Contact");
             LblNavSearch.Text = Localization.T("Search.Title");
+            UpdateDashboardDay();
+            if (_currentPageKey == "Day") RenderDayReview();
             LblNavSearchShortcut.Text = Localization.T("Search.Shortcut");
-            LblNavGroupPrograms.Text = Localization.T("Nav.GroupPrograms");
-            LblNavGroupPc.Text = Localization.T("Nav.GroupPc");
             UpdateNavigationAccessibility();
             ApplyToolbarDescriptions();
             string pageHint = GetPageHint(_currentPageKey);
@@ -174,7 +174,7 @@ namespace WinVora
             foreach (var (button, key) in _cardButtons) AutomationProperties.SetName(button, Localization.T(key));
 
             // Große Seiten-Überschrift neu setzen, falls schon eine Seite aktiv ist
-            PageTitle.Text = GetPageDisplayTitle(_currentPageKey);
+            PageTitle.Text = GetPageHeadline(_currentPageKey);
             ShowPageTabs(_currentPageKey);
 
             // BUGFIX: Diese Werte werden mit dynamischem Text befüllt (nicht nur

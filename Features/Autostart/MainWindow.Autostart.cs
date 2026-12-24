@@ -116,15 +116,17 @@ namespace WinVora
             _autostartGroupsPanel.Children.Clear();
             foreach (var group in visible.GroupBy(item => item.Source).OrderBy(group => group.Key))
             {
-                var section = new StackPanel { Spacing = UiMetrics.SpaceSm };
+                var section = new StackPanel { Spacing = UiMetrics.SpaceXs };
                 section.Children.Add(new TextBlock
                 {
+                    Margin = new Thickness(UiMetrics.TextInset, 0, 0, 0),
                     Text = $"{GetStartupSourceName(group.Key)} ({group.Count()})",
                     Style = (Style)Application.Current.Resources["WinVoraSectionTitleStyle"],
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"]
                 });
                 section.Children.Add(new TextBlock
                 {
+                    Margin = new Thickness(UiMetrics.TextInset, 0, 0, 0),
                     Text = Localization.T(group.Key switch
                     {
                         StartupSource.UserRun or StartupSource.UserFolder => "Autostart.ScopeUser",

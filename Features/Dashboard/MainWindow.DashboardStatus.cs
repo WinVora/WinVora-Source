@@ -16,6 +16,8 @@ namespace WinVora
     public sealed partial class MainWindow
     {
         private DashboardNextStep _dashboardNextStep;
+        private RingState[] _dashboardChecks = [RingState.Unknown, RingState.Unknown, RingState.Unknown];
+        private bool _dashboardAlarm;
 
         private void RefreshDashboardWidgets()
         {
@@ -70,26 +72,22 @@ namespace WinVora
             bool securityOk = _securityHealthState == SecurityHealthState.Active;
             bool securityUnknown = _securityHealthState == SecurityHealthState.Unknown;
 
-            var green = new SolidColorBrush(GetHealthyStatusColor());
-            var yellow = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"];
-            var gray = (SolidColorBrush)RootGrid.Resources["AppNeutralStatusBrush"];
             var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
             bool lowSpace = drive != null && DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes);
             DashboardStatus status = DashboardStatusEvaluator.Evaluate(
                 knownUpdateCount, _isLoadingWinget, _securityHealthState, lowSpace);
             DashOverallBadgeText.Text = Localization.F(status.TitleKey, updateCount);
-            DashStatusIcon.Glyph = status.Level switch
-            {
-                DashboardStatusLevel.Good => "\uE73E",
-                DashboardStatusLevel.Warning => status.NextStep == DashboardNextStep.ShowUpdates ? "\uE896" : "\uE7BA",
-                _ => "\uE946"
-            };
-            DashStatusIcon.Foreground = status.Level switch
-            {
-                DashboardStatusLevel.Good => green,
-                DashboardStatusLevel.Warning => yellow,
-                _ => gray
-            };
+            RingState[] checks =
+            [
+                updatesUnknown ? RingState.Unknown : updateCount == 0 ? RingState.Good : RingState.Attention,
+                securityUnknown ? RingState.Unknown : securityOk ? RingState.Good : RingState.Attention,
+                drive == null ? RingState.Unknown : lowSpace ? RingState.Attention : RingState.Good
+            ];
+            _dashboardChecks = checks;
+            _dashboardAlarm = checks[1] == RingState.Attention || checks[2] == RingState.Attention;
+            DashRing.Update(checks, _dashboardAlarm);
+            DashRingText.Text = $"{checks.Count(check => check == RingState.Good)}/{checks.Length}";
+            DashRingLabel.Text = Localization.T("Dash.RingLabel");
 
             // Die Überschrift nennt schon den wichtigsten Punkt, hier stehen die übrigen.
             var details = new List<string>();
@@ -103,7 +101,10 @@ namespace WinVora
             if (status.NextStep != DashboardNextStep.ShowSecurity)
                 details.Add(Localization.T(securityOk ? "Dash.DetailSecurityActive" : "Dash.TitleSecurityUnknown"));
             if (drive != null) details.Add(Localization.F("Dash.DetailFree", drive.FreeSpace));
-            DashOverallStatusText.Text = string.Join("  ·  ", details);
+            // Die Liste daneben nennt schon jeden Wert, ein Satz genügt hier.
+            DashOverallStatusText.Text = checks.All(check => check == RingState.Good) ? Localization.T("Dash.AllChecked")
+                : checks.Count(check => check == RingState.Good) == checks.Length - 1 && checks.Contains(RingState.Attention) ? Localization.T("Dash.RestGood")
+                : string.Join("  ·  ", details);
 
             _dashboardNextStep = status.NextStep;
             DashStatusActionButton.Visibility = status.NextStep == DashboardNextStep.None ? Visibility.Collapsed : Visibility.Visible;
@@ -115,6 +116,7 @@ namespace WinVora
                 DashboardNextStep.FreeSpace => Localization.T("Dash.ActionSpace"),
                 _ => null
             };
+            _refreshTrayPanel?.Invoke();
         }
 
         private void DashStatusAction_Click(object sender, RoutedEventArgs e)
@@ -139,15 +141,12 @@ namespace WinVora
         {
             var drive = _cachedSnapshot?.Drives?.FirstOrDefault();
             DashDiskText.Text = drive != null
-                ? Localization.F("Dash.DiskFreeOf", drive.FreeSpace, drive.TotalSize)
+                ? Localization.F("Dash.DetailFree", drive.FreeSpace)
                 : Localization.T("Dash.NotAvailable");
             bool hasSize = drive is { TotalBytes: > 0 };
-            DashDiskBar.Visibility = DashDiskUsedText.Visibility = hasSize ? Visibility.Visible : Visibility.Collapsed;
+            DashDiskUsedText.Visibility = hasSize ? Visibility.Visible : Visibility.Collapsed;
             if (!hasSize) return;
             double used = DashboardStatusEvaluator.UsedPercent(drive!.FreeBytes, drive.TotalBytes);
-            DashDiskBar.Value = used;
-            DashDiskBar.Foreground = (SolidColorBrush)RootGrid.Resources[
-                DashboardStatusEvaluator.IsLowSpace(drive.FreeBytes, drive.TotalBytes) ? "AppWarningBrush" : "AppAccentBrush"];
             DashDiskUsedText.Text = Localization.F("Dash.DiskUsed", used);
         }
     }

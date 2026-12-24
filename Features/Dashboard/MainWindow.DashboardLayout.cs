@@ -35,7 +35,13 @@ namespace WinVora
             card.BackgroundTransition = new BrushTransition { Duration = TimeSpan.FromMilliseconds(UiMetrics.MotionDurationMs) };
 
             card.PointerEntered += (_, __) => card.Background = hoverBackground;
-            card.PointerExited += (_, __) => card.Background = originalBackground;
+            // Kommt die Fläche aus einem Stil, gilt danach wieder dieser, auch nach einem Farbwechsel.
+            bool styled = card.ReadLocalValue(Border.BackgroundProperty) == DependencyProperty.UnsetValue;
+            card.PointerExited += (_, __) =>
+            {
+                if (styled) card.ClearValue(Border.BackgroundProperty);
+                else card.Background = originalBackground;
+            };
         }
 
         private void SetupOverviewCardHoverEffects()
@@ -48,6 +54,7 @@ namespace WinVora
                 (StatCardCpu, "App.CurrentCPUUsageInPercent", () => OpenPage("Usage")),
                 (StatCardRam, "App.CurrentRAMUsageUsedTotal", () => OpenPage("Usage")),
                 (StatCardGpu, "App.CurrentGPUUsageIfSupported", () => OpenPage("Usage")),
+                (DashDayCard, "Day.Open", () => OpenPage("Day")),
                 (DashChangesCard, "Changes.SinceLastCheck", () => OpenPage("Changes"))
             })
             {
@@ -62,12 +69,13 @@ namespace WinVora
                     CornerRadius = new CornerRadius(UiMetrics.ControlRadius),
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch,
-                    Margin = new Thickness(-8),
+                    Margin = new Thickness(card.Padding.Left >= 8 ? -8 : 3),
                     IsHitTestVisible = false
                 };
                 button.Click += (_, __) => open();
                 var content = (Grid)card.Child;
                 Grid.SetColumnSpan(button, Math.Max(1, content.ColumnDefinitions.Count));
+                Grid.SetRowSpan(button, Math.Max(1, content.RowDefinitions.Count));
                 content.Children.Add(button);
                 _cardButtons.Add((button, nameKey));
             }
@@ -93,7 +101,7 @@ namespace WinVora
             double contentWidth = RootGrid.ActualWidth - SidebarColumn.Width.Value;
             int maxColumns = contentWidth < 620 ? 1 : contentWidth < 880 ? 2 : 3;
 
-            void Layout(Grid grid, (string Key, FrameworkElement Card)[] cards, int firstRow)
+            void Layout(Grid grid, (string Key, FrameworkElement Card)[] cards, int maxColumns)
             {
                 var visible = cards.Where(item => !Hidden(item.Key)).ToList();
                 foreach (var item in cards)
@@ -104,12 +112,12 @@ namespace WinVora
                 while (grid.ColumnDefinitions.Count > columns) grid.ColumnDefinitions.RemoveAt(columns);
                 while (grid.ColumnDefinitions.Count < columns) grid.ColumnDefinitions.Add(new ColumnDefinition());
                 foreach (var column in grid.ColumnDefinitions) column.Width = new GridLength(1, GridUnitType.Star);
-                int rows = firstRow + (visible.Count + columns - 1) / columns;
+                int rows = (visible.Count + columns - 1) / columns;
                 while (grid.RowDefinitions.Count > rows) grid.RowDefinitions.RemoveAt(rows);
                 while (grid.RowDefinitions.Count < rows) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int index = 0; index < visible.Count; index++)
                 {
-                    Grid.SetRow(visible[index].Card, firstRow + index / columns);
+                    Grid.SetRow(visible[index].Card, index / columns);
                     Grid.SetColumn(visible[index].Card, index % columns);
                     // Bei drei Karten in einem zweispaltigen Layout wirkte die
                     // letzte Karte wie ein versehentlich halbierter Rest. Eine
@@ -122,18 +130,41 @@ namespace WinVora
                 }
             }
 
-            int primaryColumns = Math.Max(1, Math.Min(maxColumns, primary.Count(item => !Hidden(item.Key))));
-            Grid.SetRow(DashCardStatus, 0);
-            Grid.SetColumn(DashCardStatus, 0);
-            Grid.SetColumnSpan(DashCardStatus, primaryColumns);
             Layout(DashboardPrimaryGrid, primary, 1);
-            Layout(DashboardStatusGrid, performance, 0);
+            Layout(DashboardStatusGrid, performance, maxColumns);
+            // Nebeneinander ist die erste Kachel die große, und hohe Fenster geben den Kurven mehr Platz.
+            if (DashboardStatusGrid.ColumnDefinitions.Count > 2)
+                DashboardStatusGrid.ColumnDefinitions[0].Width = new GridLength(1.7, GridUnitType.Star);
+            double spareHeight = contentWidth >= 1060 ? Math.Clamp(RootGrid.ActualHeight - 760, 0, 220) : 0;
+            foreach (Border card in new[] { StatCardCpu, StatCardRam, StatCardGpu }) card.MinHeight = 200 + spareHeight;
+
+            // Breit steht die Liste neben dem Ergebnis, sonst darunter.
+            bool hasList = primary.Any(item => !Hidden(item.Key)), beside = hasList && contentWidth >= 1060;
+            bool narrow = contentWidth < 720;
+            Grid.SetColumnSpan(DashDayCard, narrow ? 2 : 1);
+            Grid.SetColumnSpan(DashChangesCard, narrow ? 2 : 1);
+            Grid.SetColumn(DashChangesCard, narrow ? 0 : 1);
+            Grid.SetRow(DashChangesCard, narrow ? 1 : 0);
+            DashFooterGrid.RowSpacing = narrow ? 16 : 0;
+            DashListCard.Visibility = hasList ? Visibility.Visible : Visibility.Collapsed;
+            DashHeroListColumn.Width = new GridLength(beside ? 340 : 0);
+            Grid.SetRow(DashListCard, beside ? 0 : 1);
+            Grid.SetColumn(DashListCard, beside ? 2 : 0);
+            Grid.SetColumnSpan(DashListCard, beside ? 1 : 3);
+            DashHeroGrid.RowSpacing = hasList && !beside ? 16 : 0;
+            // Der Lichtkranz ragt über den Ring hinaus und braucht auch bei voller Auslastung
+            // Platz bis zum Fensterrand, sonst wäre er dort sichtbar abgeschnitten.
+            DashRingCard.Padding = narrow ? new Thickness(16, 20, 44, 20) : new Thickness(44, 38, beside ? 44 : 72, 38);
+            DashHeadline.Margin = new Thickness(narrow ? 18 : 22, 0, 16, 0);
+            DashRingBox.Width = DashRingBox.Height = narrow ? 112 : beside ? 184 : 160;
+            DashOverallBadgeText.FontSize = narrow ? 28 : beside ? 48 : 44;
         }
 
         private void RunUpDashboardValues()
         {
             foreach (var value in new[] { HealthCpuText, HealthRamText, HealthGpuText }) Motion.CountUp(value);
-            foreach (var bar in new[] { DashDiskBar, HealthCpuBar, HealthRamBar, HealthGpuBar }) Motion.FillUp(bar);
+            DashRing.Sweep();
+            Motion.EnterInTurn(new UIElement[] { DashHeadline, DashRingCard, DashListCard, StatCardCpu, StatCardRam, StatCardGpu, DashDayCard, DashChangesCard });
         }
 
         private async Task LoadOverviewAsync()

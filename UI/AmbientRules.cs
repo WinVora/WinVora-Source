@@ -4,18 +4,18 @@ using System.Threading.Tasks;
 namespace WinVora
 {
     // Der Fensterhintergrund als reine Rechnung: wenige große, weiche Flächen,
-    // fast neutral mit einem Hauch Violett, die über das ganze Fenster ineinanderlaufen.
+    // neutral und kühl, die über das ganze Fenster ineinanderlaufen.
     internal static class AmbientRules
     {
         private readonly record struct Glow(double X, double Y, double Width, double Height, byte R, byte G, byte B, double Weight);
 
         private static readonly Glow[] Dark =
         {
-            new(0.50, 0.50, 0.95, 0.85, 0x22, 0x20, 0x34, 0.05),
-            new(0.04, 0.00, 0.50, 0.62, 0x26, 0x23, 0x38, 0.17),
-            new(1.00, 0.12, 0.46, 0.55, 0x24, 0x21, 0x38, 0.11),
-            new(0.72, 1.05, 0.55, 0.50, 0x24, 0x21, 0x38, 0.10),
-            new(0.08, 1.00, 0.42, 0.45, 0x24, 0x21, 0x38, 0.11)
+            new(0.50, 0.50, 0.95, 0.85, 0x1A, 0x1C, 0x21, 0.10),
+            new(0.62, 0.16, 0.30, 0.34, 0x4C, 0x50, 0x57, 0.35),
+            new(1.00, 0.62, 0.32, 0.42, 0x42, 0x46, 0x4D, 0.30),
+            new(0.24, 0.86, 0.34, 0.36, 0x44, 0x43, 0x44, 0.28),
+            new(0.00, 0.10, 0.22, 0.50, 0x3A, 0x3D, 0x43, 0.24)
         };
 
         private static readonly Glow[] Light =

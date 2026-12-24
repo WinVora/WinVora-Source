@@ -108,6 +108,7 @@ namespace WinVora
                 ApplyConfiguredColorScheme();
                 StartLiveUsageTimer();
                 ApplyTraySettings();
+                RefreshDayMeasuring();
                 ApplyAutomationSettings();
 
                 _settingsWindow?.Close();
@@ -179,6 +180,7 @@ namespace WinVora
                 _settings.UseMica = true;
                 _settings.GlassIntensity = GlassRules.SubtleIntensity;
                 _settings.AnimationMode = "Full";
+                _settings.GreetWithName = true;
             });
             AddSectionReset(settingsWindow, root, generalContent, Localization.T("Settings.General"), () =>
             {
@@ -186,6 +188,7 @@ namespace WinVora
                 _settings.AutoStartWithWindows = false;
                 _settings.AutoStartMinimized = false;
                 _settings.KeepRunningInTray = false;
+                _settings.ShowTrayIcon = true;
                 _settings.StartupPage = "Übersicht";
                 ApplyTraySettings();
             });
@@ -193,6 +196,8 @@ namespace WinVora
             {
                 _settings.LiveUpdateIntervalSeconds = 2;
                 _settings.ShowSensorHint = true;
+                _settings.MeasureDayUsage = true;
+                RefreshDayMeasuring();
                 _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
                 _settings.WatchedFolders = new AppSettings().WatchedFolders;
             });
@@ -276,6 +281,7 @@ namespace WinVora
                 ApplyLanguage();
                 StartLiveUsageTimer();
                 ApplyTraySettings();
+                RefreshDayMeasuring();
                 ApplyAutomationSettings();
                 ShowInfo(Localization.T("Settings.SettingsBackupRestored"), InfoBarSeverity.Success);
                 _settingsWindow?.Close();

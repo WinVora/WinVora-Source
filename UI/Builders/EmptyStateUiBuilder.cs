@@ -19,7 +19,7 @@ namespace WinVora
             panel.Children.Add(new FontIcon
             {
                 Glyph = glyph, FontSize = 30,
-                Foreground = (SolidColorBrush)resources["AppAccentBrushLight"]
+                Foreground = (SolidColorBrush)resources["AppMutedForegroundBrush"]
             });
             panel.Children.Add(new TextBlock
             {
@@ -41,11 +41,8 @@ namespace WinVora
             return new Border
             {
                 MinHeight = 180,
-                CornerRadius = new CornerRadius(UiMetrics.CardRadius),
-                Padding = new Thickness(UiMetrics.CardPadding),
-                Background = (SolidColorBrush)resources["AppCardSurfaceBrush"],
-                BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                BorderThickness = new Thickness(0), Child = panel
+                Style = GlassMaterial.Style("WinVoraTileStyle"),
+                Child = panel
             };
         }
     }

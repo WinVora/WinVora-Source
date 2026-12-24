@@ -10,6 +10,9 @@ WinVora combines program updates, system information, file cleanup, startup mana
 
 ### Main Features
 
+- Glass tiles on black, with the health of the PC as an eclipse whose light follows the time of day and the load
+- Small window at the notification area icon with health, CPU, RAM, and GPU
+- “Your day”: which programs used the most processing power and memory, measured and kept only on the PC
 - “PC care”: one button that looks for junk, broken startup entries, and updates
 - Program updates with selection, progress, cancellation, and a completion report
 - Clear explanations for errors and required restarts

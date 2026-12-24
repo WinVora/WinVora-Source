@@ -37,6 +37,7 @@ namespace WinVora
             Page("performance", "\uE9D9", Localization.T("Nav.Performance"), "Prüfen Diagnose Leistung Hardwarefehler WHEA Treiber Geräte performance check hardware errors drivers devices", Open("Performance"));
             Page("processes", "\uE9F9", Localization.T("Nav.Processes"), "Leistung Taskmanager task manager", Open("Processes"));
             Page("usage", "\uE9D2", Localization.T("Tab.Usage"), "Leistung Verlauf Kurven Temperatur Diagramm charts temperature usage", Open("Usage"));
+            Page("day", "\uE706", Localization.T("Tab.Day"), "Rückblick Verbrauch heute Programme review today consumption", Open("Day"));
             Page("system", "\uE950", Localization.T("Nav.System"), "Hardware Laufwerke SMART Netzwerk drives network", Open("System"));
             Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Open("History"));
             Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Open("Undo"));
@@ -112,11 +113,13 @@ namespace WinVora
                 (general, Localization.T("Settings.LanguageLabel"), "Deutsch Englisch English German"),
                 (general, Localization.T("Settings.StartupPage"), "Startansicht"),
                 (general, Localization.T("Settings.AutoStart"), "Autostart startup"),
+                (general, Localization.T("Tray.ShowIcon"), "Tray Uhr Taskleiste Mini Fenster clock taskbar"),
                 (general, Localization.T("Tray.StartMinimized"), "Tray minimiert minimized"),
                 (general, Localization.T("Tray.KeepRunning"), "Tray Hintergrund background"),
                 (appearance, Localization.T("Settings.ColorScheme"), "Dunkel Hell Design dark light theme"),
                 (appearance, Localization.T("Settings.Glass"), "Transparenz Acryl Liquid glass transparency blur"),
                 (appearance, Localization.T("Settings.Animations"), "Bewegung motion"),
+                (appearance, Localization.T("Settings.GreetWithName"), "Begrüßung Vorname greeting"),
                 (appearance, Localization.T("Settings.UseMica"), "Transparenz transparency"),
                 (update, Localization.T("Common.UpdateChannel"), "Beta Stabil stable"),
                 (update, Localization.T("Common.NotificationAfterUpdates"), "Hinweis Meldung toast"),
@@ -127,6 +130,7 @@ namespace WinVora
                 (cleanup, Localization.T("Common.ProtectBrowserData"), "Cache Cookies"),
                 (cleanup, Localization.T("Common.OfferLeftoverScanAfterUninstall"), "Reste leftovers"),
                 (cleanup, Localization.T("Restore.Setting"), "Wiederherstellung restore point"),
+                (monitoring, Localization.T("Day.Setting"), "Rückblick Verbrauch review"),
                 (monitoring, Localization.T("Settings.UpdateInterval"), "Live Sekunden seconds"),
                 (monitoring, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
                 (monitoring, Localization.T("Common.FolderGrowthWarning"), "Speicherfresser storage"),

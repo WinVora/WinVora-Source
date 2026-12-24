@@ -260,6 +260,11 @@ namespace WinVora
 
         private void AddTraySettings(StackPanel content, ToggleSwitch autoStartToggle)
         {
+            AddSettingToggle(content, "Tray.ShowIcon", _settings.ShowTrayIcon, on =>
+            {
+                _settings.ShowTrayIcon = on;
+                ApplyTraySettings();
+            });
             var minimized = AddSettingToggle(content, "Tray.StartMinimized", _settings.AutoStartMinimized, on =>
             {
                 _settings.AutoStartMinimized = on;

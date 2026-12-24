@@ -144,10 +144,9 @@ namespace WinVora
             summary.Children.Add(new TextBlock
             {
                 Text = StorageService.FormatBytes(safeBytes),
-                FontSize = 28,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+                Style = GlassMaterial.Style("WinVoraNumberStyle")
             });
-            StoragePanel.Children.Add(CommonUiBuilder.CreateCard(summary, RootGrid.Resources));
+            StoragePanel.Children.Add(CommonUiBuilder.CreateCard(summary));
 
             bool IsEmpty(StorageCategory category) => !category.IsReset && category.SizeBytes == 0;
             AddStorageGroup("Storage.GroupSafe", categories.Where(category => IsSafeSelection(category) && !IsEmpty(category)));

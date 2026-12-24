@@ -29,9 +29,8 @@ namespace WinVora
             var heading = new TextBlock
             {
                 Text = text,
-                FontSize = 15,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Margin = new Thickness(4, UiMetrics.SpaceSm, 0, 0)
+                Style = GlassMaterial.Style("WinVoraSectionTitleStyle"),
+                Margin = new Thickness(UiMetrics.TextInset, UiMetrics.SpaceSm, 0, 0)
             };
             AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
             return heading;

@@ -74,10 +74,15 @@ namespace WinVora
             SysRamUsageText.Text = $"{ram}%";
             UpdateSensorRestartButton();
 
-            HealthCpuText.Text = $"{cpu}%";
-            HealthRamText.Text = $"{ram}%";
-            HealthCpuBar.Value = cpu;
-            HealthRamBar.Value = ram;
+            HealthCpuText.Text = $"{cpu:0}%";
+            HealthRamText.Text = $"{ram:0}%";
+            UpdateDashboardCurves();
+#if WINVORA_UPDATE_TEST
+            // Volle Auslastung für Prüfbilder, ohne den PC wirklich zu belasten.
+            if (Environment.GetEnvironmentVariable("WINVORA_TEST_LOAD") is { } load) cpu = double.Parse(load, System.Globalization.CultureInfo.InvariantCulture);
+#endif
+            DashRing.SetLoad(cpu);
+            UpdateDaylight();
 
             UpdateHistoryCharts();
 
@@ -95,7 +100,6 @@ namespace WinVora
                 HealthGpuText.Text = readings.GpuLoadPercent != null
                     ? $"{readings.GpuLoadPercent:0}%"
                     : "N/A";
-                HealthGpuBar.Value = readings.GpuLoadPercent ?? 0;
             }
         }
     }

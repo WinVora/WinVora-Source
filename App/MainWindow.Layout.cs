@@ -91,9 +91,8 @@ namespace WinVora
             foreach (var button in _navEntries.Select(entry => entry.Button)
                          .Concat([NavSearchButton, NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton]))
             {
-                // Die Symbolleiste hat zwei Zeilen mehr (Kontakt und Ko-fi untereinander).
                 // Bei Full HD und 150 % Skalierung passen alle Einträge nur mit der kleinen Höhe.
-                button.MinHeight = !compact ? 38 : windowSize.Width < 1180 || windowSize.Height < 720 ? 31 : 34;
+                button.MinHeight = compact ? 31 : 38;
             }
 
             _narrowLayoutState = _narrowLayoutState switch
@@ -143,70 +142,18 @@ namespace WinVora
                 bar.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
             }
 
-            // Nur anhand der logischen Breite umschalten. Die Fensterhöhe und
-            // hohe Windows-Skalierung ließen die Sidebar sonst selbst bei einem
-            // sichtbar großen Fenster irrtümlich in den Symbolmodus springen.
-            // Schon früher auf die Symbolleiste wechseln: Bei 940 logischen
-            // Pixeln war zwar die Navigation noch lesbar, für die fünf
-            // Dashboard-Karten blieb jedoch zu wenig Platz. Das führte zu
-            // abgeschnittenen Werten und Überschriften.
-            bool iconOnly = windowSize.Width < 1180;
-            SidebarColumn.Width = new GridLength(iconOnly ? 88 : Math.Round(280 * (1 + (textScale - 1) * 0.7)));
-            SidebarCard.Padding = new Thickness(iconOnly ? 10 : 12);
             // Die überlagernde WinUI-Scrollbar läge auf den Einträgen und bleibt deshalb
             // ausgeblendet. Pfeile oben und unten zeigen, dass es weitergeht.
             DispatcherQueue.TryEnqueue(UpdateSidebarScrollHints);
+
+            // Die Leiste zeigt nur Symbole, die Namen stehen in den Tooltips.
             foreach (NavEntry entry in _navEntries)
-            {
-                entry.Label.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-                ToolTipService.SetToolTip(entry.Button, iconOnly ? entry.Label.Text : null);
-            }
-            LblNavSettings.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-
-            NavChangelogContent.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            NavBetaBadge.Visibility = IsBetaBuild ? Visibility.Visible : Visibility.Collapsed;
-            LblNavSearch.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            LblNavSearchShortcut.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            // Bei wenig Platz trennen Linien die Gruppen statt Überschriften.
-            bool showGroupTitles = !iconOnly && !compact;
-            LblNavGroupPrograms.Visibility = LblNavGroupPc.Visibility = showGroupTitles ? Visibility.Visible : Visibility.Collapsed;
-            NavGroupProgramsDivider.Visibility = NavGroupPcDivider.Visibility = showGroupTitles ? Visibility.Collapsed : Visibility.Visible;
-            UpdateAvailableBadge.VerticalAlignment = iconOnly ? VerticalAlignment.Top : VerticalAlignment.Center;
-            UpdateAvailableBadge.Margin = iconOnly ? new Thickness(0) : new Thickness(0, 0, 10, 0);
-            LblNavContact.Visibility = LblNavKofi.Visibility = iconOnly ? Visibility.Collapsed : Visibility.Visible;
-            // Im Symbolmodus stehen Kontakt und Ko-fi wie alle Einträge untereinander.
-            Grid.SetRow(NavKofiButton, iconOnly ? 1 : 0);
-            Grid.SetColumn(NavKofiButton, iconOnly ? 0 : 1);
-            foreach (var button in new[] { NavContactButton, NavKofiButton })
-                Grid.SetColumnSpan(button, iconOnly ? 2 : 1);
-            foreach (var button in new[] { NavContactButton, NavKofiButton })
-            {
-                button.HorizontalContentAlignment = iconOnly ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-                button.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 8, 0);
-            }
-            ToolTipService.SetToolTip(NavContactButton, iconOnly ? LblNavContact.Text : null);
-            ToolTipService.SetToolTip(NavKofiButton, iconOnly ? LblNavKofi.Text : null);
-
-            foreach (var button in _navEntries.Select(entry => entry.Button).Concat([NavSettingsButton, NavChangelogButton]))
-            {
-                button.HorizontalContentAlignment = iconOnly
-                    ? HorizontalAlignment.Center
-                    : HorizontalAlignment.Left;
-                // Rechts drei Pixel mehr gleichen den festen Rand links aus.
-                button.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 8, 0);
-            }
-            NavSearchButton.HorizontalContentAlignment = iconOnly ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-            NavSearchButton.Padding = iconOnly ? new Thickness(0, 0, 3, 0) : new Thickness(11, 0, 10, 0);
-            // Die Abstände der leeren Textspalten schöben das Symbol aus der Mitte.
-            NavSearchContent.ColumnSpacing = iconOnly ? 0 : 12;
-
-            var dashboardCardPadding = new Thickness(narrow ? 16 : UiMetrics.CardPadding);
-            foreach (var card in new[] { StatCardUpdates, StatCardCpu, StatCardRam, StatCardGpu, StatCardSecurity, DashCardDisk })
-                card.Padding = dashboardCardPadding;
-
-            ToolTipService.SetToolTip(NavSettingsButton, iconOnly ? LblNavSettings.Text : null);
-            ToolTipService.SetToolTip(NavSearchButton, iconOnly ? $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})" : null);
-            ToolTipService.SetToolTip(NavChangelogButton, iconOnly ? $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}" : null);
+                ToolTipService.SetToolTip(entry.Button, entry.Label.Text);
+            ToolTipService.SetToolTip(NavContactButton, LblNavContact.Text);
+            ToolTipService.SetToolTip(NavKofiButton, LblNavKofi.Text);
+            ToolTipService.SetToolTip(NavSettingsButton, LblNavSettings.Text);
+            ToolTipService.SetToolTip(NavSearchButton, $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})");
+            ToolTipService.SetToolTip(NavChangelogButton, $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}");
             ApplyDashboardCustomizationLayout();
         }
 
@@ -222,7 +169,7 @@ namespace WinVora
             {
                 systemCard.MinHeight = 140;
                 systemCard.Padding = new Thickness(UiMetrics.CardPadding, UiMetrics.SpaceXs, UiMetrics.CardPadding, UiMetrics.CardPadding);
-                systemCard.CornerRadius = new CornerRadius(UiMetrics.CardRadius);
+                systemCard.CornerRadius = new CornerRadius(UiMetrics.RowRadius);
                 systemCard.BorderThickness = new Thickness(0);
                 systemCard.Background = (SolidColorBrush)RootGrid.Resources["AppCardSurfaceBrush"];
                 NormalizeSystemInfoValues(systemCard);

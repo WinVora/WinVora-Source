@@ -32,6 +32,11 @@ namespace WinVora
             AddSettingChoice(content, "Settings.Animations", _settings.AnimationMode,
                 new[] { "Full", "Reduced", "Off" }.Select(mode => (mode, (object)Localization.T($"Settings.Animations.{mode}"))),
                 mode => _settings.AnimationMode = mode);
+            AddSettingToggle(content, "Settings.GreetWithName", _settings.GreetWithName, on =>
+            {
+                _settings.GreetWithName = on;
+                UpdateDaylight();
+            });
             AddSettingToggle(content, "Settings.UseMica", _settings.UseMica, on =>
             {
                 _settings.UseMica = on;

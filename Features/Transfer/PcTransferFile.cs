@@ -43,7 +43,7 @@ namespace WinVora
             nameof(AppSettings.GlassIntensity), nameof(AppSettings.UseMica), nameof(AppSettings.AnimationMode),
             nameof(AppSettings.ColorScheme), nameof(AppSettings.Language), nameof(AppSettings.StartupPage),
             nameof(AppSettings.LiveUpdateIntervalSeconds), nameof(AppSettings.StorageGrowthWarningBytes),
-            nameof(AppSettings.HiddenDashboardCards), nameof(AppSettings.DashboardCardOrder),
+            nameof(AppSettings.HiddenDashboardCards), nameof(AppSettings.DashboardCardOrder), nameof(AppSettings.GreetWithName),
             nameof(AppSettings.NotifyUpdateCompletion), nameof(AppSettings.NotifyRestartRequired),
             nameof(AppSettings.OfferUninstallLeftoverScan), nameof(AppSettings.OfferRestorePoint)
         };

@@ -59,11 +59,11 @@
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="3,0,0,0"/>
-                <Setter Property="CornerRadius" Value="12"/>
-                <Setter Property="MinHeight" Value="36"/>
-                <Setter Property="Padding" Value="11,0,8,0"/>
+                <Setter Property="CornerRadius" Value="22"/>
+                <Setter Property="MinHeight" Value="44"/>
+                <Setter Property="Padding" Value="0,0,3,0"/>
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
-                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
                 <Setter Property="FontFamily" Value="{StaticResource WinVoraFontFamily}"/>
                 <Setter Property="FontSize" Value="14"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -75,7 +75,7 @@
         </Grid.Background>
 
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="SidebarColumn" Width="280"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="92"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -85,8 +85,10 @@
         Grid.Column="0"
         Margin="12,44,12,12"
         Style="{StaticResource WinVoraGlassPanelStyle}"
+        CornerRadius="34"
+        local:SoftEdge.Kind="Tile"
         Translation="0,0,24"
-        Padding="20">
+        Padding="10">
             <Border.Shadow>
                 <ThemeShadow/>
             </Border.Shadow>
@@ -130,52 +132,48 @@
                     <Border x:Name="NavActivePill" Style="{StaticResource WinVoraGlassPillStyle}"/>
                     <StackPanel x:Name="SidebarNavigationPanel" Spacing="2">
                         <Button x:Name="NavSearchButton" Click="NavSearchButton_Click" Style="{StaticResource WinVoraNavButtonStyle}"
-                                Background="{ThemeResource WinVoraGlassCapsuleBrush}" CornerRadius="19" HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
-                            <Grid x:Name="NavSearchContent" ColumnSpacing="12">
+                                Background="{ThemeResource WinVoraGlassCapsuleBrush}" CornerRadius="22" Margin="0,0,0,8">
+                            <Grid x:Name="NavSearchContent">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE721;" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                <TextBlock Grid.Column="1" x:Name="LblNavSearch" Text="Suchen" FontWeight="Normal" VerticalAlignment="Center"
+                                <TextBlock Grid.Column="1" x:Name="LblNavSearch" Visibility="Collapsed" Text="Suchen" FontWeight="Normal" VerticalAlignment="Center"
                                            Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                <TextBlock Grid.Column="2" x:Name="LblNavSearchShortcut" Text="Strg+K" FontSize="12" FontWeight="Normal" VerticalAlignment="Center"
+                                <TextBlock Grid.Column="2" x:Name="LblNavSearchShortcut" Visibility="Collapsed" Text="Strg+K" FontSize="12" FontWeight="Normal" VerticalAlignment="Center"
                                            Foreground="{StaticResource AppFaintForegroundBrush}"/>
                             </Grid>
                         </Button>
                         <Button x:Name="NavOverviewButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;" FontSize="17"/><TextBlock x:Name="LblNavDashboard" Text="Übersicht" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE80F;" FontSize="17"/><TextBlock x:Name="LblNavDashboard" Visibility="Collapsed" Text="Übersicht" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <TextBlock x:Name="LblNavGroupPrograms" Text="Pflege" FontSize="12" Margin="14,10,0,4"
-                                   Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
-                        <Border x:Name="NavGroupProgramsDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
+                        <Border Height="1" Margin="4,5" Background="{StaticResource AppOverlay28}"/>
                         <Button x:Name="NavUpdatesButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE895;" FontSize="17"/><TextBlock x:Name="LblNavUpdates" Text="Updates" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE895;" FontSize="17"/><TextBlock x:Name="LblNavUpdates" Visibility="Collapsed" Text="Updates" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavUninstallButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE71D;" FontSize="17"/><TextBlock x:Name="LblNavUninstall" Text="Programme" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE71D;" FontSize="17"/><TextBlock x:Name="LblNavUninstall" Visibility="Collapsed" Text="Programme" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavAutostartButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE768;" FontSize="17"/><TextBlock x:Name="LblNavAutostart" Text="Autostart" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE768;" FontSize="17"/><TextBlock x:Name="LblNavAutostart" Visibility="Collapsed" Text="Autostart" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavCleanerButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xEDA2;" FontSize="17"/><TextBlock x:Name="LblNavFiles" Text="Speicher" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xEDA2;" FontSize="17"/><TextBlock x:Name="LblNavFiles" Visibility="Collapsed" Text="Speicher" VerticalAlignment="Center"/></StackPanel>
                         </Button>
-                        <TextBlock x:Name="LblNavGroupPc" Text="Dieser PC" FontSize="12" Margin="14,10,0,4"
-                                   Foreground="{StaticResource AppFaintForegroundBrush}" AutomationProperties.HeadingLevel="Level2"/>
-                        <Border x:Name="NavGroupPcDivider" Height="1" Margin="4,5" Visibility="Collapsed" Background="{StaticResource AppOverlay28}"/>
+                        <Border Height="1" Margin="4,5" Background="{StaticResource AppOverlay28}"/>
                         <Button x:Name="NavPerformanceButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D9;" FontSize="17"/><TextBlock x:Name="LblNavPerformance" Text="PC-Check" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9D9;" FontSize="17"/><TextBlock x:Name="LblNavPerformance" Visibility="Collapsed" Text="PC-Check" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavProcessesButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9F9;" FontSize="17"/><TextBlock x:Name="LblNavProcesses" Text="Leistung" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9F9;" FontSize="17"/><TextBlock x:Name="LblNavProcesses" Visibility="Collapsed" Text="Leistung" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavSystemButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;" FontSize="17"/><TextBlock x:Name="LblNavSystem" Text="Systeminfo" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE950;" FontSize="17"/><TextBlock x:Name="LblNavSystem" Visibility="Collapsed" Text="Systeminfo" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                         <Button x:Name="NavHistoryButton" Click="Nav_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="17"/><TextBlock x:Name="LblNavHistory" Text="Verlauf" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE81C;" FontSize="17"/><TextBlock x:Name="LblNavHistory" Visibility="Collapsed" Text="Verlauf" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </StackPanel>
                     </Grid>
@@ -212,7 +210,7 @@
 
                     <Grid>
                         <Button x:Name="NavSettingsButton" Click="SettingsButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="17"/><TextBlock x:Name="LblNavSettings" Text="Einstellungen" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="17"/><TextBlock x:Name="LblNavSettings" Visibility="Collapsed" Text="Einstellungen" VerticalAlignment="Center"/></StackPanel>
                         </Button>
 
                         <!-- Kleiner Hinweis-Badge, falls ein Update verfügbar ist
@@ -223,8 +221,8 @@
                                 CornerRadius="9"
                                 Background="{StaticResource AppAccentBrush}"
                                 HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Margin="0,0,10,0"
+                                VerticalAlignment="Top"
+                                Margin="0"
                                 Visibility="Collapsed"
                                 IsHitTestVisible="False">
                             <TextBlock Text="1"
@@ -239,18 +237,11 @@
                     <Button x:Name="NavChangelogButton" Click="ChangelogButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <FontIcon x:Name="NavChangelogIcon" Glyph="&#xE789;" FontSize="17"/>
-                            <StackPanel x:Name="NavChangelogContent" Margin="0,5">
+                            <StackPanel Visibility="Collapsed">
                                 <TextBlock x:Name="NavVersionText"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock x:Name="LblNavChangelogHint" Text="Changelog anzeigen" FontSize="12" FontWeight="Normal"
                                                Foreground="{StaticResource AppMutedForegroundBrush}" VerticalAlignment="Center"/>
-                                    <Border x:Name="NavBetaBadge" Visibility="Collapsed"
-                                            CornerRadius="5" Padding="6,1"
-                                            Background="{StaticResource AppAccentOverlay20}"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="BETA" FontSize="10" FontWeight="Bold"
-                                                   Foreground="{StaticResource AppAccentBrushLight}"/>
-                                    </Border>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -266,12 +257,12 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <Button Grid.Column="0" x:Name="NavContactButton" Click="ContactButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE715;" FontSize="17"/><TextBlock x:Name="LblNavContact" Text="Kontakt" VerticalAlignment="Center"/></StackPanel>
+                        <Button Grid.ColumnSpan="2" x:Name="NavContactButton" Click="ContactButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE715;" FontSize="17"/><TextBlock x:Name="LblNavContact" Visibility="Collapsed" Text="Kontakt" VerticalAlignment="Center"/></StackPanel>
                         </Button>
 
-                        <Button Grid.Column="1" x:Name="NavKofiButton" Click="KofiButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEB51;" FontSize="17"/><TextBlock x:Name="LblNavKofi" Text="Ko-fi" VerticalAlignment="Center"/></StackPanel>
+                        <Button Grid.Row="1" Grid.ColumnSpan="2" x:Name="NavKofiButton" Click="KofiButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEB51;" FontSize="17"/><TextBlock x:Name="LblNavKofi" Visibility="Collapsed" Text="Ko-fi" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -307,6 +298,7 @@
                 <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="WinVoraTransparentBrush"/>
                 <Style TargetType="Expander">
                     <Setter Property="CornerRadius" Value="18"/>
+                    <Setter Property="local:SoftEdge.Kind" Value="Card"/>
                     <Setter Property="MinHeight" Value="56"/>
                     <Setter Property="Padding" Value="8"/>
                     <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -314,10 +306,8 @@
                 </Style>
 
                 <!-- Karten der Übersicht -->
-                <Style x:Key="DashCardStyle" TargetType="Border">
-                    <Setter Property="CornerRadius" Value="18"/>
-                    <Setter Property="Padding" Value="20"/>
-                    <Setter Property="Background" Value="{StaticResource AppCardSurfaceBrush}"/>
+                <Style x:Key="DashNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource WinVoraNumberStyle}">
+                    <Setter Property="TextLineBounds" Value="Tight"/>
                 </Style>
 
                 <!-- WinUI greift beim Fokus sonst auf die blaue Windows-
@@ -341,16 +331,24 @@
             <Grid>
 
                 <!-- Steht für die Tastaturreihenfolge vor dem Inhalt, liegt aber darüber. -->
-                <Border x:Name="PageHeader"
+                <!-- Das Glas dahinter erscheint erst, wenn Inhalt darunter durchläuft. -->
+                <Border x:Name="PageHeaderGlass"
                         Canvas.ZIndex="2"
                         VerticalAlignment="Top"
                         Margin="0,0,16,0"
                         Style="{StaticResource WinVoraGlassBarStyle}"
-                        Translation="0,0,24"
-                        SizeChanged="PageHeader_SizeChanged">
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        Translation="0,0,24">
                     <Border.Shadow>
                         <ThemeShadow/>
                     </Border.Shadow>
+                </Border>
+                <Border x:Name="PageHeader"
+                        Canvas.ZIndex="3"
+                        VerticalAlignment="Top"
+                        Margin="0,0,16,0"
+                        SizeChanged="PageHeader_SizeChanged">
                 <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -665,138 +663,158 @@
             HorizontalAlignment="Stretch"
             Visibility="Visible">
 
-                            <!-- Das Wichtigste zuerst. Zeilen und Spalten der Karten vergibt
+                            <!-- Blickfang: drei Prüfungen als Ring, das Ergebnis in Worten und
+                                 rechts die einzelnen Punkte. Die Anordnung vergibt
                                  ApplyDashboardCustomizationLayout. -->
-                            <Grid x:Name="DashboardPrimaryGrid" ColumnSpacing="16" RowSpacing="16">
-                                <!-- Ergebnis, Begründung und genau ein nächster Schritt. -->
-                                <Border x:Name="DashCardStatus" Padding="20,16" Style="{StaticResource WinVoraGlassStatusStyle}">
-                                    <Grid ColumnSpacing="16">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource AppOverlay18}" VerticalAlignment="Center">
-                                            <FontIcon x:Name="DashStatusIcon" Glyph="&#xE73E;" FontSize="20" Foreground="{StaticResource AppSuccessBrush}"/>
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                       AutomationProperties.LiveSetting="Polite"/>
-                                            <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <Button x:Name="DashCareButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Click="DashCare_Click"/>
-                                            <Button x:Name="DashStatusActionButton" Style="{StaticResource WinVoraAccentButtonStyle}" Visibility="Collapsed"
+                            <Border x:Name="DashCardStatus">
+                                <Grid x:Name="DashHeroGrid" ColumnSpacing="16" RowSpacing="16">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition x:Name="DashHeroListColumn" Width="340"/></Grid.ColumnDefinitions>
+                                    <Border x:Name="DashRingCard" Grid.Column="1">
+                                    <Viewbox x:Name="DashRingBox" Width="208" Height="208">
+                                        <local:StatusRing x:Name="DashRing">
+                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                                                <TextBlock x:Name="DashRingText" Text="–" Style="{StaticResource DashNumberStyle}" FontSize="52" HorizontalAlignment="Center"/>
+                                                <TextBlock x:Name="DashRingLabel" Text="in Ordnung" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                            </StackPanel>
+                                        </local:StatusRing>
+                                    </Viewbox>
+                                    </Border>
+                                    <StackPanel x:Name="DashHeadline" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock x:Name="DashOverallBadgeText" Text="Alles in Ordnung" FontFamily="{StaticResource WinVoraDisplayFontFamily}" FontSize="44" FontWeight="Light"
+                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                        <TextBlock x:Name="DashOverallStatusText" Text="Wird geprüft..." FontSize="15" TextWrapping="Wrap" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,18,0,0">
+                                            <Button x:Name="DashStatusActionButton" Style="{StaticResource WinVoraToolbarAccentButtonStyle}" Visibility="Collapsed"
                                                     Click="DashStatusAction_Click"/>
+                                            <Button x:Name="DashCareButton" Style="{StaticResource WinVoraToolbarButtonStyle}" Click="DashCare_Click"/>
                                         </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                                <Border x:Name="StatCardUpdates" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xE896;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblStatUpdates" Text="Updates" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HealthUpdatesText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                            <TextBlock x:Name="LblStatUpdatesSub" Text="Update-Pakete" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border x:Name="StatCardSecurity" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xEA18;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblStatSecurity" Text="Sicherheit" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HealthSecurityText" Text="--" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                            <TextBlock x:Name="LblStatSecuritySub" Text="Defender / Firewall" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border x:Name="DashCardDisk" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xEDA2;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="DashDiskText" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" TextWrapping="Wrap"/>
-                                            <ProgressBar x:Name="DashDiskBar" Maximum="100" Visibility="Collapsed"/>
-                                            <TextBlock x:Name="DashDiskUsedText" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}" Visibility="Collapsed"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
-                            <Grid x:Name="DashboardStatusGrid" ColumnSpacing="16" RowSpacing="16">
-                                <Border x:Name="StatCardCpu" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xE7F8;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblStatCpu" Text="CPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HealthCpuText" Text="--%" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                            <ProgressBar x:Name="HealthCpuBar" Maximum="100"/>
-                                            <TextBlock x:Name="LblStatCpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border x:Name="StatCardRam" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xEEA1;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblStatRam" Text="RAM" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HealthRamText" Text="--%" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                            <ProgressBar x:Name="HealthRamBar" Maximum="100"/>
-                                            <TextBlock x:Name="HealthRamDetailText" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border x:Name="StatCardGpu" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                    <Grid>
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xE950;" FontSize="17" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                                <TextBlock x:Name="LblStatGpu" Text="GPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HealthGpuText" Text="--" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AppForegroundBrush}"/>
-                                            <ProgressBar x:Name="HealthGpuBar" Maximum="100"/>
-                                            <TextBlock x:Name="LblStatGpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                        </StackPanel>
-                                        <FontIcon Glyph="&#xE76C;" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
-                            <Border x:Name="DashChangesCard" Style="{StaticResource DashCardStyle}" local:SoftEdge.Kind="Card">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="&#xE9D2;" FontSize="19" Foreground="{StaticResource AppAccentBrushLight}"/>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock x:Name="DashChangesTitleText" Text="Seit der letzten Prüfung" FontSize="15" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="DashChangesText" Text="Vergleich wird vorbereitet..." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    <Border x:Name="DashListCard" Grid.Column="2" Style="{StaticResource WinVoraTileStyle}" Padding="12">
+                                    <Grid x:Name="DashboardPrimaryGrid" RowSpacing="4" VerticalAlignment="Center">
+                                        <Border x:Name="StatCardUpdates" CornerRadius="12" Padding="12,11" Background="Transparent">
+                                            <Grid ColumnSpacing="14">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <FontIcon Glyph="&#xE896;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="LblStatUpdates" Text="Updates" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock x:Name="LblStatUpdatesSub" Text="Programme mit Update" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" x:Name="HealthUpdatesText" Text="--" FontSize="17" VerticalAlignment="Center" FontFamily="{StaticResource WinVoraDisplayFontFamily}"/>
+                                                <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border x:Name="StatCardSecurity" CornerRadius="12" Padding="12,11" Background="Transparent">
+                                            <Grid ColumnSpacing="14">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <FontIcon Glyph="&#xEA18;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="LblStatSecurity" Text="Sicherheit" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock x:Name="LblStatSecuritySub" Text="Defender / Firewall" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" x:Name="HealthSecurityText" Text="--" FontSize="17" VerticalAlignment="Center" FontFamily="{StaticResource WinVoraDisplayFontFamily}"/>
+                                                <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border x:Name="DashCardDisk" CornerRadius="12" Padding="12,11" Background="Transparent">
+                                            <Grid ColumnSpacing="14">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <FontIcon Glyph="&#xEDA2;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock x:Name="DashDiskUsedText" Text="" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" x:Name="DashDiskText" Text="--" FontSize="17" VerticalAlignment="Center" FontFamily="{StaticResource WinVoraDisplayFontFamily}"/>
+                                                <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                    </Border>
                                 </Grid>
                             </Border>
+
+                            <Grid x:Name="DashboardStatusGrid" ColumnSpacing="16" RowSpacing="16">
+                                <Border x:Name="StatCardCpu" Style="{StaticResource WinVoraTileStyle}" Padding="0">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="86"/></Grid.RowDefinitions>
+                                        <Grid Margin="22,20,20,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="14">
+                                                <TextBlock x:Name="LblStatCpu" Text="CPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <TextBlock x:Name="HealthCpuText" Text="--%" Style="{StaticResource DashNumberStyle}" Foreground="{StaticResource AppForegroundBrush}"/>
+                                                <TextBlock x:Name="LblStatCpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </StackPanel>
+                                            <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                        </Grid>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthCpuSpark" Metric="Cpu"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="StatCardRam" Style="{StaticResource WinVoraTileStyle}" Padding="0">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="86"/></Grid.RowDefinitions>
+                                        <Grid Margin="22,20,20,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="14">
+                                                <TextBlock x:Name="LblStatRam" Text="RAM" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <TextBlock x:Name="HealthRamText" Text="--%" Style="{StaticResource DashNumberStyle}" Foreground="{StaticResource AppForegroundBrush}"/>
+                                                <TextBlock x:Name="HealthRamDetailText" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </StackPanel>
+                                            <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                        </Grid>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthRamSpark" Metric="Ram"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="StatCardGpu" Style="{StaticResource WinVoraTileStyle}" Padding="0">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="86"/></Grid.RowDefinitions>
+                                        <Grid Margin="22,20,20,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="14">
+                                                <TextBlock x:Name="LblStatGpu" Text="GPU" FontSize="14" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <TextBlock x:Name="HealthGpuText" Text="--%" Style="{StaticResource DashNumberStyle}" Foreground="{StaticResource AppForegroundBrush}"/>
+                                                <TextBlock x:Name="LblStatGpuSub" Text="Auslastung" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                            </StackPanel>
+                                            <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                        </Grid>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthGpuSpark" Metric="Gpu"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <Grid x:Name="DashFooterGrid" ColumnSpacing="16" RowSpacing="16">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border x:Name="DashDayCard" Style="{StaticResource WinVoraTileStyle}" Padding="22,16">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE706;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="LblDashDay" Text="Dein Tag" FontSize="14"/>
+                                            <TextBlock x:Name="DashDayText" Text="" FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="DashChangesCard" Style="{StaticResource WinVoraTileStyle}" Padding="22,16">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE9D2;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DashChangesTitleText" Text="Seit der letzten Prüfung" FontSize="14"/>
+                                            <TextBlock x:Name="DashChangesText" Text="Vergleich wird vorbereitet..." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
                         </StackPanel>
 
                         <!-- LEISTUNG: AUSLASTUNG, Inhalt entsteht in MainWindow.HistoryCharts.cs -->
+                        <!-- LEISTUNG: DEIN TAG, Inhalt entsteht in MainWindow.DayReview.cs -->
+                        <StackPanel x:Name="DayPanel" Spacing="16" Visibility="Collapsed"/>
+
                         <StackPanel x:Name="UsagePanel" Visibility="Collapsed">
-                            <Border local:SoftEdge.Kind="Card" CornerRadius="18" Padding="22" Background="{StaticResource AppCardSurfaceBrush}">
-                                <StackPanel x:Name="HistoryChartsPanel" Spacing="14"><TextBlock x:Name="HistoryCard" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppForegroundBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel>
-                            </Border>
+                            <StackPanel x:Name="HistoryChartsPanel" Spacing="16"><TextBlock x:Name="HistoryCard" Style="{StaticResource WinVoraSectionTitleStyle}" Margin="22,0,0,0" Foreground="{StaticResource AppForegroundBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel>
                         </StackPanel>
 
                         <StackPanel x:Name="SystemPanel"
@@ -1080,8 +1098,7 @@
                         </StackPanel>
 
                         <StackPanel x:Name="PerformancePanel" Spacing="16" Visibility="Collapsed">
-                            <Border CornerRadius="18" Padding="20" local:SoftEdge.Kind="Card"
-                                    Background="{StaticResource AppCardSurfaceBrush}">
+                            <Border Style="{StaticResource WinVoraTileStyle}" Padding="28,24">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -1089,7 +1106,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Spacing="6">
                                         <TextBlock x:Name="PerformanceSummaryText" Text="PC wird analysiert..."
-                                                   FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                   FontFamily="{StaticResource WinVoraDisplayFontFamily}" FontSize="32" FontWeight="Light" TextWrapping="Wrap"/>
                                         <TextBlock x:Name="PerformanceIntroText"
                                                    Text="WinVora prüft wichtige Bereiche und verändert nichts automatisch."
                                                    Foreground="{StaticResource AppMutedForegroundBrush}"
@@ -1129,7 +1146,7 @@
                                     <FontIcon Glyph="&#xE72C;" FontSize="17"/>
                                 </Button>
                             </Grid>
-                            <TextBlock x:Name="ProcessesSummaryText" FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="ProcessesSummaryText" FontSize="13" Margin="22,0,0,0" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
                             <StackPanel x:Name="ProcessesListPanel"/>
                             <TextBlock x:Name="ProcessesNetworkNoteText" FontSize="12"
                                        Foreground="{StaticResource AppFaintForegroundBrush}" TextWrapping="Wrap"/>
@@ -1146,7 +1163,7 @@
                         <StackPanel x:Name="ChangesPanel" Spacing="18" Visibility="Collapsed">
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock x:Name="ChangesComparedAtText" Text="Der erste Vergleichspunkt wird erstellt." FontSize="13" VerticalAlignment="Center"
+                                <TextBlock x:Name="ChangesComparedAtText" Text="Der erste Vergleichspunkt wird erstellt." FontSize="13" VerticalAlignment="Center" Margin="22,0,0,0"
                                            Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
                                 <Border Grid.Column="1" CornerRadius="12" Padding="12,7" Background="{StaticResource AppOverlay18}">
                                     <TextBlock x:Name="ChangesStatusBadge" Text="Wird geprüft" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppAccentBrushLight}"/>
@@ -1158,7 +1175,7 @@
                             <StackPanel x:Name="WeeklyReportPanel" Spacing="12" Margin="0,8,0,0"/>
                             <Grid Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <StackPanel Spacing="4">
+                                <StackPanel Spacing="4" Margin="22,0,0,0">
                                     <TextBlock x:Name="StorageGrowthHeadingText" Text="Speicherfresser" Style="{StaticResource WinVoraSectionTitleStyle}"/>
                                     <TextBlock x:Name="StorageGrowthDescriptionText" Text="Auffälliges Wachstum in Downloads, Desktop und Dokumenten ab 1 GB." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
                                 </StackPanel>

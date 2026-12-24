@@ -44,9 +44,8 @@ namespace WinVora
                 ContentArea.Children.Add(new TextBlock
                 {
                     Text = Localization.T("Updates.PostponedAndIgnoredUpdates"),
-                    FontSize = 17,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Margin = new Thickness(2, 0, 0, 8)
+                    Style = GlassMaterial.Style("WinVoraSectionTitleStyle"),
+                    Margin = new Thickness(UiMetrics.TextInset, 0, 0, 8)
                 });
                 foreach (var deferred in _settings.DeferredUpdates.ToList())
                 {
@@ -294,9 +293,8 @@ namespace WinVora
             ContentArea.Children.Add(new TextBlock
             {
                 Text = Localization.T("Update.IneffectiveTitle"),
-                FontSize = 17,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Margin = new Thickness(2, 20, 0, 8)
+                Style = GlassMaterial.Style("WinVoraSectionTitleStyle"),
+                Margin = new Thickness(UiMetrics.TextInset, 20, 0, 8)
             });
             DateTime windowsStartedUtc = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
             foreach (var (package, entry) in updates)
@@ -336,7 +334,7 @@ namespace WinVora
                     FontSize = 12,
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = (SolidColorBrush)RootGrid.Resources["AppMutedForegroundBrush"],
-                    Margin = new Thickness(4, 12, 4, 0)
+                    Margin = new Thickness(UiMetrics.TextInset, 12, UiMetrics.TextInset, 0)
                 });
         }
 
