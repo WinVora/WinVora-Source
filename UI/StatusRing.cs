@@ -15,6 +15,7 @@ namespace WinVora
 
     // Eine Sonnenfinsternis mit einem Bogen je Prüfung: dunkle Scheibe, heller Rand und
     // dahinter der Lichtkranz, dessen Farbe der Uhrzeit und dessen Weite der Auslastung folgt.
+    // Im hellen Design eine weiße Scheibe mit violettem Rand und weichem Schatten.
     public sealed partial class StatusRing : Grid
     {
         private const double Diameter = 208, Stroke = 5, GapDegrees = 9;
@@ -72,7 +73,7 @@ namespace WinVora
         private void Draw()
         {
             bool dark = ActualTheme != ElementTheme.Light;
-            Color warm = ThemeTones.Warning(dark), light = _alarm ? ThemeTones.Alarm(dark) : CoronaRules.LightAt(_time, dark);
+            Color warm = ThemeTones.Warning(dark), light = _alarm ? ThemeTones.Alarm(dark) : dark ? CoronaRules.LightAt(_time) : ThemeTones.RingShade;
             _corona.Paint(light, dark);
             _corona.Visibility = _disc.Visibility = HighContrast ? Visibility.Collapsed : Visibility.Visible;
             _disc.Fill = new RadialGradientBrush
@@ -109,7 +110,7 @@ namespace WinVora
                             new GradientStop { Offset = 1, Color = ThemeTones.RingLine(light, dark, 0.45) }
                         }
                     };
-                Add(from, sweep * shown, brush, Stroke + 8, 0.2);
+                Add(from, sweep * shown, brush, Stroke + 8, dark ? 0.12 : 0.07);
                 Add(from, sweep * shown, brush, Stroke);
             }
         }

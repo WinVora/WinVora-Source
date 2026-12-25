@@ -64,7 +64,7 @@ namespace WinVora
 
             var values = new Grid { ColumnSpacing = UiMetrics.SpaceSm };
             var numbers = new List<TextBlock>();
-            foreach (var (key, metric) in new[] { ("Stat.Cpu", TelemetryMetric.Cpu), ("Stat.Ram", TelemetryMetric.Ram), ("Stat.Gpu", TelemetryMetric.Gpu) })
+            foreach (string key in new[] { "Stat.Cpu", "Stat.Ram", "Stat.Gpu" })
             {
                 var number = new TextBlock { Text = "–", Style = GlassMaterial.Style("WinVoraNumberStyle"), FontSize = 24, Foreground = foreground };
                 numbers.Add(number);
@@ -76,7 +76,7 @@ namespace WinVora
                         Spacing = 6,
                         Children =
                         {
-                            new TextBlock { Text = Localization.T(key), FontSize = 12, Foreground = new SolidColorBrush(ThemeTones.Curve(metric, _isDarkTheme)) },
+                            new TextBlock { Text = Localization.T(key), FontSize = 12, Foreground = muted },
                             number
                         }
                     }
@@ -184,9 +184,12 @@ namespace WinVora
                 {
                     var telemetry = await HardwareTelemetryService.GetSnapshotAsync(refreshSensors: true, _startupCancellation.Token);
                     if (!ReferenceEquals(_trayPanel, panel)) return;
-                    numbers[0].Text = $"{telemetry.CpuPercent:0}%";
-                    numbers[1].Text = $"{telemetry.RamPercent:0}%";
-                    numbers[2].Text = telemetry.Sensors.GpuLoadPercent is { } gpu ? $"{gpu:0}%" : "–";
+                    double?[] loads = [telemetry.CpuPercent, telemetry.RamPercent, telemetry.Sensors.GpuLoadPercent];
+                    for (int index = 0; index < loads.Length; index++)
+                    {
+                        numbers[index].Text = loads[index] is { } load ? $"{load:0}%" : "–";
+                        numbers[index].Foreground = loads[index] is { } level ? new SolidColorBrush(ThemeTones.Load(level, _isDarkTheme)) : foreground;
+                    }
                     ring.SetLoad(telemetry.CpuPercent);
                 }
                 catch (OperationCanceledException) { }

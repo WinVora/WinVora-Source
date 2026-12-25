@@ -19,7 +19,7 @@ namespace WinVora
             panel.Children.Add(new FontIcon
             {
                 Glyph = glyph, FontSize = 30,
-                Foreground = (SolidColorBrush)resources["AppMutedForegroundBrush"]
+                Foreground = (SolidColorBrush)resources["AppAccentBrushLight"]
             });
             panel.Children.Add(new TextBlock
             {

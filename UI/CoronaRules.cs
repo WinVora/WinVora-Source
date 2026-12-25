@@ -5,30 +5,31 @@ using Windows.UI;
 namespace WinVora
 {
     // Das Licht folgt der Uhr des PCs: morgens kühl, mittags fast weiß, abends
-    // warm und nachts wie Mondlicht. Dazwischen geht es gleitend über.
+    // warm und nachts wie Mondlicht. Dazwischen geht es gleitend über. Im hellen Design
+    // wirken Strahlen wie Schmutz auf Papier, dort liegt nur ein weicher Schatten um den Ring.
     internal static class CoronaRules
     {
-        private static readonly (double Hour, Color Dark, Color Light)[] Hours =
+        private static readonly (double Hour, Color Color)[] Hours =
         [
-            (0, Rgb(0x5C, 0x8E, 0xE6), Rgb(0x8F, 0xB4, 0xEE)),
-            (5, Rgb(0x5C, 0x8E, 0xE6), Rgb(0x8F, 0xB4, 0xEE)),
-            (8, Rgb(0x8C, 0xCF, 0xEE), Rgb(0x8C, 0xCB, 0xEC)),
-            (12.5, Rgb(0xF3, 0xE9, 0xD6), Rgb(0xF4, 0xCF, 0x92)),
-            (15.5, Rgb(0xF6, 0xDD, 0xB8), Rgb(0xF4, 0xC4, 0x86)),
-            (19, Rgb(0xF5, 0x8F, 0x5E), Rgb(0xF5, 0xA2, 0x7C)),
-            (20.5, Rgb(0xE8, 0x93, 0x72), Rgb(0xEE, 0xA6, 0x8C)),
+            (0, Rgb(0x5C, 0x8E, 0xE6)),
+            (5, Rgb(0x5C, 0x8E, 0xE6)),
+            (8, Rgb(0x8C, 0xCF, 0xEE)),
+            (12.5, Rgb(0xF3, 0xE9, 0xD6)),
+            (15.5, Rgb(0xF6, 0xDD, 0xB8)),
+            (19, Rgb(0xF5, 0x8F, 0x5E)),
+            (20.5, Rgb(0xE8, 0x93, 0x72)),
             // Über ein kühles Silber in die Nacht, der direkte Weg ginge durch Violett.
-            (22, Rgb(0xBC, 0xBF, 0xC4), Rgb(0xC6, 0xC9, 0xCE)),
-            (23.5, Rgb(0x5C, 0x8E, 0xE6), Rgb(0x8F, 0xB4, 0xEE)),
-            (24, Rgb(0x5C, 0x8E, 0xE6), Rgb(0x8F, 0xB4, 0xEE))
+            (22, Rgb(0xBC, 0xBF, 0xC4)),
+            (23.5, Rgb(0x5C, 0x8E, 0xE6)),
+            (24, Rgb(0x5C, 0x8E, 0xE6))
         ];
 
-        public static Color LightAt(TimeSpan time, bool dark)
+        public static Color LightAt(TimeSpan time)
         {
             double hour = Math.Clamp(time.TotalHours, 0, 23.999);
             int next = Array.FindIndex(Hours, item => item.Hour > hour);
             var (from, to) = (Hours[next - 1], Hours[next]);
-            return Mix(dark ? from.Dark : from.Light, dark ? to.Dark : to.Light, (hour - from.Hour) / (to.Hour - from.Hour));
+            return Mix(from.Color, to.Color, (hour - from.Hour) / (to.Hour - from.Hour));
         }
 
         public static Color Mix(Color from, Color to, double part)
@@ -61,8 +62,8 @@ namespace WinVora
                 rays[step] = 1 / (1 + Math.Exp(-sum * 1.5));
             }
 
-            double strength = dark ? 0.62 : 0.72;
-            Color core = dark ? Mix(light, Rgb(255, 255, 255), 0.72) : Mix(light, Rgb(255, 255, 255), 0.12);
+            double strength = dark ? 0.36 : 0.20;
+            Color core = dark ? Mix(light, Rgb(255, 255, 255), 0.72) : light;
             var pixels = new byte[size * size * 4];
             Parallel.For(0, size, y =>
             {
@@ -82,9 +83,9 @@ namespace WinVora
                     double turn = (Math.Atan2(dy, dx) / Math.Tau + 1) % 1 * steps, part = turn - Math.Floor(turn);
                     double ray = rays[(int)turn] * (1 - part) + rays[Math.Min(steps, (int)turn + 1)] * part;
                     double outside = Math.Max(0, radius - 1);
-                    double glow = 0.50 * Math.Exp(-outside / 0.07)
-                        + 0.42 * Math.Exp(-outside / (0.10 + 0.52 * ray * ray))
-                        + 0.16 * Math.Exp(-outside / 0.75);
+                    double glow = dark
+                        ? 0.46 * Math.Exp(-outside / 0.07) + 0.42 * Math.Exp(-outside / (0.10 + 0.46 * ray * ray)) + 0.16 * Math.Exp(-outside / 0.75)
+                        : 0.35 * Math.Exp(-outside / 0.10) + 0.65 * Math.Exp(-outside / 0.34);
                     if (radius < 1) glow *= (radius - 0.8) / 0.2;
                     double edge = Math.Clamp((Reach - radius) / 0.95, 0, 1);
                     double a = Math.Min(1, glow * strength) * edge * edge * (3 - 2 * edge);

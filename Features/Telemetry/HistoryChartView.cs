@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
+using System.Linq;
 using Windows.Foundation;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
@@ -22,7 +23,7 @@ namespace WinVora
         private readonly Path _area;
         private readonly Path _grid;
         private TelemetrySeries? _series;
-        private TelemetryMetric _metric;
+        private bool _isLoad;
         private double _scaleBottom, _scaleTop = 100;
 
         public Border Root { get; }
@@ -79,15 +80,18 @@ namespace WinVora
 
         private void Paint()
         {
-            var brush = new SolidColorBrush(ThemeTones.Curve(_metric, Root.ActualTheme != ElementTheme.Light));
+            bool dark = Root.ActualTheme != ElementTheme.Light;
+            var points = _series?.Segments.SelectMany(segment => segment).ToList();
+            // Die Temperatur ist keine Auslastung und bleibt in der Akzentfarbe.
+            Brush brush = _isLoad && points is { Count: > 0 } ? Sparkline.LoadBrush(points, dark, 0xFF) : new SolidColorBrush(ThemeTones.AccentText(dark));
             _line.Stroke = brush;
             _area.Fill = brush;
         }
 
-        public void Update(string title, TelemetryMetric metric, TelemetrySeries series, string unit, double scaleBottom, double scaleTop, string emptyText)
+        public void Update(string title, bool isLoad, TelemetrySeries series, string unit, double scaleBottom, double scaleTop, string emptyText)
         {
             _series = series;
-            _metric = metric;
+            _isLoad = isLoad;
             Paint();
             _scaleBottom = scaleBottom;
             _scaleTop = scaleTop;

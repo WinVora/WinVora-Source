@@ -23,7 +23,7 @@ namespace WinVora
             {
                 Glyph = glyph,
                 FontSize = 17,
-                Foreground = (SolidColorBrush)resources["AppMutedForegroundBrush"]
+                Foreground = (SolidColorBrush)resources["AppAccentBrushLight"]
             });
             var text = new TextBlock
             {

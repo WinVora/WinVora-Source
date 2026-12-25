@@ -12,6 +12,16 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Neu: CPU, RAM und GPU zeigen ihre Auslastung in Farbe: grün bei wenig, gelb bei mittel und rot ab etwa 90 %\n" +
+                "• Verbesserungen: In großen Fenstern steht in der Seitenleiste der Name neben jedem Symbol, in kleinen bleiben nur die Symbole\n" +
+                "• Verbesserungen: Symbole und die ausgewählte Seite sind wieder violett\n" +
+                "• Verbesserungen: Der Ring auf der Übersicht leuchtet dezenter, im hellen Design ist er violett mit weichem Schatten",
+                "• New: CPU, RAM and GPU show their load in color: green when low, yellow when medium and red from about 90%\n" +
+                "• Improvements: In large windows the sidebar shows the name next to each icon, in small ones only the icons\n" +
+                "• Improvements: Icons and the selected page are violet again\n" +
+                "• Improvements: The ring on the overview glows more subtly, in the light design it is violet with a soft shadow"),
+            new(
+                "Version 0.8.7-beta.6",
                 "• Neu: Neues Aussehen mit gläsernen Kacheln auf Schwarz, feinerer Schrift und weichen Bewegungen auf allen Seiten\n" +
                 "• Neu: Das Licht der Übersicht lebt mit dem PC: morgens kühl, abends warm, und es strahlt stärker, wenn der PC arbeitet\n" +
                 "• Neu: WinVora begrüßt dich passend zur Uhrzeit und mit deinem Namen\n" +

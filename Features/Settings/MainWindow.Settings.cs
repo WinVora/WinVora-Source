@@ -379,7 +379,7 @@ namespace WinVora
                         Spacing = 9,
                         Children =
                         {
-                            new FontIcon { Glyph = category.Glyph, FontSize = 14 },
+                            new FontIcon { Glyph = category.Glyph, FontSize = 14, Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"] },
                             new TextBlock { Text = category.Label, FontSize = 13 }
                         }
                     }

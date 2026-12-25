@@ -31,8 +31,8 @@
                                 <GradientStop Offset="1" Color="#14FFFFFF"/>
                             </LinearGradientBrush>
                             <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Offset="0" Color="#3CFFFFFF"/>
-                                <GradientStop Offset="1" Color="#22FFFFFF"/>
+                                <GradientStop Offset="0" Color="#668B7CF6"/>
+                                <GradientStop Offset="1" Color="#3D6C5CE7"/>
                             </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
                             <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">
@@ -78,8 +78,8 @@
                                 <GradientStop Offset="1" Color="#18000000"/>
                             </LinearGradientBrush>
                             <LinearGradientBrush x:Key="WinVoraGlassPillBrush" StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Offset="0" Color="#1C000000"/>
-                                <GradientStop Offset="1" Color="#12000000"/>
+                                <GradientStop Offset="0" Color="#386C5CE7"/>
+                                <GradientStop Offset="1" Color="#246C5CE7"/>
                             </LinearGradientBrush>
                             <SolidColorBrush x:Key="WinVoraGlassStatusBrush" Color="#1AA096F0"/>
                             <LinearGradientBrush x:Key="WinVoraScrollFadeBrush" StartPoint="0,0" EndPoint="0,1">

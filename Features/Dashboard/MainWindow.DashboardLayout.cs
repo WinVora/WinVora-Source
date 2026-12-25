@@ -135,11 +135,11 @@ namespace WinVora
             // Nebeneinander ist die erste Kachel die große, und hohe Fenster geben den Kurven mehr Platz.
             if (DashboardStatusGrid.ColumnDefinitions.Count > 2)
                 DashboardStatusGrid.ColumnDefinitions[0].Width = new GridLength(1.7, GridUnitType.Star);
-            double spareHeight = contentWidth >= 1060 ? Math.Clamp(RootGrid.ActualHeight - 760, 0, 220) : 0;
+            double spareHeight = contentWidth >= 1000 ? Math.Clamp(RootGrid.ActualHeight - 760, 0, 220) : 0;
             foreach (Border card in new[] { StatCardCpu, StatCardRam, StatCardGpu }) card.MinHeight = 200 + spareHeight;
 
             // Breit steht die Liste neben dem Ergebnis, sonst darunter.
-            bool hasList = primary.Any(item => !Hidden(item.Key)), beside = hasList && contentWidth >= 1060;
+            bool hasList = primary.Any(item => !Hidden(item.Key)), beside = hasList && contentWidth >= 1000;
             bool narrow = contentWidth < 720;
             Grid.SetColumnSpan(DashDayCard, narrow ? 2 : 1);
             Grid.SetColumnSpan(DashChangesCard, narrow ? 2 : 1);
@@ -157,7 +157,7 @@ namespace WinVora
             DashRingCard.Padding = narrow ? new Thickness(16, 20, 44, 20) : new Thickness(44, 38, beside ? 44 : 72, 38);
             DashHeadline.Margin = new Thickness(narrow ? 18 : 22, 0, 16, 0);
             DashRingBox.Width = DashRingBox.Height = narrow ? 112 : beside ? 184 : 160;
-            DashOverallBadgeText.FontSize = narrow ? 28 : beside ? 48 : 44;
+            DashOverallBadgeText.FontSize = narrow ? 28 : beside && contentWidth >= 1100 ? 48 : 44;
         }
 
         private void RunUpDashboardValues()

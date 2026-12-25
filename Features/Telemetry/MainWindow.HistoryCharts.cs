@@ -111,7 +111,7 @@ namespace WinVora
             void Load(int index, string title, TelemetryMetric metric)
             {
                 TelemetrySeries series = Series(metric);
-                _historyCharts[index].Update(title, metric, series, "%", 0, TelemetryHistory.GetLoadScale(series.Maximum), waiting);
+                _historyCharts[index].Update(title, isLoad: true, series, "%", 0, TelemetryHistory.GetLoadScale(series.Maximum), waiting);
             }
             Load(0, Localization.T("Stat.Cpu"), TelemetryMetric.Cpu);
             Load(1, Localization.T("Stat.Ram"), TelemetryMetric.Ram);
@@ -125,7 +125,7 @@ namespace WinVora
                 temperature = Series(TelemetryMetric.GpuTemperature);
                 title = Localization.T(temperature.Average == null ? "Chart.Temperature" : "Chart.GpuTemperature");
             }
-            _historyCharts[3].Update(title, TelemetryMetric.GpuTemperature, temperature, "°C", 20, 100, Localization.T("Chart.NoTemperature"));
+            _historyCharts[3].Update(title, isLoad: false, temperature, "°C", 20, 100, Localization.T("Chart.NoTemperature"));
         }
     }
 }

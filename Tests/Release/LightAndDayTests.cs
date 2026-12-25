@@ -36,17 +36,15 @@ public sealed class LightAndDayTests
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void DaylightIsCoolInTheMorningWarmInTheEveningAndNeverJumps(bool dark)
+    public void DaylightIsCoolInTheMorningWarmInTheEveningAndNeverJumps()
     {
-        Color morning = CoronaRules.LightAt(TimeSpan.FromHours(8), dark), evening = CoronaRules.LightAt(TimeSpan.FromHours(19), dark);
+        Color morning = CoronaRules.LightAt(TimeSpan.FromHours(8)), evening = CoronaRules.LightAt(TimeSpan.FromHours(19));
         Assert.IsTrue(morning.B > morning.R);
         Assert.IsTrue(evening.R > evening.B);
-        Color last = CoronaRules.LightAt(TimeSpan.Zero, dark);
+        Color last = CoronaRules.LightAt(TimeSpan.Zero);
         for (int minute = 0; minute <= 24 * 60; minute += 10)
         {
-            Color now = CoronaRules.LightAt(TimeSpan.FromMinutes(minute), dark);
+            Color now = CoronaRules.LightAt(TimeSpan.FromMinutes(minute));
             Assert.IsTrue(Math.Abs(now.R - last.R) + Math.Abs(now.G - last.G) + Math.Abs(now.B - last.B) < 40, $"Sprung um {minute} min");
             // Nicht violett: Grün liegt nie deutlich unter Rot und Blau zugleich.
             Assert.IsTrue(now.G >= Math.Min(now.R, now.B) - 2, $"Violett um {minute} min: {now}");
@@ -60,14 +58,14 @@ public sealed class LightAndDayTests
     public void CoronaFadesOutBeforeItsEdgeAndKeepsTheDiscClear(bool dark)
     {
         const int size = 360;
-        byte[] pixels = CoronaRules.Render(size, CoronaRules.LightAt(TimeSpan.FromHours(12), dark), dark, seed: 5);
+        byte[] pixels = CoronaRules.Render(size, CoronaRules.LightAt(TimeSpan.FromHours(12)), dark, seed: 5);
         int Alpha(int x, int y) => pixels[(y * size + x) * 4 + 3];
         Assert.AreEqual(0, Alpha(size / 2, size / 2));
         for (int index = 0; index < size; index++)
             foreach (int alpha in new[] { Alpha(index, 0), Alpha(0, index), Alpha(index, size - 1), Alpha(size - 1, index) })
                 Assert.IsTrue(alpha <= 1);
         int rim = (int)(size / 2 * (1 + 1.02 / CoronaRules.Reach));
-        Assert.IsTrue(Alpha(rim, size / 2) > 90, $"Rand {Alpha(rim, size / 2)}");
+        Assert.IsTrue(Alpha(rim, size / 2) > (dark ? 50 : 25), $"Rand {Alpha(rim, size / 2)}");
         for (int offset = 0; offset < pixels.Length; offset += 4)
             Assert.IsTrue(pixels[offset] <= pixels[offset + 3] && pixels[offset + 1] <= pixels[offset + 3] && pixels[offset + 2] <= pixels[offset + 3]);
     }

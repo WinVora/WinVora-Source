@@ -135,7 +135,7 @@ namespace WinVora
             {
                 PerformanceFindingSeverity.Critical => "AppErrorBrush",
                 PerformanceFindingSeverity.Warning => "AppWarningBrush",
-                _ => "AppMutedForegroundBrush"
+                _ => "AppAccentBrushLight"
             };
             var color = (SolidColorBrush)RootGrid.Resources[brushKey];
             var card = new Border

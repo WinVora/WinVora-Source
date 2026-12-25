@@ -20,8 +20,6 @@ namespace WinVora
         private IReadOnlyList<TelemetryPoint> _points = [];
         private double _top = 100;
 
-        public TelemetryMetric Metric { get; set; }
-
         public Sparkline()
         {
             IsHitTestVisible = false;
@@ -37,24 +35,45 @@ namespace WinVora
         {
             _points = series.Segments.SelectMany(segment => segment).ToList();
             _top = TelemetryHistory.GetLoadScale(series.Maximum);
+            Paint();
             Draw();
         }
 
+        // Jede Stelle der Kurve trägt die Farbe ihres Werts, die Fläche die des letzten.
         private void Paint()
         {
-            Color color = ThemeTones.Curve(Metric, ActualTheme != ElementTheme.Light);
-            Color At(byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
+            if (_points.Count == 0) return;
+            bool dark = ActualTheme != ElementTheme.Light;
+            Color now = ThemeTones.Load(_points[^1].Value, dark);
             _area.Fill = new LinearGradientBrush
             {
                 StartPoint = new Point(0, 0), EndPoint = new Point(0, 1),
-                GradientStops = { new GradientStop { Offset = 0, Color = At(0x3C) }, new GradientStop { Offset = 1, Color = At(0) } }
+                GradientStops = { new GradientStop { Offset = 0, Color = Faded(now, 0x40) }, new GradientStop { Offset = 1, Color = Faded(now, 0) } }
             };
-            _line.Stroke = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0), EndPoint = new Point(1, 0),
-                GradientStops = { new GradientStop { Offset = 0, Color = At(0x30) }, new GradientStop { Offset = 1, Color = At(0xFF) } }
-            };
+            _line.Stroke = LoadBrush(_points, dark, 0x40);
         }
+
+        // Waagerechter Verlauf über alle Messwerte, links mit der angegebenen Deckkraft.
+        internal static LinearGradientBrush LoadBrush(IReadOnlyList<TelemetryPoint> points, bool dark, byte startAlpha)
+        {
+            var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            double first = points[0].X, span = Math.Max(1e-6, points[^1].X - first);
+            int step = Math.Max(1, points.Count / 40);
+            for (int index = 0; index < points.Count; index += step) Add(points[index]);
+            Add(points[^1]);
+            return brush;
+
+            void Add(TelemetryPoint point)
+            {
+                double part = points.Count == 1 ? 1 : (point.X - first) / span;
+                brush.GradientStops.Add(new GradientStop
+                {
+                    Offset = part, Color = Faded(ThemeTones.Load(point.Value, dark), (byte)(startAlpha + (255 - startAlpha) * part))
+                });
+            }
+        }
+
+        private static Color Faded(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 
         private void Draw()
         {

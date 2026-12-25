@@ -95,6 +95,8 @@ namespace WinVora
                 button.MinHeight = compact ? 31 : 38;
             }
 
+            ApplySidebarWidth(windowSize.Width, textScale);
+
             _narrowLayoutState = _narrowLayoutState switch
             {
                 // Die Aktionsleiste benötigt zusammen mit der breiten Sidebar
@@ -146,15 +148,40 @@ namespace WinVora
             // ausgeblendet. Pfeile oben und unten zeigen, dass es weitergeht.
             DispatcherQueue.TryEnqueue(UpdateSidebarScrollHints);
 
-            // Die Leiste zeigt nur Symbole, die Namen stehen in den Tooltips.
-            foreach (NavEntry entry in _navEntries)
-                ToolTipService.SetToolTip(entry.Button, entry.Label.Text);
-            ToolTipService.SetToolTip(NavContactButton, LblNavContact.Text);
-            ToolTipService.SetToolTip(NavKofiButton, LblNavKofi.Text);
-            ToolTipService.SetToolTip(NavSettingsButton, LblNavSettings.Text);
-            ToolTipService.SetToolTip(NavSearchButton, $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})");
-            ToolTipService.SetToolTip(NavChangelogButton, $"{NavVersionText.Text}\n{LblNavChangelogHint.Text}");
+            // Steht der Name schon neben dem Symbol, wäre ein Hinweis mit demselben Wort überflüssig.
+            void Tip(Button button, string text) => ToolTipService.SetToolTip(button, _wideSidebar == true ? null : text);
+            foreach (NavEntry entry in _navEntries) Tip(entry.Button, entry.Label.Text);
+            Tip(NavContactButton, LblNavContact.Text);
+            Tip(NavKofiButton, LblNavKofi.Text);
+            Tip(NavSettingsButton, LblNavSettings.Text);
+            Tip(NavSearchButton, $"{LblNavSearch.Text} ({LblNavSearchShortcut.Text})");
+            Tip(NavChangelogButton, $"{NavVersionText.Text}\n{Localization.T("Nav.ChangelogHint")}");
             ApplyDashboardCustomizationLayout();
+        }
+
+        private bool? _wideSidebar;
+
+        // Im großen Fenster steht der Name neben jedem Symbol, im kleinen bleiben nur die Symbole.
+        private void ApplySidebarWidth(double windowWidth, double textScale)
+        {
+            // Der Abstand zwischen beiden Grenzen verhindert ein Flackern beim Ziehen am Fensterrand.
+            bool wide = SidebarRules.IsWide(windowWidth, _wideSidebar);
+            SidebarColumn.Width = new GridLength(wide ? SidebarRules.Wide * textScale : SidebarRules.Narrow);
+            if (wide == _wideSidebar) return;
+            _wideSidebar = wide;
+
+            Visibility names = wide ? Visibility.Visible : Visibility.Collapsed;
+            foreach (FrameworkElement name in _navEntries.Select(entry => (FrameworkElement)entry.Label)
+                         .Concat([LblNavSearch, LblNavSearchShortcut, LblNavSettings, NavChangelogTexts, LblNavContact, LblNavKofi]))
+                name.Visibility = names;
+            NavSearchContent.ColumnSpacing = wide ? 12 : 0;
+            foreach (Button button in _navEntries.Select(entry => entry.Button)
+                         .Concat([NavSearchButton, NavSettingsButton, NavChangelogButton, NavContactButton, NavKofiButton]))
+            {
+                button.HorizontalContentAlignment = !wide ? HorizontalAlignment.Center
+                    : button == NavSearchButton ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+                button.Padding = wide ? new Thickness(12, 0, 12, 0) : new Thickness(0, 0, 3, 0);
+            }
         }
 
         private void NormalizeCardMetrics()

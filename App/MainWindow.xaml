@@ -52,6 +52,12 @@
             <SolidColorBrush x:Key="AppDangerSurfaceBrush" Color="#3A2328"/>
             <SolidColorBrush x:Key="AppSelectionEmptyBrush" Color="#454545"/>
 
+            <!-- Symbole tragen die violette Note. Pfeile, Warnungen und Symbole auf
+                 farbigen Knöpfen setzen ihre Farbe selbst. -->
+            <Style TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{StaticResource AppAccentBrushLight}"/>
+            </Style>
+
             <!-- Ein gemeinsamer Stil für alle Einträge der Seitenleiste. Der
                  linke Rand ist immer reserviert, damit die Markierung der
                  aktiven Seite den Inhalt nicht verschiebt. -->
@@ -133,13 +139,13 @@
                     <StackPanel x:Name="SidebarNavigationPanel" Spacing="2">
                         <Button x:Name="NavSearchButton" Click="NavSearchButton_Click" Style="{StaticResource WinVoraNavButtonStyle}"
                                 Background="{ThemeResource WinVoraGlassCapsuleBrush}" CornerRadius="22" Margin="0,0,0,8">
-                            <Grid x:Name="NavSearchContent">
+                            <Grid x:Name="NavSearchContent" ColumnSpacing="0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE721;" FontSize="15" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                <FontIcon Glyph="&#xE721;" FontSize="15"/>
                                 <TextBlock Grid.Column="1" x:Name="LblNavSearch" Visibility="Collapsed" Text="Suchen" FontWeight="Normal" VerticalAlignment="Center"
                                            Foreground="{StaticResource AppMutedForegroundBrush}"/>
                                 <TextBlock Grid.Column="2" x:Name="LblNavSearchShortcut" Visibility="Collapsed" Text="Strg+K" FontSize="12" FontWeight="Normal" VerticalAlignment="Center"
@@ -237,12 +243,9 @@
                     <Button x:Name="NavChangelogButton" Click="ChangelogButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <FontIcon x:Name="NavChangelogIcon" Glyph="&#xE789;" FontSize="17"/>
-                            <StackPanel Visibility="Collapsed">
-                                <TextBlock x:Name="NavVersionText"/>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock x:Name="LblNavChangelogHint" Text="Changelog anzeigen" FontSize="12" FontWeight="Normal"
-                                               Foreground="{StaticResource AppMutedForegroundBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                            <StackPanel x:Name="NavChangelogTexts" Visibility="Collapsed">
+                                <TextBlock Text="Changelog"/>
+                                <TextBlock x:Name="NavVersionText" FontSize="12" FontWeight="Normal" Foreground="{StaticResource AppMutedForegroundBrush}"/>
                             </StackPanel>
                         </StackPanel>
                     </Button>
@@ -262,7 +265,7 @@
                         </Button>
 
                         <Button Grid.Row="1" Grid.ColumnSpan="2" x:Name="NavKofiButton" Click="KofiButton_Click" Style="{StaticResource WinVoraNavButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEB51;" FontSize="17"/><TextBlock x:Name="LblNavKofi" Visibility="Collapsed" Text="Ko-fi" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xEB51;" FontSize="17"/><TextBlock x:Name="LblNavKofi" Visibility="Collapsed" Text="Ko-fi" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -695,7 +698,7 @@
                                         <Border x:Name="StatCardUpdates" CornerRadius="12" Padding="12,11" Background="Transparent">
                                             <Grid ColumnSpacing="14">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <FontIcon Glyph="&#xE896;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <FontIcon Glyph="&#xE896;" FontSize="17"/>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock x:Name="LblStatUpdates" Text="Updates" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock x:Name="LblStatUpdatesSub" Text="Programme mit Update" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
@@ -707,7 +710,7 @@
                                         <Border x:Name="StatCardSecurity" CornerRadius="12" Padding="12,11" Background="Transparent">
                                             <Grid ColumnSpacing="14">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <FontIcon Glyph="&#xEA18;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <FontIcon Glyph="&#xEA18;" FontSize="17"/>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock x:Name="LblStatSecurity" Text="Sicherheit" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock x:Name="LblStatSecuritySub" Text="Defender / Firewall" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
@@ -719,7 +722,7 @@
                                         <Border x:Name="DashCardDisk" CornerRadius="12" Padding="12,11" Background="Transparent">
                                             <Grid ColumnSpacing="14">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <FontIcon Glyph="&#xEDA2;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                                <FontIcon Glyph="&#xEDA2;" FontSize="17"/>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock x:Name="LblDashDisk" Text="Speicherplatz" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock x:Name="DashDiskUsedText" Text="" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AppFaintForegroundBrush}"/>
@@ -746,7 +749,7 @@
                                             </StackPanel>
                                             <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </Grid>
-                                        <local:Sparkline Grid.Row="1" x:Name="HealthCpuSpark" Metric="Cpu"/>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthCpuSpark"/>
                                     </Grid>
                                 </Border>
                                 <Border x:Name="StatCardRam" Style="{StaticResource WinVoraTileStyle}" Padding="0">
@@ -761,7 +764,7 @@
                                             </StackPanel>
                                             <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </Grid>
-                                        <local:Sparkline Grid.Row="1" x:Name="HealthRamSpark" Metric="Ram"/>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthRamSpark"/>
                                     </Grid>
                                 </Border>
                                 <Border x:Name="StatCardGpu" Style="{StaticResource WinVoraTileStyle}" Padding="0">
@@ -776,7 +779,7 @@
                                             </StackPanel>
                                             <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                         </Grid>
-                                        <local:Sparkline Grid.Row="1" x:Name="HealthGpuSpark" Metric="Gpu"/>
+                                        <local:Sparkline Grid.Row="1" x:Name="HealthGpuSpark"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -787,7 +790,7 @@
                                 <Border x:Name="DashDayCard" Style="{StaticResource WinVoraTileStyle}" Padding="22,16">
                                     <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="&#xE706;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                        <FontIcon Glyph="&#xE706;" FontSize="17"/>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock x:Name="LblDashDay" Text="Dein Tag" FontSize="14"/>
                                             <TextBlock x:Name="DashDayText" Text="" FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
@@ -798,7 +801,7 @@
                                 <Border x:Name="DashChangesCard" Style="{StaticResource WinVoraTileStyle}" Padding="22,16">
                                     <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="&#xE9D2;" FontSize="17" Foreground="{StaticResource AppMutedForegroundBrush}"/>
+                                        <FontIcon Glyph="&#xE9D2;" FontSize="17"/>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock x:Name="DashChangesTitleText" Text="Seit der letzten Prüfung" FontSize="14"/>
                                             <TextBlock x:Name="DashChangesText" Text="Vergleich wird vorbereitet..." FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>

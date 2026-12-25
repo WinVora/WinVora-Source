@@ -112,6 +112,16 @@ namespace WinVora
                 lock (CacheLock) sensors = _cached?.Sensors.Clone();
             }
             sensors ??= new HardwareReadings();
+#if WINVORA_UPDATE_TEST
+            // Auslastung „CPU,RAM,GPU“ für Prüfbilder, ohne den PC wirklich zu belasten.
+            // Die Werte steigen an, damit die Kurve alle Farben zeigt.
+            if (Environment.GetEnvironmentVariable("WINVORA_TEST_LOAD")?.Split(',') is { Length: 3 } loads)
+            {
+                double part = Math.Min(1, (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds / 16);
+                double At(int index) => Math.Round(int.Parse(loads[index]) * (0.35 + 0.65 * part));
+                (cpu, ram, sensors.GpuLoadPercent) = (At(0), At(1), At(2));
+            }
+#endif
             cancellationToken.ThrowIfCancellationRequested();
 
             var snapshot = new HardwareTelemetrySnapshot(

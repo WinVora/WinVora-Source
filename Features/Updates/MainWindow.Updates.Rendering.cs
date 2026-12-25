@@ -318,7 +318,7 @@ namespace WinVora
                     Header = package.Name,
                     Description = Localization.F(waiting ? "Update.WaitingDescription" : "Update.IneffectiveDescription",
                         package.Version, package.Available, entry!.RecordedUtc.ToLocalTime().ToString("g")),
-                    HeaderIcon = new FontIcon { Glyph = waiting ? "\uE777" : "\uE7BA" },
+                    HeaderIcon = new FontIcon { Glyph = waiting ? "\uE777" : "\uE7BA", Foreground = (SolidColorBrush)RootGrid.Resources["AppWarningBrush"] },
                     Content = actions
                 });
             }

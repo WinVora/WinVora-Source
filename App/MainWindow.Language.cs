@@ -42,7 +42,6 @@ namespace WinVora
             ApplyToolbarDescriptions();
             string pageHint = GetPageHint(_currentPageKey);
             if (pageHint.Length > 0) PageSubtitle.Text = pageHint;
-            LblNavChangelogHint.Text = Localization.T("Nav.ChangelogHint");
             StartupStatusText.Text = Localization.T("Common.Loading");
             PerformanceIntroText.Text = Localization.T("Performance.Intro");
             PerformanceRefreshButton.Content = Localization.T("Performance.Analyze");

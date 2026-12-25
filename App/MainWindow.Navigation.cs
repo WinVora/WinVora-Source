@@ -156,7 +156,7 @@ namespace WinVora
             AutomationProperties.SetName(NavContactButton, LblNavContact.Text);
             AutomationProperties.SetName(NavKofiButton, Localization.T("Nav.Kofi"));
             AutomationProperties.SetName(NavSearchButton, $"{LblNavSearch.Text}, {LblNavSearchShortcut.Text}");
-            AutomationProperties.SetName(NavChangelogButton, $"{NavVersionText.Text}, {LblNavChangelogHint.Text}");
+            AutomationProperties.SetName(NavChangelogButton, $"{NavVersionText.Text}, {Localization.T("Nav.ChangelogHint")}");
             AutomationProperties.SetName(NavSettingsButton, UpdateAvailableBadge.Visibility == Visibility.Visible
                 ? Localization.F("Nav.UpdateAvailable", LblNavSettings.Text)
                 : LblNavSettings.Text);

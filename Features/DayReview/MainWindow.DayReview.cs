@@ -182,9 +182,9 @@ namespace WinVora
             DayPanel.Children.Add(new Border { Style = GlassMaterial.Style("WinVoraTileStyle"), Child = hero });
 
             var columns = new Grid { ColumnSpacing = UiMetrics.SpaceLg, RowSpacing = UiMetrics.SpaceLg };
-            columns.Children.Add(CreateDayTile("Day.Cpu", TelemetryMetric.Cpu, summary.ByCpu, program => program.CpuShare,
+            columns.Children.Add(CreateDayTile("Day.Cpu", summary.ByCpu, program => program.CpuShare,
                 program => Localization.F("Day.Percent", program.CpuShare)));
-            columns.Children.Add(CreateDayTile("Day.Ram", TelemetryMetric.Ram, summary.ByRam, program => program.AverageRamMb,
+            columns.Children.Add(CreateDayTile("Day.Ram", summary.ByRam, program => program.AverageRamMb,
                 program => $"Ø {FormatMegabytes(program.AverageRamMb)}"));
             columns.SizeChanged += (_, args) => Arrange(args.NewSize.Width);
             Arrange(DayPanel.ActualWidth);
@@ -208,7 +208,7 @@ namespace WinVora
             }
         }
 
-        private Border CreateDayTile(string titleKey, TelemetryMetric metric, IReadOnlyList<ProgramShare> programs,
+        private Border CreateDayTile(string titleKey, IReadOnlyList<ProgramShare> programs,
             Func<ProgramShare, double> value, Func<ProgramShare, string> text)
         {
             var foreground = (SolidColorBrush)RootGrid.Resources["AppForegroundBrush"];
@@ -230,7 +230,7 @@ namespace WinVora
                 var bar = new ProgressBar
                 {
                     Maximum = top, Value = value(program), MinHeight = 4, CornerRadius = new CornerRadius(2),
-                    Foreground = new SolidColorBrush(ThemeTones.Curve(metric, _isDarkTheme)), Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
+                    Foreground = (SolidColorBrush)RootGrid.Resources["AppAccentBrushLight"], Background = (SolidColorBrush)RootGrid.Resources["AppOverlay18"]
                 };
                 AutomationProperties.SetAccessibilityView(bar, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
                 Grid.SetRow(bar, 1);
