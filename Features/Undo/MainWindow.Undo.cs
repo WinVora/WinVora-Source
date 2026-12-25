@@ -279,6 +279,12 @@ namespace WinVora
                 case nameof(AppSettings.MeasureDayUsage):
                     RefreshDayMeasuring();
                     break;
+                case nameof(AppSettings.WarnAboutProblems):
+                    ApplyAlerts();
+                    break;
+                case nameof(AppSettings.WatchInternet):
+                    ApplyOutageWatch();
+                    break;
                 case nameof(AppSettings.ShowTrayIcon):
                 case nameof(AppSettings.KeepRunningInTray):
                     ApplyTraySettings();

@@ -41,7 +41,7 @@ namespace WinVora
                 new(NavCleanerButton, LblNavFiles, "Nav.Files", "Storage", "DiskUsage", "Duplicates"),
                 new(NavPerformanceButton, LblNavPerformance, "Nav.Performance", "Performance"),
                 new(NavProcessesButton, LblNavProcesses, "Nav.Usage", "Processes", "Usage", "Day"),
-                new(NavSystemButton, LblNavSystem, "Nav.System", "System"),
+                new(NavSystemButton, LblNavSystem, "Nav.System", "System", "Internet", "Privacy"),
                 new(NavHistoryButton, LblNavHistory, "Nav.History", "History", "Undo", "Changes")
             ];
 
@@ -60,7 +60,9 @@ namespace WinVora
                 ["Usage"] = new(UsagePanel, Sync(UpdateHistoryCharts), "PageHint.Usage", "Tab.Usage"),
                 ["Day"] = new(DayPanel, RenderDayReviewAsync, "PageHint.Day", "Tab.Day"),
                 ["System"] = new(SystemPanel, () => LoadSystemSnapshotIfNeededAsync(
-                    Localization.T("Common.Loading"), Localization.T("System.LoadError")), Actions: SystemActionBar, Focus: RefreshSystemInfoButton),
+                    Localization.T("Common.Loading"), Localization.T("System.LoadError")), "", "Nav.System", SystemActionBar, RefreshSystemInfoButton),
+                ["Internet"] = new(_internetPanel, RenderInternetAsync, "PageHint.Internet", "Tab.Internet"),
+                ["Privacy"] = new(_privacyPanel, RenderPrivacyAsync, "PageHint.Privacy", "Tab.Privacy"),
                 ["History"] = new(HistoryPanel, Sync(RenderHistoryPage), "", "Tab.Activity", Focus: HistorySearchBox),
                 ["Undo"] = new(UndoPanel, RenderUndoPageAsync, "PageHint.Undo", "Nav.Undo"),
                 ["Changes"] = new(ChangesPanel, Sync(RenderPcChanges), "PageHint.Changes", "Nav.Changes")

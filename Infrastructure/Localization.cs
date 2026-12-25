@@ -162,7 +162,7 @@ namespace WinVora
                 .Concat(GetLeftoverStrings()).Concat(GetNetworkStrings()).Concat(GetIntroductionStrings()).Concat(GetUndoStrings())
          .Concat(GetAppTexts()).Concat(GetCommonTexts()).Concat(GetChangelogTexts()).Concat(GetCommandsTexts())
          .Concat(GetDiagnosticsTexts()).Concat(GetHistoryTexts()).Concat(GetPcChangesTexts()).Concat(GetRestorePointTexts())
-         .Concat(GetSettingsTexts()).Concat(GetStorageTexts()).Concat(GetSystemInfoTexts()).Concat(GetUninstallTexts())
+         .Concat(GetSettingsTexts()).Concat(GetStorageTexts()).Concat(GetSystemInfoTexts()).Concat(GetUninstallTexts()).Concat(GetFeatureTexts())
 
          .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
 

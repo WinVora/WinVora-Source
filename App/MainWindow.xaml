@@ -809,6 +809,17 @@
                                         <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
                                     </Grid>
                                 </Border>
+                                <Border x:Name="DashBootCard" Style="{StaticResource WinVoraTileStyle}" Padding="22,16">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7E8;" FontSize="17"/>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="LblDashBoot" Text="Startzeit" FontSize="14"/>
+                                            <TextBlock x:Name="DashBootText" Text="" FontSize="13" Foreground="{StaticResource AppMutedForegroundBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" Foreground="{StaticResource AppFaintForegroundBrush}"/>
+                                    </Grid>
+                                </Border>
                             </Grid>
                         </StackPanel>
 
@@ -1036,7 +1047,6 @@
 
                             <Expander x:Name="NetworkExpander" Header="Netzwerk" IsExpanded="False">
                                 <StackPanel HorizontalAlignment="Stretch" Spacing="12">
-                                    <StackPanel x:Name="NetworkCheckHost"/>
                                     <controls:SettingsCard x:Name="SysCardNetwork" Header="Aktive Netzwerkadapter" CornerRadius="18" HorizontalAlignment="Stretch" MinHeight="140" Padding="22">
                                         <StackPanel x:Name="SysNetworkPanel" Spacing="12" HorizontalAlignment="Stretch"/>
                                     </controls:SettingsCard>

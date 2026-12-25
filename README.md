@@ -4,7 +4,7 @@ WinVora combines program updates, system information, file cleanup, startup mana
 
 > Looking for the installer? Visit [**WinVora Releases**](https://github.com/WinVora/WinVora-Releases/releases/latest).
 
-## Version 0.8.7-beta.7
+## Version 0.8.7-beta.8
 
 > This is a preview release. Stable users remain on 0.8.6 unless they explicitly select the Beta update channel in WinVora settings.
 
@@ -25,6 +25,11 @@ WinVora combines program updates, system information, file cleanup, startup mana
 - Disk usage overview for drives and folders, including the largest files
 - Leftover search after uninstalling, with confirmation and Recycle Bin
 - Network check for PC, router, DNS, and internet
+- Internet page with a speed test (Measurement Lab), an optional dropout history, and the data used by each program
+- Startup time on the overview: how long the PC takes, whether it is getting slower, and which programs keep it busy
+- “Why is my PC slow?” (experimental): one click, one cause, one fix
+- Warnings about heat, constant load, and a full Windows drive, silent during full-screen games
+- Privacy page: which programs last used the camera, microphone, and location
 - Duplicate file finder, restore points, and PC transfer with a program list
 - Optional notification area mode and weekly automation, both off by default
 - Searchable and filterable activity history
@@ -35,7 +40,7 @@ WinVora combines program updates, system information, file cleanup, startup mana
 ### Installation
 
 1. Open the [latest WinVora release](https://github.com/WinVora/WinVora-Releases/releases/latest).
-2. Download `WinVora-Setup-0.8.7-beta.7.exe` from the prerelease assets.
+2. Download `WinVora-Setup-0.8.7-beta.8.exe` from the prerelease assets.
 3. Run the installer and follow the displayed steps.
 
 ### System Requirements

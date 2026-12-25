@@ -61,6 +61,12 @@ namespace WinVora
                 if (!on) _dayUsage.Clear();
                 RefreshDayMeasuring();
             });
+            AddSettingToggle(content, "Alert.Setting", _settings.WarnAboutProblems, on =>
+            {
+                _settings.WarnAboutProblems = on;
+                ApplyAlerts();
+            });
+            content.Children.Add(CreateMutedText(Localization.T("Alert.Hint")));
             AddSettingToggle(content, "Sensor.Setting", _settings.ShowSensorHint, on => _settings.ShowSensorHint = on);
             const long megabyte = 1024 * 1024;
             long[] limits = [500 * megabyte, 1024 * megabyte, 5 * 1024 * megabyte];

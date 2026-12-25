@@ -55,6 +55,10 @@ namespace WinVora
                 dnsPing.Result, resolve.Result, web.Result, internetPing.Result);
         }
 
+        internal static IPAddress? FindRouter() => FindAdapter()?.GetIPProperties().GatewayAddresses.Select(item => item.Address)
+            .Where(address => !address.Equals(IPAddress.Any) && !address.Equals(IPAddress.IPv6Any))
+            .OrderBy(address => address.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault();
+
         // Selbst vergebene Adressen (169.254.x.x, fe80::) bedeuten: Der Router hat keine zugeteilt.
         internal static bool IsUsable(IPAddress address) =>
             !IPAddress.IsLoopback(address) && !address.IsIPv6LinkLocal &&

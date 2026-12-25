@@ -198,6 +198,8 @@ namespace WinVora
                 _settings.ShowSensorHint = true;
                 _settings.MeasureDayUsage = true;
                 RefreshDayMeasuring();
+                _settings.WarnAboutProblems = true;
+                ApplyAlerts();
                 _settings.StorageGrowthWarningBytes = 1024L * 1024 * 1024;
                 _settings.WatchedFolders = new AppSettings().WatchedFolders;
             });

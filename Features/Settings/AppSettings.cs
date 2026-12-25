@@ -135,6 +135,13 @@ namespace WinVora
         public bool GreetWithName { get; set; } = true;
         public bool ShowTrayIcon { get; set; } = true;
         public bool MeasureDayUsage { get; set; } = true;
+        // Warnungen vor Hitze, Dauerlast und voller Festplatte.
+        public bool WarnAboutProblems { get; set; } = true;
+        public DateTime? LastLowSpaceWarningUtc { get; set; }
+        // Aussetzer des Internets aufzeichnen. Das fragt regelmäßig einen Server ab, deshalb nur auf Wunsch.
+        public bool WatchInternet { get; set; } = false;
+        // Zustimmung zur Messung über M-Lab, das die Ergebnisse veröffentlicht.
+        public bool SpeedTestAccepted { get; set; } = false;
 
         public int? WindowX { get; set; }
         public int? WindowY { get; set; }

@@ -15,7 +15,7 @@ namespace WinVora
 
         private void RenderNetworkCheck()
         {
-            NetworkCheckHost.Children.Clear();
+            _networkCheckHost.Children.Clear();
             bool running = _networkCheckCancellation != null;
             var content = new StackPanel { Spacing = UiMetrics.SpaceMd };
             content.Children.Add(new TextBlock
@@ -42,7 +42,7 @@ namespace WinVora
             }
             content.Children.Add(actions);
             if (!running && _networkFacts is { } facts) AddNetworkResult(content, facts);
-            NetworkCheckHost.Children.Add(CommonUiBuilder.CreateCard(content, UiMetrics.CardPadding));
+            _networkCheckHost.Children.Add(CommonUiBuilder.CreateCard(content, UiMetrics.CardPadding));
         }
 
         private async Task RunNetworkCheckAsync()

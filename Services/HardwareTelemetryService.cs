@@ -39,7 +39,8 @@ namespace WinVora
         public static async Task<HardwareTelemetrySnapshot> GetSnapshotAsync(
             bool refreshSensors,
             CancellationToken cancellationToken = default,
-            bool extendedSensors = false)
+            bool extendedSensors = false,
+            bool record = true)
         {
             await RefreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
@@ -49,7 +50,7 @@ namespace WinVora
                 // PerformanceCounter und LibreHardwareMonitor laufen deshalb
                 // ausdrücklich im ThreadPool.
                 return await Task.Run(
-                    () => CaptureSnapshot(refreshSensors, extendedSensors, cancellationToken),
+                    () => CaptureSnapshot(refreshSensors, extendedSensors, record, cancellationToken),
                     cancellationToken).ConfigureAwait(false);
             }
             finally
@@ -61,6 +62,7 @@ namespace WinVora
         private static HardwareTelemetrySnapshot CaptureSnapshot(
             bool refreshSensors,
             bool extendedSensors,
+            bool record,
             CancellationToken cancellationToken)
         {
             var timer = Stopwatch.StartNew();
@@ -131,7 +133,8 @@ namespace WinVora
                 _cached = snapshot;
                 if (sensorsReadUtc.HasValue) _sensorsReadUtc = sensorsReadUtc;
             }
-            TelemetryHistory.Shared.Record(Environment.TickCount64, cpu, ram,
+            // Einzelne Messungen für Warnungen gehören nicht in die Kurven.
+            if (record) TelemetryHistory.Shared.Record(Environment.TickCount64, cpu, ram,
                 sensors.GpuLoadPercent, sensors.CpuTemperature, sensors.GpuTemperature);
             timer.Stop();
             if (timer.ElapsedMilliseconds >= 250)

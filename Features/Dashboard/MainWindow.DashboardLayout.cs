@@ -55,7 +55,8 @@ namespace WinVora
                 (StatCardRam, "App.CurrentRAMUsageUsedTotal", () => OpenPage("Usage")),
                 (StatCardGpu, "App.CurrentGPUUsageIfSupported", () => OpenPage("Usage")),
                 (DashDayCard, "Day.Open", () => OpenPage("Day")),
-                (DashChangesCard, "Changes.SinceLastCheck", () => OpenPage("Changes"))
+                (DashChangesCard, "Changes.SinceLastCheck", () => OpenPage("Changes")),
+                (DashBootCard, "Boot.Title", OpenBootDetails)
             })
             {
                 AttachCardHoverEffect(card);
@@ -132,6 +133,10 @@ namespace WinVora
 
             Layout(DashboardPrimaryGrid, primary, 1);
             Layout(DashboardStatusGrid, performance, maxColumns);
+            // Große Schrift braucht mehr Platz, sonst stehen die Sätze der Kacheln in schmalen Säulen.
+            double footerWidth = contentWidth / Math.Max(1, _uiSettings.TextScaleFactor);
+            Layout(DashFooterGrid, [("Day", DashDayCard), ("Changes", DashChangesCard), ("Boot", DashBootCard)],
+                footerWidth < 720 ? 1 : footerWidth < 1000 ? 2 : 3);
             // Nebeneinander ist die erste Kachel die große, und hohe Fenster geben den Kurven mehr Platz.
             if (DashboardStatusGrid.ColumnDefinitions.Count > 2)
                 DashboardStatusGrid.ColumnDefinitions[0].Width = new GridLength(1.7, GridUnitType.Star);
@@ -141,11 +146,6 @@ namespace WinVora
             // Breit steht die Liste neben dem Ergebnis, sonst darunter.
             bool hasList = primary.Any(item => !Hidden(item.Key)), beside = hasList && contentWidth >= 1000;
             bool narrow = contentWidth < 720;
-            Grid.SetColumnSpan(DashDayCard, narrow ? 2 : 1);
-            Grid.SetColumnSpan(DashChangesCard, narrow ? 2 : 1);
-            Grid.SetColumn(DashChangesCard, narrow ? 0 : 1);
-            Grid.SetRow(DashChangesCard, narrow ? 1 : 0);
-            DashFooterGrid.RowSpacing = narrow ? 16 : 0;
             DashListCard.Visibility = hasList ? Visibility.Visible : Visibility.Collapsed;
             DashHeroListColumn.Width = new GridLength(beside ? 340 : 0);
             Grid.SetRow(DashListCard, beside ? 0 : 1);
@@ -164,7 +164,7 @@ namespace WinVora
         {
             foreach (var value in new[] { HealthCpuText, HealthRamText, HealthGpuText }) Motion.CountUp(value);
             DashRing.Sweep();
-            Motion.EnterInTurn(new UIElement[] { DashHeadline, DashRingCard, DashListCard, StatCardCpu, StatCardRam, StatCardGpu, DashDayCard, DashChangesCard });
+            Motion.EnterInTurn(new UIElement[] { DashHeadline, DashRingCard, DashListCard, StatCardCpu, StatCardRam, StatCardGpu, DashDayCard, DashChangesCard, DashBootCard });
         }
 
         private async Task LoadOverviewAsync()

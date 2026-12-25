@@ -154,6 +154,9 @@ namespace WinVora
             {
                 CloseTrayPanel();
                 StopDayMeasuring();
+                StopAlerts();
+                StopInternetWatch();
+                _startupLoadTimer?.Dispose();
                 _tray?.Dispose();
                 _tray = null;
                 _automationTimer?.Stop();
@@ -202,6 +205,7 @@ namespace WinVora
             // Mica und Glas, RequestedTheme für Standard-Controls wie Buttons/Toggles).
             ApplyConfiguredColorScheme(persist: false);
 
+            AddFeaturePages();
             BuildHistoryCharts();
             NormalizeCardMetrics();
             SetupOverviewCardHoverEffects();
@@ -226,6 +230,9 @@ namespace WinVora
             Windows.System.Power.PowerManager.EnergySaverStatusChanged += EnergySaverChanged;
             ApplyTraySettings();
             ApplyDayMeasuring();
+            ApplyAlerts();
+            ApplyOutageWatch();
+            ScheduleStartupLoad();
             ApplyAutomationSettings();
             Logger.Log($"Hauptfenster initialisiert nach {startupTimer.ElapsedMilliseconds} ms; " +
                 $"Arbeitsspeicher: {Process.GetCurrentProcess().WorkingSet64 / 1024d / 1024d:0.0} MB.");

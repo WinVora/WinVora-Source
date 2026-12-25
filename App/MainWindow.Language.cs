@@ -79,6 +79,8 @@ namespace WinVora
             CollapseAllSystemButton.Content = Localization.T("System.CollapseAll");
             ApplySystemHeaders();
             RenderNetworkCheck();
+            RenderSlowPc();
+            UpdateBootCard();
             SecurityDetailsLoadingText.Text = Localization.T("System.SecurityLoading");
             SysBatteryLabel.Text = Localization.T("System.BatteryStatus");
 
@@ -252,6 +254,10 @@ namespace WinVora
             else if (_currentPageKey == "Autostart")
             {
                 _ = ObserveBackgroundTaskAsync(RenderAutostartPageAsync(), "Autostart in neuer Sprache anzeigen");
+            }
+            else if (_currentPageKey is "Internet" or "Privacy")
+            {
+                _ = ObserveBackgroundTaskAsync(_pages[_currentPageKey].Load(), "Seite in neuer Sprache anzeigen");
             }
             else if (_currentPageKey == "Undo")
             {

@@ -39,6 +39,8 @@ namespace WinVora
             Page("usage", "\uE9D2", Localization.T("Tab.Usage"), "Leistung Verlauf Kurven Temperatur Diagramm charts temperature usage", Open("Usage"));
             Page("day", "\uE706", Localization.T("Tab.Day"), "Rückblick Verbrauch heute Programme review today consumption", Open("Day"));
             Page("system", "\uE950", Localization.T("Nav.System"), "Hardware Laufwerke SMART Netzwerk drives network", Open("System"));
+            Page("internet", "\uE774", Localization.T("Tab.Internet"), "Speedtest Aussetzer Verbrauch Verbindung speed dropouts data usage", Open("Internet"));
+            Page("privacy", "\uE72E", Localization.T("Tab.Privacy"), "Kamera Mikrofon Standort camera microphone location", Open("Privacy"));
             Page("history", "\uE81C", Localization.T("Nav.History"), "Protokoll Aktivität activity log", Open("History"));
             Page("undo", "\uE7A7", Localization.T("Nav.Undo"), "Änderungen zurücknehmen wiederherstellen Autostart Einstellungen revert restore changes", Open("Undo"));
             Page("changes", "\uE9D2", Localization.T("Nav.Changes"), "Vergleich Unterschiede comparison", Open("Changes"));
@@ -56,12 +58,11 @@ namespace WinVora
             Function("disk-usage", "\uE9F9", Localization.T("Commands.OpenDiskUsage"), "Große Ordner Dateien Belegung Platz large folders files space",
                 Open("DiskUsage"));
             Function("network-check", "\uE774", Localization.T("Commands.OpenNetworkCheck"), "Internet WLAN Router DNS Ping Verbindung wifi connection",
-                async () =>
-                {
-                    if (!await OpenPageAsync("System")) return;
-                    NetworkExpander.IsExpanded = true;
-                    NetworkExpander.StartBringIntoView();
-                });
+                async () => { if (await OpenPageAsync("Internet")) _networkCheckHost.StartBringIntoView(); });
+            Function("slow-pc", "\uE9D9", Localization.T("Slow.Title"), "langsam bremst hängt lahm slow lag",
+                async () => { if (TrySetPage("Performance")) await RunSlowPcAsync(); });
+            Function("boot-time", "\uE7E8", Localization.T("Boot.Title"), "Hochfahren Systemstart Dauer boot start", ShowBootDetailsAsync);
+            Function("speed-test", "\uE774", Localization.T("Speed.Start"), "Speedtest Internet Download Upload Mbit", Open("Internet"));
             Function("introduction", "\uE8F1", Localization.T("Commands.ViewIntroduction"), "Hilfe Tour Anleitung help guide welcome",
                 ShowIntroductionAsync);
             Function("restore-point", "\uE81C", Localization.T("Commands.CreateRestorePoint"), "Sicherung Systemwiederherstellung backup system restore",
@@ -132,6 +133,7 @@ namespace WinVora
                 (cleanup, Localization.T("Restore.Setting"), "Wiederherstellung restore point"),
                 (monitoring, Localization.T("Day.Setting"), "Rückblick Verbrauch review"),
                 (monitoring, Localization.T("Settings.UpdateInterval"), "Live Sekunden seconds"),
+                (monitoring, Localization.T("Alert.Setting"), "Warnung Temperatur heiß warning temperature"),
                 (monitoring, Localization.T("Sensor.Setting"), "Temperatur Administrator PawnIO temperature sensor"),
                 (monitoring, Localization.T("Common.FolderGrowthWarning"), "Speicherfresser storage"),
                 (monitoring, Localization.T("Diagnostics.WatchedFolders"), "Speicherfresser Downloads folders"),

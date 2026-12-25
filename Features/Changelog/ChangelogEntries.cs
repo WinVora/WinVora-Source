@@ -12,6 +12,20 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Neu: Die Übersicht zeigt, wie lange dein PC zum Starten braucht, ob er langsamer wird und welche Programme ihn dabei beschäftigen\n" +
+                "• Neu: „Warum ist mein PC langsam?“ im „PC-Check“ nennt die Ursache in einem Satz und bietet den passenden Knopf an (Testfunktion)\n" +
+                "• Neu: WinVora warnt bei großer Hitze, bei Dauerlast über 90 % und wenn das Windows-Laufwerk fast voll ist. Beim Spielen im Vollbild bleibt es still\n" +
+                "• Neu: „Datenschutz“ unter „Systeminfo“ zeigt, welche Programme zuletzt Kamera, Mikrofon und Standort benutzt haben\n" +
+                "• Neu: „Internet“ unter „Systeminfo“ misst die Geschwindigkeit, merkt sich auf Wunsch Aussetzer und zeigt, welche Programme am meisten laden\n" +
+                "• Verbesserungen: Die Verbindungsprüfung steht jetzt auf der Seite „Internet“",
+                "• New: The overview shows how long your PC takes to start, whether it is getting slower and which programs keep it busy\n" +
+                "• New: “Why is my PC slow?” in “PC Check” names the cause in one sentence and offers the right button (experimental)\n" +
+                "• New: WinVora warns about high heat, constant load above 90% and an almost full Windows drive. It stays silent during full-screen games\n" +
+                "• New: “Privacy” under “System Info” shows which programs last used your camera, microphone and location\n" +
+                "• New: “Internet” under “System Info” measures your speed, remembers dropouts if you want and shows which programs download the most\n" +
+                "• Improvements: The network check is now on the “Internet” page"),
+            new(
+                "Version 0.8.7-beta.7",
                 "• Neu: CPU, RAM und GPU zeigen ihre Auslastung in Farbe: grün bei wenig, gelb bei mittel und rot ab etwa 90 %\n" +
                 "• Verbesserungen: In großen Fenstern steht in der Seitenleiste der Name neben jedem Symbol, in kleinen bleiben nur die Symbole\n" +
                 "• Verbesserungen: Symbole und die ausgewählte Seite sind wieder violett\n" +

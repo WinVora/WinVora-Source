@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace WinVora
 {
-    internal readonly record struct ProcessTime(long Id, long Created, string Name, double CpuSeconds, long PrivateBytes);
+    internal readonly record struct ProcessTime(long Id, long Created, string Name, double CpuSeconds, long PrivateBytes, long TransferBytes = 0);
 
     // Rechenzeit und Arbeitsspeicher aller Programme in einer einzigen Abfrage. Das kostet
     // nur wenige Millisekunden und braucht keinen Zugriff auf die einzelnen Prozesse.
@@ -49,7 +49,8 @@ namespace WinVora
                 if (id != 0)
                     result.Add(new ProcessTime(id, Marshal.ReadInt64(entry, 32),
                         nameLength > 0 && name != IntPtr.Zero ? Marshal.PtrToStringUni(name, nameLength) : "System",
-                        (Marshal.ReadInt64(entry, 40) + Marshal.ReadInt64(entry, 48)) / 1e7, Marshal.ReadInt64(entry, 8)));
+                        (Marshal.ReadInt64(entry, 40) + Marshal.ReadInt64(entry, 48)) / 1e7, Marshal.ReadInt64(entry, 8),
+                        Marshal.ReadInt64(entry, 232) + Marshal.ReadInt64(entry, 240)));
                 int next = Marshal.ReadInt32(entry);
                 if (next == 0) return result;
                 entry += next;

@@ -29,6 +29,8 @@ namespace WinVora
             [nameof(AppSettings.NotifyRestartRequired)] = () => Localization.T("Undo.NotifyRestart"),
             [nameof(AppSettings.ShowTrayIcon)] = () => Localization.T("Tray.ShowIcon"),
             [nameof(AppSettings.MeasureDayUsage)] = () => Localization.T("Day.Setting"),
+            [nameof(AppSettings.WarnAboutProblems)] = () => Localization.T("Alert.Setting"),
+            [nameof(AppSettings.WatchInternet)] = () => Localization.T("Outage.Setting"),
             [nameof(AppSettings.GreetWithName)] = () => Localization.T("Settings.GreetWithName"),
             [nameof(AppSettings.ShowSensorHint)] = () => Localization.T("Sensor.Setting"),
             [nameof(AppSettings.AutomationEnabled)] = () => Localization.T("Automation.Enable"),
