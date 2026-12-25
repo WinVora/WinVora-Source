@@ -52,7 +52,7 @@ namespace WinVora
             object value = alert.Kind == AlertKind.DriveFull ? StorageService.FormatBytes((long)alert.Value) : alert.Value;
             string title = Localization.T($"Alert.{alert.Kind}Title"), text = Localization.F($"Alert.{alert.Kind}Text", value);
             Logger.Log($"Warnung: {alert.Kind} ({alert.Value:0})");
-            if (!NotificationService.Show(title, text)) _tray?.ShowNotification(title, text);
+            ShowBackgroundNotification(title, text, Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning);
         }
 
         private void StopAlerts()

@@ -10,13 +10,14 @@ namespace WinVora
     {
         private TrayIconService? _tray;
         private bool _hiddenInTray;
+        private bool _trayForNotice;
         private bool _exitRequested;
         private bool _startupCompleted;
         private bool _trayHintShown;
         private TrayCommand _pendingTrayCommand;
 
         private bool TrayWanted =>
-            _settings.ShowTrayIcon || _settings.KeepRunningInTray || (_settings.AutoStartWithWindows && _settings.AutoStartMinimized);
+            _settings.ShowTrayIcon || _settings.KeepRunningInTray || (_settings.AutoStartWithWindows && _settings.AutoStartMinimized) || _trayForNotice;
 
         // Blendet das Symbol passend zu den Einstellungen ein oder aus.
         private bool ApplyTraySettings()
@@ -178,8 +179,19 @@ namespace WinVora
         private void ShowBackgroundNotification(string title, string text, InfoBarSeverity severity)
         {
             if (NotificationService.Show(title, text)) return;
+            // Ohne die Windows-Meldung braucht der Hinweis ein Symbol im Infobereich, notfalls nur kurz.
+            if (_tray == null) _ = ShowTrayForNoticeAsync();
             if (_tray?.ShowNotification(title, text) == true) return;
             ShowInfo($"{title}: {text}", severity);
+        }
+
+        private async Task ShowTrayForNoticeAsync()
+        {
+            _trayForNotice = true;
+            ApplyTraySettings();
+            await Task.Delay(TimeSpan.FromSeconds(30));
+            _trayForNotice = false;
+            if (!_startupCancellation.IsCancellationRequested) ApplyTraySettings();
         }
     }
 }
