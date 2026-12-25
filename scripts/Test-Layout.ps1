@@ -9,7 +9,7 @@ param(
     [string]$WorkDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) 'WinVora-LayoutTest'),
     # Display scale / text size / window size in pixels
     [string[]]$Layout = @('100/100/1920x1032', '125/100/1920x1032', '150/100/1920x1032', '100/150/1920x1032', '150/150/1920x1032', '125/200/1920x1032', '150/100/1280x900'),
-    [string[]]$Page = @('Updates', 'Uninstall', 'Autostart', 'System', 'Performance', 'Processes', 'Tab:Usage', 'Tab:Day', 'Cleaner', 'Tab:DiskUsage', 'Tab:Duplicates', 'History', 'Tab:Undo', 'Tab:Changes', 'Overview'),
+    [string[]]$Page = @('Updates', 'Uninstall', 'Autostart', 'System', 'Tab:Internet', 'Tab:Privacy', 'Performance', 'Processes', 'Tab:Usage', 'Tab:Day', 'Cleaner', 'Tab:DiskUsage', 'Tab:Duplicates', 'History', 'Tab:Undo', 'Tab:Changes', 'Overview'),
     [int]$TabLimit = 70,
     [switch]$SkipBuild,
     [switch]$SkipKeyboard,
