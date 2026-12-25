@@ -154,6 +154,8 @@ namespace WinVora
             ToolTipService.SetToolTip(WingetSelectAllButton,
                 Localization.T("App.SelectOrDeselectAllVisible"));
             UpdateWingetSelectAllAppearance();
+            // Sonst stünde bis zum Ende der ersten Suche der deutsche Text aus der XAML-Datei da.
+            UpdateStorageSelectionSummary();
             ToolTipService.SetToolTip(StorageSelectAllButton,
                 Localization.T("App.SelectAllCleanupCategories"));
             ToolTipService.SetToolTip(StorageDeleteSelectedButton,
