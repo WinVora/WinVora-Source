@@ -12,6 +12,10 @@ namespace WinVora
         {
             new(
                 $"Version {currentVersion}",
+                "• Oberfläche: WinVora hat ein neues Logo, ein weißes und ein violettes V bilden zusammen das W",
+                "• Interface: WinVora has a new logo, a white and a violet V together form the W"),
+            new(
+                "Version 0.8.7-beta.8",
                 "• Neu: Die Übersicht zeigt, wie lange dein PC zum Starten braucht, ob er langsamer wird und welche Programme ihn dabei beschäftigen\n" +
                 "• Neu: „Warum ist mein PC langsam?“ im „PC-Check“ nennt die Ursache in einem Satz und bietet den passenden Knopf an (Testfunktion)\n" +
                 "• Neu: WinVora warnt bei großer Hitze, bei Dauerlast über 90 % und wenn das Windows-Laufwerk fast voll ist. Beim Spielen im Vollbild bleibt es still\n" +
